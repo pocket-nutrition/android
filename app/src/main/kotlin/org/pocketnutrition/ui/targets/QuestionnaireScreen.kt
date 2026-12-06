@@ -25,21 +25,20 @@ import org.pocketnutrition.core.Situation
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.DailyTargetsController
 import org.pocketnutrition.model.DayTargetsState
-import org.pocketnutrition.model.TargetSettingsRules
 import org.pocketnutrition.model.targets
-import org.pocketnutrition.model.targetsForDay
+import org.pocketnutrition.model.QuestionnaireStep
+import org.pocketnutrition.model.questionnaireSummary
 import org.pocketnutrition.ui.PrimaryButton
 
-// The optional questionnaire of spec 05 §4: five short steps, then a preview. It asks only what changes the
-// numbers — never a gender — and every step offers to skip to entering one's own values.
+// The optional questionnaire of spec 05 §4: five short steps, then the "Vos objectifs" summary, in the order
+// of [QuestionnaireStep] (iOS asks the same). It asks only what changes the numbers — never a gender — and
+// every step offers to skip to entering one's own values.
 
 /** EFSA's PAL grid for the four activity levels: one of the constants spec 05 §0 allows, labelled as ours. */
 internal val ACTIVITY_PALS = listOf(1.4, 1.6, 1.8, 2.0)
 
 /** EFSA only uses menopause status from 40. */
 private const val MENOPAUSE_QUESTION_FROM_AGE = 40
-private const val STEPS = 5
-private const val PREVIEW_STEP = STEPS + 1
 private const val MIN_BIRTH_YEAR = 1900
 private val WEIGHT_RANGE_KG = 20.0..400.0
 private val HEIGHT_RANGE_CM = 50.0..260.0
@@ -52,7 +51,7 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
     val today = controller.today()
     val existing = controller.store.profiles.lastOrNull()
 
-    var step by rememberSaveable { mutableIntStateOf(1) }
+    var step by rememberSaveable { mutableStateOf(QuestionnaireStep.BIRTH_YEAR) }
     var birthYear by rememberSaveable { mutableStateOf(existing?.birthYear?.toString().orEmpty()) }
     var height by rememberSaveable { mutableStateOf(controller.store.heightCm?.let { formatValue(it) }.orEmpty()) }
     var weight by rememberSaveable {
@@ -90,25 +89,25 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
     }
 
     val canContinue = when (step) {
-        1 -> year != null
-        2 -> weightKg != null && heightOk
+        QuestionnaireStep.BIRTH_YEAR -> year != null
+        QuestionnaireStep.BODY -> weightKg != null && heightOk
         else -> true
     }
 
     TargetsPage(title = s.questionnaireTitle, onBack = onDone) {
-        if (step <= STEPS) Text(s.stepOf(step, STEPS), color = PnColor.InkSoft, fontSize = 12.sp)
+        step.number(basis)?.let { Text(s.stepOf(it, QuestionnaireStep.questionCount(basis)), color = PnColor.InkSoft, fontSize = 12.sp) }
         when (step) {
-            1 -> {
+            QuestionnaireStep.BIRTH_YEAR -> {
                 Question(s.birthYearQuestion)
                 NumberField(birthYear, s.birthYearLabel, KeyboardType.Number, isError = birthYear.isNotBlank() && year == null) { birthYear = it }
             }
-            2 -> {
+            QuestionnaireStep.BODY -> {
                 Question(s.bodyQuestion)
+                NumberField(weight, s.weightLabel, KeyboardType.Decimal, isError = weight.isNotBlank() && weightKg == null) { weight = it }
                 NumberField(height, s.heightLabel, KeyboardType.Decimal, isError = !heightOk) { height = it }
                 Note(s.heightNote)
-                NumberField(weight, s.weightLabel, KeyboardType.Decimal, isError = weight.isNotBlank() && weightKg == null) { weight = it }
             }
-            3 -> {
+            QuestionnaireStep.BASIS -> {
                 Question(s.basisQuestion)
                 Note(s.basisExplain)
                 ChoiceRow(s.basisFemale, selected = basis == CalculationBasis.FEMALE) { basis = CalculationBasis.FEMALE }
@@ -122,38 +121,35 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
                     }
                 }
             }
-            4 -> {
+            QuestionnaireStep.SITUATION -> {
+                // Only reached with the female basis (see [QuestionnaireStep.next]).
                 Question(s.situationQuestion)
-                if (basis != CalculationBasis.FEMALE) {
-                    ChoiceRow(s.situationNone, selected = true) {}
-                } else {
-                    ChoiceRow(s.situationNone, selected = situation == Situation.NONE) { situation = Situation.NONE }
-                    ChoiceRow(s.situationPregnant, selected = situation == Situation.PREGNANT) { situation = Situation.PREGNANT }
-                    if (situation == Situation.PREGNANT) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            (1..3).forEach { n -> ChoicePill(s.trimester(n), trimester == n) { trimester = n } }
-                        }
+                ChoiceRow(s.situationNone, selected = situation == Situation.NONE) { situation = Situation.NONE }
+                ChoiceRow(s.situationPregnant, selected = situation == Situation.PREGNANT) { situation = Situation.PREGNANT }
+                if (situation == Situation.PREGNANT) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (1..3).forEach { n -> ChoicePill(s.trimester(n), trimester == n) { trimester = n } }
                     }
-                    ChoiceRow(s.situationLactating, selected = situation == Situation.LACTATING) { situation = Situation.LACTATING }
-                    if (situation == Situation.LACTATING) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ChoicePill(s.lactationFirst, lactation == LactationPeriod.FIRST_6_MONTHS) { lactation = LactationPeriod.FIRST_6_MONTHS }
-                            ChoicePill(s.lactationAfter, lactation == LactationPeriod.AFTER_6_MONTHS) { lactation = LactationPeriod.AFTER_6_MONTHS }
-                        }
+                }
+                ChoiceRow(s.situationLactating, selected = situation == Situation.LACTATING) { situation = Situation.LACTATING }
+                if (situation == Situation.LACTATING) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChoicePill(s.lactationFirst, lactation == LactationPeriod.FIRST_6_MONTHS) { lactation = LactationPeriod.FIRST_6_MONTHS }
+                        ChoicePill(s.lactationAfter, lactation == LactationPeriod.AFTER_6_MONTHS) { lactation = LactationPeriod.AFTER_6_MONTHS }
                     }
                 }
             }
-            5 -> {
+            QuestionnaireStep.ACTIVITY -> {
                 Question(s.activityQuestion)
                 ACTIVITY_PALS.forEach { level ->
                     ChoiceRow(s.activityName(level), s.activityExample(level), selected = pal == level) { pal = level }
                 }
             }
-            else -> Preview(controller, version())
+            QuestionnaireStep.SUMMARY -> Summary(controller, version())
         }
 
-        if (step < PREVIEW_STEP) {
-            PrimaryButton(text = s.next, enabled = canContinue, onClick = { step++ })
+        if (step != QuestionnaireStep.SUMMARY) {
+            PrimaryButton(text = s.next, enabled = canContinue, onClick = { step = step.next(basis) ?: QuestionnaireStep.SUMMARY })
         } else {
             PrimaryButton(text = s.save, enabled = version() != null, onClick = {
                 version()?.let { controller.store.saveProfile(it, heightCm) }
@@ -161,7 +157,7 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
             })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (step > 1) LinkAction(s.previous) { step-- }
+            step.previous(basis)?.let { previous -> LinkAction(s.previous) { step = previous } }
             LinkAction(s.skip, onClick = onSkip)
         }
     }
@@ -186,15 +182,15 @@ private fun NumberField(value: String, label: String, type: KeyboardType, isErro
     )
 }
 
-/** The targets the answers give, before saving. Unsupported answers point to a professional; saving still works. */
+/**
+ * "Vos objectifs": the targets the answers give, before saving (iOS shows the same). Unsupported answers point
+ * to a professional; saving still works.
+ */
 @Composable
-private fun Preview(controller: DailyTargetsController, version: ProfileVersion?) {
+private fun Summary(controller: DailyTargetsController, version: ProfileVersion?) {
     val s = TargetStrings.active
     if (version == null) return
-    val inputs = controller.inputs().let {
-        it.copy(profiles = TargetSettingsRules.saveProfile(it.profiles, version))
-    }
-    val state = targetsForDay(inputs, version.effectiveFrom)
+    val state = questionnaireSummary(controller.inputs(), version)
     Text(s.previewTitle, color = PnColor.InkDefault, fontSize = 18.sp, fontWeight = FontWeight.Medium)
     when (state) {
         DayTargetsState.NeedsConnection -> Note(s.needsConnection)

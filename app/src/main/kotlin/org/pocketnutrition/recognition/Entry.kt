@@ -34,9 +34,21 @@ enum class EntryIssue {
 
     /** Not sent: results only travel through the vault, and this phone is not linked to an account. */
     VAULT_REQUIRED,
+
+    /**
+     * Refused for good: the recognition server does not take captures from this vault account (403
+     * `account_not_allowed`, website#232). The recording or photo is released and the entry is never sent again.
+     * iOS calls this end reason `notAllowed`.
+     */
+    NOT_ALLOWED,
 }
 
-enum class UploadFailure { OFFLINE, SERVER_ERROR, UNAUTHORIZED, TOO_LARGE, UNSUPPORTED, REJECTED, REDIRECTED, SECURE_CONNECTION }
+enum class UploadFailure {
+    OFFLINE, SERVER_ERROR, UNAUTHORIZED, TOO_LARGE, UNSUPPORTED, REJECTED, REDIRECTED, SECURE_CONNECTION,
+
+    /** 403 `account_not_allowed`: this account may not use the server. Final, never retried. */
+    NOT_ALLOWED,
+}
 
 /** Worth retrying on its own with back-off. The others wait for the user (new key, new URL, resend). */
 val UploadFailure.retriesAutomatically: Boolean
@@ -65,6 +77,8 @@ fun classifyUploadFailure(e: RecognitionException): UploadFailure = when (e) {
     RecognitionException.SecureConnectionFailed -> UploadFailure.SECURE_CONNECTION
     // A fresh drop is minted on the next attempt: retry on its own, like a server hiccup.
     RecognitionException.DropRefused -> UploadFailure.SERVER_ERROR
+    // Only the 403 that carries `account_not_allowed`; any other 403 stays a BadStatus (REJECTED, kept pending).
+    RecognitionException.AccountNotAllowed -> UploadFailure.NOT_ALLOWED
     is RecognitionException.BadStatus -> when {
         e.code in 300..399 -> UploadFailure.REDIRECTED
         e.code >= 500 || e.code == 408 || e.code == 429 -> UploadFailure.SERVER_ERROR
@@ -154,7 +168,25 @@ data class Entry(
         UploadFailure.REJECTED -> copy(state = EntryState.PENDING_UPLOAD, issue = EntryIssue.REJECTED)
         UploadFailure.TOO_LARGE -> unrecoverable(EntryIssue.TOO_LARGE)
         UploadFailure.UNSUPPORTED -> unrecoverable(EntryIssue.UNSUPPORTED)
+        UploadFailure.NOT_ALLOWED -> notAllowed()
     }
+
+    /**
+     * The server refused this account (website#232): the entry ends for good. Its file is released (the store deletes
+     * it once this version is saved), and nothing of a ticket or drop is kept, so no retry is possible: "Renvoyer"
+     * only applies to [EntryState.NEEDS_RETRY] with a file, and nothing drives an unrecoverable entry.
+     */
+    fun notAllowed(): Entry = copy(
+        state = EntryState.UNRECOVERABLE,
+        issue = EntryIssue.NOT_ALLOWED,
+        audioFile = null,
+        ticketId = null,
+        ticketSecret = null,
+        vaultRecordId = null,
+        serverExpiresAtEpochMs = null,
+        lastStatus = null,
+        error = null,
+    )
 
     /** A 401 while uploading or polling: flagged on the entry so the UI can offer Settings. */
     fun authRejected(): Entry =

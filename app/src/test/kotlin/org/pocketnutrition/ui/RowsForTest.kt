@@ -5,8 +5,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.pocketnutrition.api.PocketNutritionApi
 import org.pocketnutrition.core.IngredientSuggestion
 import org.pocketnutrition.core.RecipeComponent
+import org.pocketnutrition.core.ServingUnit
 
 /**
  * Pins the fix for a live bug: tapping a recipe added one row named after the recipe instead of the
@@ -51,6 +53,31 @@ class RowsForTest {
 
         assertEquals("ids must be unique", rows.size, rows.map { it.id }.toSet().size)
         assertNotEquals("an id must not be left blank", "", rows[0].id)
+    }
+
+    @Test
+    fun `a scanned product lands at its servingG, raw, as the barcode lookup answers it (website#211)`() {
+        // `GET /ingredients/barcode/4001724027430`, trimmed: a 355 g pizza with its `package` unit.
+        val payload = """
+            {"ingredientId":"off:4001724027430","label":"Ristorante","servingG":355.0,"displayUnit":"g",
+             "typicalState":"raw","productType":"off_product",
+             "servingUnits":[{"unit":"package","labels":[{"lang":"fr","text":"unité"}],"volumeMl":0.0,"grams":355.0}]}
+        """.trimIndent()
+        val row = rowsFor(PocketNutritionApi.decodeBarcodeProduct(payload).suggestion).single()
+
+        assertEquals(355.0, row.quantity, 0.001)
+        assertEquals("raw", row.cookingMethod)
+    }
+
+    @Test
+    fun `a product's 1 Part is the API's servingG as is, its pack being only the Le paquet chip (website#215)`() {
+        val pack = ServingUnit(unit = "package", labels = emptyList(), volumeMl = 0.0, grams = 1000.0)
+        val product = IngredientSuggestion(
+            ingredientId = "off:1", label = "Lasagnes", servingG = 250.0, displayUnit = "g", typicalState = "raw",
+            productType = "off_product", servingUnits = listOf(pack),
+        )
+
+        assertEquals(250.0, rowsFor(product).single().quantity, 0.001)
     }
 
     @Test

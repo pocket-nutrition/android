@@ -67,6 +67,8 @@ private val PocketNutritionColors = lightColorScheme(
 
     inverseSurface = PnColor.SurfaceInverse,
     inverseOnSurface = PnColor.InkOnInverse,
+    // A snackbar's action ("Annuler") on the inverse surface: a pale leaf, not M3's lavender.
+    inversePrimary = PnColor.StatusOkSoft,
 )
 
 /** Wraps the app so Material3 components inherit the tokens instead of M3's defaults. */

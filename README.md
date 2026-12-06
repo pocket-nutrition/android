@@ -5,31 +5,6 @@ Native Android client for Pocket Nutrition. Kotlin + Jetpack Compose.
 - API: <https://api.pocketnutrition.org>
 - Organisation: <https://github.com/pocket-nutrition>
 
-## Status
-
-The meal-logging flow works end to end: search an ingredient, set a portion and cooking method, analyse,
-save to a local journal. 73 unit tests, all 17 corpus suites asserted, lint clean, R8 exercised on every
-push, and a signed APK plus AAB published on a tag.
-
-`AboutScreen` carries the licence, the Open Food Facts attribution and the privacy summary, and the
-token gallery is now behind `BuildConfig.DEBUG` — so R8 removes it, which was verified by grepping the
-release `classes.dex` for strings only that screen uses rather than assumed.
-
-Not yet done, and each is a store-submission item rather than a feature: a designed launcher icon (the
-current mark is provisional, see `ic_launcher_foreground.xml`), and the privacy-policy URL actually
-being served — the page exists in `pocket-nutrition/website` but that repo's deployed image predates
-it, so the URL currently returns the home page with a 200. There are no instrumented or UI tests —
-`app/src/` has only `main/` and `test/`.
-
-What was built first is the part that is hard to add later: contract pinning, the vendored corpus, the
-generated design tokens, and a signing path that fails loudly rather than silently shipping unsigned.
-
-Since the first public release the app is also bilingual (French and English), has a Settings screen to
-point it at your own backend server, and can capture a meal by voice: the clip is recorded only while you
-hold Record, uploaded to a recognition server you configure in Settings, and kept on the phone just until
-the result has come back, sealed for the phone, through your vault. It is off until a server is set. Barcode scanning now decodes with ZXing instead
-of Google ML Kit, so the whole dependency tree is free software.
-
 ## Why not cross-platform
 
 Two native apps, deliberately. What this product shares between clients is its *data* and its
@@ -150,13 +125,6 @@ signing certificate digest; the release fails if the APK was signed with anythin
 
 MPL-2.0, the client tier — see [Licence](#licence). The licence no longer constrains any channel
 below; what remains are ordinary packaging requirements.
-
-| Channel | Status |
-|---|---|
-| GitHub Releases (signed APK) | primary channel — the Release workflow attaches the signed APK, its `.sha256` and the certificate fingerprint. IzzyOnDroid and Obtainium pick releases up from here |
-| F-Droid | MPL-2.0 is an accepted free licence, there is no Play Services, and the barcode scanner uses ZXing (Apache-2.0) rather than Google ML Kit, which F-Droid would have rejected. The release dependency tree contains no Google Play Services, Firebase or ML Kit artifact. A recipe still has to be submitted to `fdroiddata`, using `Binaries:` + `AllowedAPKSigningKeys:` so F-Droid ships the APK signed here once its rebuild matches (reproducible build). It reads the version from `version.properties` at each tag. Fastlane metadata is in `fastlane/metadata/android/` |
-| Google Play | workable, but requires an **AAB** — you'd need a `bundleRelease`-based build step, not just `assembleRelease` |
-| Apple App Store | **viable** for the iOS client under MPL-2.0 — removing the AGPL §10/§6 conflict is why the client tier was relicensed |
 
 ## CI
 

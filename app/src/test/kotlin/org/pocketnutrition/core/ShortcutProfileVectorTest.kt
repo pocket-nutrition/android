@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.core
 
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -26,9 +27,11 @@ class ShortcutProfileVectorTest {
                     .map(ScaleStepDecoding::servingUnit)
                 val displayUnit = requireNotNull(case.input["displayUnit"]).jsonPrimitive.content
                 val lang = case.input["lang"]?.jsonPrimitive?.content ?: "fr"
+                // Only the cases added in 2.18.0 carry it; the older ones leave the pack chip unconditional.
+                val basePortionG = case.input["basePortionG"]?.jsonPrimitive?.double
                 val expected = case.expected.jsonArray.map(ScaleStepDecoding::shortcut)
 
-                val actual = shortcutProfile(units, displayUnit, lang)
+                val actual = shortcutProfile(units, displayUnit, lang, basePortionG)
                 if (actual == expected) {
                     null
                 } else {
@@ -46,7 +49,8 @@ class ShortcutProfileVectorTest {
             val units = requireNotNull(case.input["servingUnits"]).jsonArray
                 .map(ScaleStepDecoding::servingUnit)
             val displayUnit = requireNotNull(case.input["displayUnit"]).jsonPrimitive.content
-            val size = shortcutProfile(units, displayUnit, "fr").size
+            val basePortionG = case.input["basePortionG"]?.jsonPrimitive?.double
+            val size = shortcutProfile(units, displayUnit, "fr", basePortionG).size
             assertTrue("shortcut-profile/${case.id} produced $size entries", size in 2..4)
         }
 

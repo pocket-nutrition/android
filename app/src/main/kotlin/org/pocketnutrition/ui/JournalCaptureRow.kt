@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,12 +19,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
@@ -37,8 +38,10 @@ import org.pocketnutrition.recognition.EntryState
  * A dictation or meal photo that is not a meal yet, shown in the journal at the time it was taken.
  *
  * Drawn as an outline (dashed border on the page colour) beside the solid cards of saved meals: the same
- * place in the day, visibly not finished. Its status line says what happens next; the action button is
- * the one that state offers.
+ * place in the day, visibly not finished. Its title says what is being processed and how far it got
+ * ("Dictée en cours d’analyse · 12:40"), its status line what happens next; the action button is
+ * the one that state offers. While the server works on it, the app icon loader sits on the right and
+ * says the status for a screen reader, in place of the status line.
  */
 @Composable
 fun JournalCaptureRow(
@@ -50,7 +53,9 @@ fun JournalCaptureRow(
 ) {
     val strings = Strings.active
     val outline = PnColor.InkSoft.copy(alpha = 0.5f)
-    Column(
+    val status = captureStatus(entry)
+    val isRecognising = entry.state == EntryState.PROCESSING
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(PnColor.SurfacePaper, RoundedCornerShape(PnRadius.Default))
@@ -64,38 +69,42 @@ fun JournalCaptureRow(
             }
             .then(if (entry.state == EntryState.READY) Modifier.clickable(onClick = onOpen) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (entry.isPhoto) "📷" else "🎙️", fontSize = 15.sp)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PnIcon(if (entry.isPhoto) R.drawable.ic_photo_camera else R.drawable.ic_mic, tint = PnColor.BrandLeafDeep)
+                Text(
+                    strings.journalCaptureTitle(entry.isPhoto, captureRowStage(entry), timeOf(entry.createdAtEpochMs)),
+                    color = PnColor.InkDefault,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
             Text(
-                strings.journalCaptureTitle(timeOf(entry.createdAtEpochMs)),
-                color = PnColor.InkDefault,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
+                status,
+                color = if (entry.state == EntryState.NEEDS_RETRY || entry.state == EntryState.UNRECOVERABLE) {
+                    PnColor.StatusBad
+                } else {
+                    PnColor.InkSoft
+                },
+                fontSize = 13.sp,
+                // Read once: the loader beside it carries the same words.
+                modifier = if (isRecognising) Modifier.clearAndSetSemantics {} else Modifier,
             )
-            if (entry.state == EntryState.PROCESSING) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PnColor.BrandLeaf)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                when (entry.state) {
+                    EntryState.PENDING_UPLOAD -> Action(strings.VOICE_SEND_NOW, onSendNow)
+                    EntryState.READY -> Action(strings.VOICE_OPEN, onOpen)
+                    EntryState.NEEDS_RETRY -> Action(strings.VOICE_RESEND, onResend)
+                    EntryState.PROCESSING, EntryState.UNRECOVERABLE -> Unit
+                }
+                Action(strings.JOURNAL_DELETE, onDelete, muted = true)
             }
         }
-        Text(
-            captureStatus(entry),
-            color = if (entry.state == EntryState.NEEDS_RETRY || entry.state == EntryState.UNRECOVERABLE) {
-                PnColor.StatusBad
-            } else {
-                PnColor.InkSoft
-            },
-            fontSize = 13.sp,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            when (entry.state) {
-                EntryState.PENDING_UPLOAD -> Action(strings.VOICE_SEND_NOW, onSendNow)
-                EntryState.READY -> Action(strings.VOICE_OPEN, onOpen)
-                EntryState.NEEDS_RETRY -> Action(strings.VOICE_RESEND, onResend)
-                EntryState.PROCESSING, EntryState.UNRECOVERABLE -> Unit
-            }
-            Action(strings.JOURNAL_DELETE, onDelete, muted = true)
+        if (isRecognising) {
+            LogoLoader(contentDescription = status, modifier = Modifier.size(48.dp))
         }
     }
 }
@@ -130,5 +139,7 @@ private fun Action(label: String, onClick: () -> Unit, muted: Boolean = false) {
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
+        // The way forward carries iOS's chevron; deleting does not lead anywhere.
+        if (!muted) PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep, size = 16.dp)
     }
 }

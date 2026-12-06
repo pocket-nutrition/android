@@ -4,9 +4,7 @@ package org.pocketnutrition.model
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.UUID
 import org.pocketnutrition.core.MealSlot
-import org.pocketnutrition.core.defaultTimeFor
 import org.pocketnutrition.core.mealSlotAt
 import org.pocketnutrition.recognition.Entry
 
@@ -73,34 +71,3 @@ fun <M> groupBySlot(
 /** The timeline with today always present, empty if nothing is logged yet, so its meals can be offered. */
 fun <M> withToday(days: List<TimelineDay<M>>, today: LocalDate): List<TimelineDay<M>> =
     if (days.firstOrNull()?.day == today) days else listOf(TimelineDay<M>(today, emptyList())) + days
-
-/** The latest meal eaten in [slot] on the day before [today], if any. */
-fun yesterdaysMeal(
-    meals: List<SavedMeal>,
-    slot: MealSlot,
-    today: LocalDate,
-    zone: ZoneId = ZoneId.systemDefault(),
-): SavedMeal? {
-    val yesterday = today.minusDays(1)
-    return meals
-        .filter { Instant.ofEpochMilli(it.savedAtEpochMs).atZone(zone).toLocalDate() == yesterday && it.effectiveSlot(zone) == slot }
-        .maxByOrNull { it.savedAtEpochMs }
-}
-
-/** When a meal logged again in [slot] is dated: now if this is the current part of the day, else the slot's usual time today. */
-fun repeatTime(slot: MealSlot, nowEpochMs: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
-    if (mealSlotAt(nowEpochMs, zone) == slot) nowEpochMs else defaultTimeFor(slot, nowEpochMs, zone)
-
-/**
- * Logs [meal] again in [slot] (see [repeatTime]): same items and quantities, so the same totals and
- * nutrients, with fresh item ids.
- */
-fun repeatMeal(store: JournalStore, meal: SavedMeal, slot: MealSlot, nowEpochMs: Long = System.currentTimeMillis()) {
-    store.save(
-        items = meal.items.map { it.copy(id = UUID.randomUUID().toString()) },
-        totals = meal.totals,
-        atEpochMs = repeatTime(slot, nowEpochMs),
-        slot = slot,
-        nutrients = meal.nutrients,
-    )
-}

@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,7 +43,12 @@ import org.pocketnutrition.core.normalizeToEan13
  * and [normalizeToEan13] cannot safely turn other symbologies into a 13-digit key.
  */
 @Composable
-fun BarcodeScannerScreen(onBarcodeDetected: (String) -> Unit, onClose: () -> Unit) {
+fun BarcodeScannerScreen(
+    onBarcodeDetected: (String) -> Unit,
+    onClose: () -> Unit,
+    /** The line under the viewfinder; hidden once a code is being looked up. */
+    showHint: Boolean = true,
+) {
     val context = LocalContext.current
     // Not androidx.compose.ui.platform.LocalLifecycleOwner: that accessor is deprecated in favour of
     // lifecycle-runtime-compose, an artifact this app does not otherwise depend on. MainActivity is the
@@ -99,19 +105,25 @@ fun BarcodeScannerScreen(onBarcodeDetected: (String) -> Unit, onClose: () -> Uni
             },
         )
 
-        TextButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
-            Text(Strings.active.SCAN_CLOSE, color = PnColor.SurfacePaper, fontSize = 16.sp)
-        }
+        // The preview fills the screen, edge to edge; what is tapped or read stays clear of the system
+        // bars. Under the status bar the "Close" label could be seen and not tapped.
+        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
+            TextButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+                Text(Strings.active.SCAN_CLOSE, color = PnColor.SurfacePaper, fontSize = 16.sp)
+            }
 
-        Text(
-            text = Strings.active.SCAN_BUTTON_A11Y,
-            color = PnColor.SurfacePaper,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(24.dp)
-                .background(PnColor.SurfaceInverse.copy(alpha = 0.8f)),
-        )
+            if (showHint) {
+                Text(
+                    text = Strings.active.SCAN_BUTTON_A11Y,
+                    color = PnColor.SurfacePaper,
+                    fontSize = 14.sp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(24.dp)
+                        .background(PnColor.SurfaceInverse.copy(alpha = 0.8f)),
+                )
+            }
+        }
     }
 
     DisposableEffect(Unit) {

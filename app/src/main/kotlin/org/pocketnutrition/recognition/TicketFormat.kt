@@ -4,12 +4,6 @@ package org.pocketnutrition.recognition
 /** Hard stop for a recording. */
 const val MAX_RECORDING_MS = 60_000L
 
-/** `m:ss` for the recording timer. */
-fun formatElapsed(ms: Long): String {
-    val totalSeconds = (ms.coerceAtLeast(0) / 1000)
-    return "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
-}
-
 /**
  * A coarse duration for ticket rows: `<1 min`, `5 min`, `3 h`, `2 d`. The units are valid in both
  * French and English, so the surrounding sentence is the only thing that needs translating.

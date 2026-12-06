@@ -34,7 +34,7 @@ fun foodGroupIcon(foodGroup: String?): String? {
  * `prepared_dish` takes 🍱; and 🥛 is the `glass` serving unit, so `dairy` takes 🧀.
  */
 private val FOOD_GROUP_ICONS: Map<String, String> = mapOf(
-    "meat" to "🥩",
+    "meat" to "🍖",
     "processed_meat" to "🥓",
     "fish" to "🐟",
     "shellfish" to "🦐",

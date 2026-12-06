@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import org.pocketnutrition.core.ItemPortion
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.nutrientTotals
 
@@ -29,6 +30,12 @@ import org.pocketnutrition.core.nutrientTotals
 // cannot change by accident when the UI model does. Timestamps are seconds since 1970, as a number. Readers
 // ignore fields they do not know; a record whose `v` is newer than [MealRecords.READABLE_VERSIONS] is reported
 // as unsupported and never overwritten.
+//
+// Per-food `macros` (meal-logging step 4) is one optional item field: the food's own energy and macros from
+// the API's answer when the meal was saved. Additive, like `portion`: it does not change the version, and an
+// older reader ignores it, so a phone not yet updated still shows every meal. Briefly, the apps wrote such
+// records as version 3; v3 is still read, as v2 with macros, and written back as v2.
+// `src/test/resources/meal-record/meal-record-macros.json` is the fixture shared with iOS and the web viewer.
 
 /**
  * Seconds since 1970 as a plain JSON number (`1762430000.123`, never `1.762430000123E9`): both are valid
@@ -64,6 +71,17 @@ data class MealRecordItem(
     @SerialName("energy_kcal") val energyKcal: Double? = null,
     /** Written only as `false`; absent means available. */
     val available: Boolean? = null,
+    /**
+     * How the builder row was entered (unit, portion, serving unit, yield factors), so the meal reopens as it
+     * was entered. Absent in records written before it existed and on quick-add items. Additive, like
+     * `available`: it does not change the version, and an older reader ignores it.
+     */
+    val portion: ItemPortion? = null,
+    /**
+     * The item's energy and macros from the API's answer for the meal. Absent on items saved before it existed,
+     * on a quick add and on an unavailable item. Additive, like `portion`: it does not change the version.
+     */
+    val macros: MealRecordTotals? = null,
 )
 
 @Serializable
@@ -88,13 +106,22 @@ data class MealRecordPayload(
     val slot: String? = null,
     /** v2: every nutrient the engine returned, keyed by API field name. */
     val nutrients: Map<String, Double>? = null,
+    /**
+     * Written only as `true`: the meal's figures are still to be asked from `POST /nutrition` (website#201 part
+     * C). Local: the vault sync holds such a record back until it is computed, so it never reaches another
+     * device. Additive, like the item fields: an older reader ignores it.
+     */
+    val pending: Boolean? = null,
 )
 
 object MealRecords {
     /** Written by this client. */
     const val VERSION = 2
-    /** Read by this client, as iOS `MealRecordPayload.readableVersions`. */
-    val READABLE_VERSIONS: IntRange = 1..2
+    /**
+     * Read by this client, as iOS `MealRecordPayload.readableVersions`: v3 is the same format, written briefly
+     * before per-food `macros` went back to v2.
+     */
+    val READABLE_VERSIONS: IntRange = 1..3
     const val TYPE = "meal"
 
     // Optional fields are omitted when absent, as Swift's encoder does.
@@ -104,7 +131,12 @@ object MealRecords {
         encodeDefaults = true
     }
 
-    fun encode(payload: MealRecordPayload): String = json.encodeToString(MealRecordPayload.serializer(), payload)
+    /**
+     * Always at [VERSION], whatever version [payload] was read at: a v3 record written back becomes v2, its
+     * per-food macros kept.
+     */
+    fun encode(payload: MealRecordPayload): String =
+        json.encodeToString(MealRecordPayload.serializer(), payload.copy(version = VERSION))
 
     /** Decodes one meal record, refusing one from a newer version or naming another record. */
     fun decode(text: String, expectedId: String): RecordRead<MealRecordPayload> {
@@ -132,11 +164,14 @@ fun SavedMeal.toRecord(): MealRecordPayload = MealRecordPayload(
             id = it.id, ingredientId = it.ingredientId, label = it.label, quantityG = it.quantityG,
             cookingMethod = it.cookingMethod, measuredState = it.measuredState, energyKcal = it.energyKcal,
             available = if (it.available) null else false,
+            portion = it.portion,
+            macros = it.macros?.let { m -> MealRecordTotals(m.energyKcal, m.proteinG, m.carbohydratesG, m.fatG) },
         )
     },
     totals = MealRecordTotals(totals.energyKcal, totals.proteinG, totals.carbohydratesG, totals.fatG),
     slot = effectiveSlot().id,
     nutrients = nutrients,
+    pending = if (isPending) true else null,
 )
 
 /** Null when the record's ids are not UUIDs: not something a Pocket Nutrition app wrote. */
@@ -152,11 +187,14 @@ fun MealRecordPayload.toSavedMeal(): SavedMeal? {
                 id = it.id.lowercase(), ingredientId = it.ingredientId, label = it.label, quantityG = it.quantityG,
                 cookingMethod = it.cookingMethod, measuredState = it.measuredState, energyKcal = it.energyKcal,
                 available = it.available ?: true,
+                portion = it.portion,
+                macros = it.macros?.let { m -> Macros(m.energyKcal, m.proteinG, m.carbohydratesG, m.fatG) },
             )
         },
         totals = Macros(totals.energyKcal, totals.proteinG, totals.carbohydratesG, totals.fatG),
         slot = slot?.let { s -> MealSlot.entries.firstOrNull { it.id == s } },
         nutrients = nutrients?.let(::nutrientTotals),
+        pending = if (pending == true) true else null,
     )
 }
 

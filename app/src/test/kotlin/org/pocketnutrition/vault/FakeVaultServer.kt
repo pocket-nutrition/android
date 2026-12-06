@@ -15,6 +15,8 @@ class FakeVaultServer(
 
     class Account(val id: String, val username: String, var kdf: VaultKdf, var authHash: String, var keyring: String) {
         var totpCode: String? = null
+        var pendingSecret: String? = null
+        val recoveryCodes = mutableListOf<String>()
         var keyringVersion = 1
         var seq = 0L
         val records = linkedMapOf<String, StoredRecord>()
@@ -56,10 +58,17 @@ class FakeVaultServer(
         return accounts.values.first { it.id == id }
     }
 
-    private fun issueKey(account: Account): VaultSession {
+    /** Every device key issued, by key id; revoked ones stay listed with their revocation time. */
+    val devices = linkedMapOf<String, Device>()
+
+    class Device(val id: String, val accountId: String, val apiKey: String, val label: String, var revokedAt: String? = null)
+
+    private fun issueKey(account: Account, label: String): VaultSession {
         val key = "pnv_key_${nextId++}"
         keys[key] = account.id
-        return VaultSession(account.id, key, "kid-$nextId", VaultKeyring(keyringOverride ?: account.keyring, account.keyringVersion))
+        val keyId = "kid-$nextId"
+        devices[keyId] = Device(keyId, account.id, key, label)
+        return VaultSession(account.id, key, keyId, VaultKeyring(keyringOverride ?: account.keyring, account.keyringVersion))
     }
 
     override suspend fun serverInfo(): VaultServerInfo {
@@ -79,7 +88,7 @@ class FakeVaultServer(
         if (request.username in accounts) outcome(classifyVaultHttp(409, "username_taken"))
         val account = Account("acc-${nextId++}", request.username, request.kdf, request.authHash, request.keyring)
         accounts[request.username] = account
-        return issueKey(account)
+        return issueKey(account, request.deviceLabel)
     }
 
     override suspend fun login(request: VaultLoginRequest): VaultSession {
@@ -91,7 +100,7 @@ class FakeVaultServer(
             if (request.totpCode == null && request.recoveryCode == null) outcome(classifyVaultHttp(401, "two_factor_required", isLogin = true))
             if (request.totpCode != code) outcome(classifyVaultHttp(401, "invalid_two_factor", isLogin = true))
         }
-        return issueKey(account)
+        return issueKey(account, request.deviceLabel)
     }
 
     override suspend fun logout(apiKey: String) {
@@ -192,6 +201,57 @@ class FakeVaultServer(
         account.records[id] = record.copy(revision = revision, ciphertext = "", deleted = true, seq = account.seq)
     }
 
+    override suspend fun listDevices(apiKey: String): List<VaultDevice> {
+        val account = owner(apiKey)
+        return devices.values.filter { it.accountId == account.id }.mapIndexed { i, d ->
+            VaultDevice(d.id, "owner", d.label, "2026-11-30T10:0$i:00.123456Z", d.revokedAt)
+        }
+    }
+
+    override suspend fun revokeDevice(apiKey: String, id: String) {
+        val account = owner(apiKey)
+        val device = devices[id]?.takeIf { it.accountId == account.id } ?: outcome(VaultHttpOutcome.Other(404))
+        device.revokedAt = device.revokedAt ?: "2026-11-30T12:00:00+00:00"
+        keys.remove(device.apiKey)
+    }
+
+    override suspend fun twoFactorStatus(apiKey: String): VaultTwoFactorStatus {
+        val account = owner(apiKey)
+        return VaultTwoFactorStatus(enabled = account.totpCode != null, recoveryCodesLeft = account.recoveryCodes.size)
+    }
+
+    override suspend fun setUpTwoFactor(apiKey: String, authHash: String): VaultTwoFactorSetup {
+        val account = owner(apiKey)
+        if (account.authHash != authHash) outcome(classifyVaultHttp(401, "invalid_credentials"))
+        if (account.totpCode != null) outcome(classifyVaultHttp(409, "two_factor_enabled"))
+        account.pendingSecret = TOTP_SECRET
+        return VaultTwoFactorSetup(TOTP_SECRET, "otpauth://totp/Pocket%20Nutrition:${account.username}?secret=$TOTP_SECRET&issuer=Pocket%20Nutrition")
+    }
+
+    override suspend fun enableTwoFactor(apiKey: String, code: String): VaultRecoveryCodes {
+        val account = owner(apiKey)
+        if (account.totpCode != null) outcome(classifyVaultHttp(409, "two_factor_enabled"))
+        if (account.pendingSecret == null) outcome(classifyVaultHttp(409, "no_pending_setup"))
+        if (code != TOTP_CODE) outcome(classifyVaultHttp(400, "invalid_code"))
+        account.totpCode = TOTP_CODE
+        account.pendingSecret = null
+        account.recoveryCodes.clear()
+        account.recoveryCodes += listOf("aaaa-bbbb-cccc", "dddd-eeee-ffff", "gggg-hhhh-iiii")
+        return VaultRecoveryCodes(account.recoveryCodes.toList())
+    }
+
+    override suspend fun disableTwoFactor(apiKey: String, authHash: String, code: String) {
+        val account = owner(apiKey)
+        if (account.totpCode == null) outcome(classifyVaultHttp(409, "two_factor_disabled"))
+        if (account.authHash != authHash) outcome(classifyVaultHttp(401, "invalid_credentials"))
+        // Recovery codes arrive without their dashes, as the server normalises them.
+        val recovery = account.recoveryCodes.firstOrNull { it.replace("-", "") == code }
+        if (code != account.totpCode && recovery == null) outcome(classifyVaultHttp(401, "invalid_two_factor"))
+        recovery?.let { account.recoveryCodes.remove(it) }
+        account.totpCode = null
+        account.recoveryCodes.clear()
+    }
+
     /** Writes a record as another device of [accountId] would, encrypting [plaintext] under [userKey]. */
     fun writeAsOtherDevice(accountId: String, userKey: ByteArray, id: String, type: String, plaintext: String) {
         val account = accounts.values.first { it.id == accountId }
@@ -231,3 +291,7 @@ class MemorySecretStore(var failWrites: Boolean = false) : SecretStore {
         value = null
     }
 }
+
+/** The fake's authenticator: one secret, one code that is always "current". */
+const val TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+const val TOTP_CODE = "123456"

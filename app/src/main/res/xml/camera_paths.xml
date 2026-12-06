@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-<!-- The only folder handed to the camera app: a scratch file for a meal photo, deleted once encoded. -->
+<!-- The only folders shared through the FileProvider: a scratch file for a meal photo, handed to the camera app
+     and deleted once encoded; and the exported dish file (meal-logging step 7), handed to the share sheet and
+     replaced by the next export. -->
 <paths>
     <cache-path name="meal_photo" path="meal-photo/" />
+    <cache-path name="dish_file" path="dish-file/" />
 </paths>

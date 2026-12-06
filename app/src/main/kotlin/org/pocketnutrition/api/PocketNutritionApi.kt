@@ -6,9 +6,7 @@ import org.pocketnutrition.core.LocalizedText
 import org.pocketnutrition.core.ServingUnit
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.SocketTimeoutException
 import java.net.URL
-import java.net.UnknownHostException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -185,15 +183,29 @@ data class IngredientDetail(
 /**
  * Failures a caller can act on differently, rather than one opaque exception.
  *
- * Each message is French and user-facing: the copy deck puts the raw message in front of the user via
- * `errors.prefix` — "Erreur : {message}" — so an English exception string would land inside French
- * copy.
+ * None of them carries user-facing wording. The copy deck puts a message in front of the user after
+ * `errors.prefix` ("Erreur : {message}" / "Error: {message}"), so that message has to be in the
+ * language of the screen: `AppStrings.apiError` words each case, and the text here is for logs only.
  */
-sealed class ApiException(val frenchMessage: String) : Exception(frenchMessage) {
-    object Offline : ApiException("pas de connexion internet")
-    object TimedOut : ApiException("le serveur ne répond pas")
-    class BadStatus(code: Int) : ApiException("le serveur a répondu $code")
-    object Malformed : ApiException("réponse illisible du serveur")
+sealed class ApiException(message: String) : Exception(message) {
+    object Offline : ApiException("offline")
+    object TimedOut : ApiException("timed out")
+    /** The host refused the connection or could not be connected to: the phone is online, the server is not. */
+    object Unreachable : ApiException("unreachable")
+    class BadStatus(val code: Int) : ApiException("status $code")
+    object Malformed : ApiException("malformed response")
+}
+
+/**
+ * What a barcode lookup found: the product, and whether the catalogue holds nutrient values for it.
+ * Without values the product can still be added, and its row says so.
+ */
+data class BarcodeProduct(val suggestion: IngredientSuggestion, val hasValues: Boolean)
+
+@Serializable
+private data class BarcodeAvailability(val nutrition: Nutrition? = null) {
+    @Serializable
+    data class Nutrition(val available: Boolean = true)
 }
 
 /** Client for the public Pocket Nutrition API. */
@@ -289,11 +301,11 @@ object PocketNutritionApi {
      * the first one that does, since the 404 body here carries the same shape as the 200 body (per the
      * contract) rather than being discarded.
      *
-     * Decodes straight into the existing [IngredientSuggestion]: only `ingredientId`/`label` are
-     * required there, everything else is nullable/defaulted, and [json] already ignores the extra
-     * `nutrition` field the response schema (`IngredientSuggestionWithNutrition`) adds on top.
+     * The product decodes straight into the existing [IngredientSuggestion]; see [decodeBarcodeProduct]
+     * for the one thing read from the `nutrition` the response schema
+     * (`IngredientSuggestionWithNutrition`) adds on top.
      */
-    suspend fun lookupBarcode(ean13: String, lang: String): IngredientSuggestion? = withContext(Dispatchers.IO) {
+    suspend fun lookupBarcode(ean13: String, lang: String): BarcodeProduct? = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(ean13, "UTF-8")
         val url = "$baseUrl/ingredients/barcode/$encoded?lang=$lang"
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -307,19 +319,26 @@ object PocketNutritionApi {
             if (status != 404 && status !in 200..299) throw ApiException.BadStatus(status)
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val payload = stream.use { it.readBytes().toString(Charsets.UTF_8) }
-            if (status == 404) null else json.decodeFromString<IngredientSuggestion>(payload)
-        } catch (e: UnknownHostException) {
-            throw ApiException.Offline
-        } catch (e: SocketTimeoutException) {
-            throw ApiException.TimedOut
+            if (status == 404) null else decodeBarcodeProduct(payload)
         } catch (e: SerializationException) {
             throw ApiException.Malformed
         } catch (e: IOException) {
-            throw ApiException.Offline
+            throw transportFailure(e)
         } finally {
             connection.disconnect()
         }
     }
+
+    /**
+     * A `200` body of `GET /ingredients/barcode/{ean13}`. Only `ingredientId`/`label` are required of
+     * the product, everything else is nullable or defaulted. Of its `nutrition`, only `available` is
+     * read: the server sets it to false for a product the catalogue knows by name but holds no values
+     * for. A response without it counts as available, as [NutritionalProfile.available] does.
+     */
+    internal fun decodeBarcodeProduct(payload: String): BarcodeProduct = BarcodeProduct(
+        suggestion = json.decodeFromString<IngredientSuggestion>(payload),
+        hasValues = json.decodeFromString<BarcodeAvailability>(payload).nutrition?.available ?: true,
+    )
 
     /**
      * `GET /ingredients/{id}`. `null` means the id is unknown to the server — an expected outcome
@@ -341,14 +360,10 @@ object PocketNutritionApi {
             if (status == 404) return@withContext null
             val payload = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
             json.decodeFromString<IngredientDetail>(payload)
-        } catch (e: UnknownHostException) {
-            throw ApiException.Offline
-        } catch (e: SocketTimeoutException) {
-            throw ApiException.TimedOut
         } catch (e: SerializationException) {
             throw ApiException.Malformed
         } catch (e: IOException) {
-            throw ApiException.Offline
+            throw transportFailure(e)
         } finally {
             connection.disconnect()
         }
@@ -396,16 +411,12 @@ object PocketNutritionApi {
                 }.toMap()
                 val payload = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
                 RawResponse(payload, headers)
-            } catch (e: UnknownHostException) {
-                // Mapped rather than rethrown: these are the cases a user can act on, and they are
-                // the ones that reach the error banner.
-                throw ApiException.Offline
-            } catch (e: SocketTimeoutException) {
-                throw ApiException.TimedOut
             } catch (e: SerializationException) {
                 throw ApiException.Malformed
             } catch (e: IOException) {
-                throw ApiException.Offline
+                // Mapped rather than rethrown: these are the cases a user can act on, and they are
+                // the ones that reach the error banner.
+                throw transportFailure(e)
             } finally {
                 connection.disconnect()
             }

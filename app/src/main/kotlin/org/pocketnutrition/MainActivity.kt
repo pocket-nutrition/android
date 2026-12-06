@@ -1,44 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.pocketnutrition.api.ApiSettings
 import org.pocketnutrition.api.LanguageSettings
-import org.pocketnutrition.api.NutritionalProfile
+import org.pocketnutrition.core.AddScreenMode
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.core.MealSlot
-import org.pocketnutrition.core.defaultTimeFor
 import org.pocketnutrition.core.mealSlotAt
-import org.pocketnutrition.core.sumNutrients
 import org.pocketnutrition.model.JournalStore
+import org.pocketnutrition.model.journalMealCount
 import org.pocketnutrition.model.MealShortcutsStore
-import org.pocketnutrition.model.MealItem
-import org.pocketnutrition.model.SavedMeal
-import org.pocketnutrition.model.asMealIngredient
+import org.pocketnutrition.model.latestFoodUses
+import org.pocketnutrition.model.asSlotItem
+import org.pocketnutrition.model.AppTab
 import org.pocketnutrition.ui.AboutScreen
+import org.pocketnutrition.ui.AppTabs
+import org.pocketnutrition.ui.DishDetailScreen
+import org.pocketnutrition.ui.DishesScreen
+import org.pocketnutrition.ui.dishFileUri
 import org.pocketnutrition.ui.JournalScreen
+import org.pocketnutrition.ui.SlotFoodActions
 import org.pocketnutrition.ui.MealBuilderScreen
+import org.pocketnutrition.ui.NutrientsShownScreen
 import org.pocketnutrition.ui.PocketNutritionTheme
-import org.pocketnutrition.ui.ResultsScreen
+import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryState
 import org.pocketnutrition.recognition.EntryStore
 import org.pocketnutrition.recognition.RecognitionApi
@@ -53,6 +67,7 @@ import org.pocketnutrition.recognition.resendCapture
 import org.pocketnutrition.recognition.resolveImport
 import org.pocketnutrition.api.PocketNutritionApi
 import org.pocketnutrition.ui.findActivity
+import org.pocketnutrition.ui.holdSplashUntilIconAnimationEnds
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -61,11 +76,15 @@ import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.CancellationException
 import org.pocketnutrition.ui.SettingsScreen
 import org.pocketnutrition.ui.VoiceReviewScreen
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import org.pocketnutrition.api.ReferenceIntakesCache
 import org.pocketnutrition.model.DailyTargetsController
 import org.pocketnutrition.model.DailyTargetsFlag
+import org.pocketnutrition.model.NutrientsShownStore
 import org.pocketnutrition.model.TargetsStore
+import org.pocketnutrition.model.nutrientsShownTargetsOn
 import org.pocketnutrition.ui.targets.DayDetailScreen
 import org.pocketnutrition.ui.targets.DayTargetsHeader
 import org.pocketnutrition.ui.targets.ExplanationScreen
@@ -90,14 +109,31 @@ import org.pocketnutrition.vault.VaultSyncStateFile
 /**
  * Hosts the whole app.
  *
- * Four screens, so navigation is a sealed interface and a remembered value rather than a navigation
- * library: adding one would mean a dependency, a route DSL and a back-stack model for destinations that
- * never take an argument beyond what is already held here.
+ * Navigation is a sealed interface and a remembered value rather than a navigation library: adding one
+ * would mean a dependency, a route DSL and a back-stack model for destinations that never take an argument
+ * beyond what is already held here. [Screen.Tabs] is the tab shell ([AppTabs]); the selected [AppTab] is
+ * remembered beside it, so a screen opened from a tab returns to that tab.
  */
 class MainActivity : ComponentActivity() {
 
+    /**
+     * A `.pndishes` file opened from another app (VIEW) or sent to this one (SEND): Mes plats shows its import
+     * sheet, then hands it back ([dishFileUri]).
+     */
+    private val incomingDishFile = mutableStateOf<Uri?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        dishFileUri(intent)?.let { incomingDishFile.value = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Only on a fresh start: an activity recreated for a language change has already offered the file.
+        if (savedInstanceState == null) incomingDishFile.value = dishFileUri(intent)
+        // Lets the Android 12+ launch animation finish instead of ending at the first frame. It holds
+        // only the splash back: everything below, setContent included, still runs at once beneath it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) holdSplashUntilIconAnimationEnds()
         // Must run before anything calls PocketNutritionApi — see ApiSettings' own doc comment for
         // why this is an explicit call here rather than an Application subclass.
         ApiSettings.init(applicationContext)
@@ -113,9 +149,14 @@ class MainActivity : ComponentActivity() {
         val voiceStore = EntryStore(File(filesDir, "recognition_entries.json"), File(filesDir, "recognition_audio"))
         // Saved dishes and pins: local only, excluded from backup like the journal.
         val shortcuts = MealShortcutsStore(File(filesDir, "meal_shortcuts.json"))
+        // Pins made before favourites carried a portion get the portion of the food's latest use (once:
+        // the migration writes only when something changed).
+        shortcuts.migrateFavourites(latestFoodUses(store.meals))
         // Daily targets: the profile, overrides and weights (health data, excluded from backup) and the
         // cached EFSA table from GET /reference-intakes (never bundled).
         val targetsStore = TargetsStore(File(filesDir, "daily_targets.json"))
+        // Nutriments affichés with targets off (with targets on, the list is the watch list in targetsStore).
+        val nutrientsShown = NutrientsShownStore(File(filesDir, "nutrients_shown.json"))
         val targets = DailyTargetsController(
             journal = store,
             store = targetsStore,
@@ -126,63 +167,90 @@ class MainActivity : ComponentActivity() {
             journal = VaultSyncStateFile(File(filesDir, "journal_vault_sync.json")),
             targets = VaultSyncStateFile(File(filesDir, "targets_vault_sync.json")),
         )
-        setContent { PocketNutritionTheme { PocketNutritionApp(store, voiceStore, shortcuts, targets, targetsStore, syncFiles) } }
+        setContent {
+            PocketNutritionTheme {
+                PocketNutritionApp(store, voiceStore, shortcuts, targets, targetsStore, nutrientsShown, syncFiles, incomingDishFile)
+            }
+        }
     }
 }
 
+// Internal rather than private so the saved-state round trip can be unit-tested; nothing outside this file
+// navigates.
 @Serializable
-private sealed interface Screen {
-    @Serializable data object Journal : Screen
-    /** `editingMeal` set means an existing entry is being edited, rather than a new one composed. */
-    @Serializable data class Building(
-        val editingMeal: SavedMeal? = null,
-        /** Rows handed over by a voice capture; kept in spoken order. */
-        val importedRows: List<MealIngredient> = emptyList(),
-        /** The voice entry the rows came from; removed only once the meal is actually saved. */
-        val voiceEntryId: String? = null,
-        /** When the meal was eaten (the capture's time, the edited meal's, a slot's default); null = now. */
-        val atEpochMs: Long? = null,
-        /** Its part of the day; null = guessed from the time. */
-        val slot: MealSlot? = null,
-    ) : Screen
-    @Serializable data class Results(
-        val profiles: List<NutritionalProfile>,
-        val items: List<MealItem>,
-        val editingMealId: String?,
-        val voiceEntryId: String? = null,
-        val atEpochMs: Long? = null,
-        val slot: MealSlot? = null,
-    ) : Screen
+internal sealed interface Screen {
+    /** The four tabs; which one shows is remembered apart, as an [AppTab]. */
+    @Serializable data object Tabs : Screen
+
+    /**
+     * The add screen, a live view of one slot of one day (website#201 part C): the "+"'s day (today from the tab
+     * bar), as an epoch day, and its slot. What is added goes into that day's slot at once.
+     */
+    @Serializable data class Building(val epochDay: Long, val slot: MealSlot) : Screen {
+        val day: LocalDate get() = LocalDate.ofEpochDay(epochDay)
+
+        companion object {
+            fun on(day: LocalDate, slot: MealSlot) = Building(day.toEpochDay(), slot)
+        }
+    }
+    /** A dish of Mes plats, edited in place (meal-logging step 6). */
+    @Serializable data class DishDetail(val dishId: String) : Screen
+
+    /**
+     * The add screen in dish mode: "Nouveau plat" ([dishId] null, from Mes plats), or a dish's foods (from its
+     * detail), open on the search or on the food [openItemId] in the tray.
+     */
+    @Serializable data class DishBuilding(val dishId: String? = null, val openItemId: String? = null) : Screen
+
+    /** Reached from the Paramètres tab's last row. */
     @Serializable data object About : Screen
-    @Serializable data object Settings : Screen
+    /** Reached from the Paramètres tab, or from the Journal tab's card offering the vault. */
     @Serializable data object Vault : Screen
     @Serializable data class VoiceReview(val localId: String) : Screen
 
     // Daily targets. `day` is an ISO local date.
     @Serializable data object TargetsHub : Screen
-    @Serializable data class Questionnaire(val fromJournal: Boolean) : Screen
+    @Serializable data object Questionnaire : Screen
     @Serializable data object TargetsEditor : Screen
     @Serializable data class Explanation(val day: String) : Screen
-    @Serializable data class Weight(val fromJournal: Boolean) : Screen
+    @Serializable data object Weight : Screen
     @Serializable data class DayDetail(val day: String) : Screen
     @Serializable data class Week(val day: String) : Screen
     @Serializable data class Trends(val key: String, val day: String) : Screen
+
+    /** Paramètres → Nutriments affichés. */
+    @Serializable data object NutrientsShown : Screen
 }
 
-/** Where system back goes: the journal, except inside the daily-targets screens, which nest. */
+/**
+ * Where system back goes: the tabs, on the tab the screen was opened from, except inside the daily-targets
+ * screens, which nest. On the tabs themselves, back goes to Aujourd'hui, then leaves ([AppTab.backDestination]).
+ */
 private fun Screen.parent(): Screen = when (this) {
-    Screen.TargetsHub -> Screen.Settings
-    Screen.Vault -> Screen.Settings
-    is Screen.Questionnaire -> if (fromJournal) Screen.Journal else Screen.TargetsHub
+    Screen.Questionnaire -> Screen.TargetsHub
     Screen.TargetsEditor -> Screen.TargetsHub
     is Screen.Explanation -> Screen.DayDetail(day)
-    is Screen.Weight -> if (fromJournal) Screen.Journal else Screen.TargetsHub
+    Screen.Weight -> Screen.TargetsHub
     is Screen.Week -> Screen.DayDetail(day)
     is Screen.Trends -> Screen.DayDetail(day)
-    else -> Screen.Journal
+    // Dish mode returns to where it came from: the dish's detail, or Mes plats for a new dish.
+    is Screen.DishBuilding -> dishId?.let { Screen.DishDetail(it) } ?: Screen.Tabs
+    else -> Screen.Tabs
 }
 
 private val screenJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * Work that must finish once the app has gone to the background, the activity possibly with it: the vault
+ * sync's last flush, and a dictation released as the app leaves. Main-thread, like the coordinators' own scope.
+ */
+private val processScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+/**
+ * How long a dictation sent as the app leaves may keep trying in the background (offline, it backs off). The
+ * upload itself is bounded by its own deadline; whatever is left is sent at the next foreground.
+ */
+private const val BACKGROUND_SEND_MS = 120_000L
 
 private val ScreenSaver = Saver<Screen, String>(
     save = { screenJson.encodeToString(Screen.serializer(), it) },
@@ -198,13 +266,30 @@ private fun PocketNutritionApp(
     shortcuts: MealShortcutsStore,
     targets: DailyTargetsController,
     targetsStore: TargetsStore,
+    nutrientsShown: NutrientsShownStore,
     syncFiles: VaultSyncFiles,
+    incomingDishFile: MutableState<Uri?>,
 ) {
     // Saved across recreation (a system language change recreates the activity, and `Locale` is not
     // observable state, so recreating is what makes the new language apply). The meal rows handed over
     // by a voice capture are part of this state, so they survive too.
     val scope = rememberCoroutineScope()
-    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Journal) }
+    var screen by rememberSaveable(stateSaver = ScreenSaver) { mutableStateOf<Screen>(Screen.Tabs) }
+    var tab by rememberSaveable { mutableStateOf(AppTab.HOME) }
+    // The Journal's day, held here so it survives the builder opening over the tabs (as iOS's cover does)
+    // and rotation; not a relaunch, which opens on today.
+    // A dish file opened from another app goes to Mes plats, over whatever screen was showing.
+    LaunchedEffect(incomingDishFile.value) {
+        if (incomingDishFile.value == null) return@LaunchedEffect
+        screen = Screen.Tabs
+        tab = AppTab.DISHES
+    }
+    var journalEpochDay by rememberSaveable { mutableLongStateOf(LocalDate.now(ZoneId.systemDefault()).toEpochDay()) }
+
+    // A slot's foods on Aujourd'hui, in the Journal and in the add screen (website#201). One instance, with the
+    // app's scope, so a food's answer is written even once its screen is gone, and its snackbars show wherever.
+    val snackbar = remember { SnackbarHostState() }
+    val slotFoods = remember { SlotFoodActions(store, scope, snackbar) }
 
     // The cloud vault: the account, and one sync per kind of record. With no linked account the syncs do
     // nothing. Daily-targets records sync only while that feature's preview switch is on, as on iOS.
@@ -222,14 +307,15 @@ private fun PocketNutritionApp(
         if (DailyTargetsFlag.enabled) targetsSync.syncSoon(0)
     }
 
-    // System back returns to the journal from anywhere else, rather than closing the app mid-compose.
-    BackHandler(enabled = screen != Screen.Journal) {
-        screen = screen.parent()
+    // System back returns to the tabs from anywhere else, rather than closing the app mid-compose; on the
+    // tabs, from any other tab to Aujourd'hui, and only from Aujourd'hui out of the app.
+    BackHandler(enabled = screen != Screen.Tabs || tab.backDestination != null) {
+        if (screen != Screen.Tabs) screen = screen.parent() else tab.backDestination?.let { tab = it }
     }
 
     // The reference table, refreshed when older than 24 h and only while the feature is on: with the flag
     // off nothing of it is fetched. The request carries no parameter.
-    LaunchedEffect(DailyTargetsFlag.enabled, screen == Screen.Journal) {
+    LaunchedEffect(DailyTargetsFlag.enabled, screen == Screen.Tabs) {
         if (DailyTargetsFlag.enabled) targets.reference.refreshIfStale()
     }
 
@@ -240,6 +326,11 @@ private fun PocketNutritionApp(
             scope = scope,
             entries = { voiceStore.entries },
             drive = { id, onOffline -> driveStoredCapture(voiceStore, id, onOffline) },
+            sendDetached = { id ->
+                processScope.launch {
+                    withTimeoutOrNull(BACKGROUND_SEND_MS) { driveStoredCapture(voiceStore, id, onOffline = {}, untilUploaded = true) }
+                }
+            },
         )
     }
     val context = LocalContext.current
@@ -249,9 +340,34 @@ private fun PocketNutritionApp(
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     captures.start()
-                    syncAll()
+                    // Expire the vault session first, so a timeout logout never races a sync.
+                    scope.launch {
+                        VaultSettings.sessionGuard.appDidBecomeActive(
+                            nowMs = System.currentTimeMillis(),
+                            isLinked = vault.phase is VaultAccountModel.Phase.SignedIn,
+                            logOut = {
+                                vault.logout()
+                                journalSync.unlinked()
+                                targetsSync.unlinked()
+                            },
+                        )
+                        syncAll()
+                    }
+                    // Foods saved while the server was out of reach: asked again at start, on every return, and
+                    // every 30 s while one still fails (website#212).
+                    slotFoods.pending.start()
                 }
-                Lifecycle.Event.ON_STOP -> captures.stop()
+                Lifecycle.Event.ON_STOP -> {
+                    captures.stop()
+                    slotFoods.pending.stop()
+                    // A configuration change (rotation, language) stops the activity without leaving the app.
+                    if (context.findActivity()?.isChangingConfigurations != true) {
+                        VaultSettings.sessionGuard.appDidEnterBackground(System.currentTimeMillis())
+                        // What waits for the sync's 10 s pause goes now, in a scope that outlives the screen.
+                        journalSync.flush(processScope)
+                        if (DailyTargetsFlag.enabled) targetsSync.flush(processScope)
+                    }
+                }
                 else -> Unit
             }
         }
@@ -260,16 +376,17 @@ private fun PocketNutritionApp(
         onDispose {
             lifecycleOwner?.lifecycle?.removeObserver(observer)
             captures.stop()
+            slotFoods.pending.stop()
         }
     }
     // A ready capture tapped in the journal is being looked up: a second tap does nothing meanwhile.
     var openingCapture by remember { mutableStateOf<String?>(null) }
 
-    // Once each time the Journal appears: one plain read of every processing voice capture, so the
+    // Once each time the tabs appear: one plain read of every processing voice capture, so the
     // menu badge is current without any background work. Local state decides the badge; this only
     // refreshes it. Skipped when the recognition server is not configured.
-    LaunchedEffect(screen == Screen.Journal) {
-        if (screen != Screen.Journal) return@LaunchedEffect
+    LaunchedEffect(screen == Screen.Tabs) {
+        if (screen != Screen.Tabs) return@LaunchedEffect
         // Off the main thread: reading the config may decrypt the key through the Keystore.
         val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
         voiceStore.entries.forEach { entry ->
@@ -291,22 +408,53 @@ private fun PocketNutritionApp(
         }
     }
 
-    when (val current = screen) {
-        Screen.Journal -> JournalScreen(
+    // One vault screen, reached from Settings and, with no account linked, from the meal builder's
+    // microphone and camera (shown there over the meal in progress).
+    val vaultScreen: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
+        VaultScreen(
+            model = vault,
+            syncStatus = journalSync.status,
+            unsupportedCount = journalSync.unsupportedCount + targetsSync.unsupportedCount,
+            mealCount = journalMealCount(store.meals),
+            onSyncNow = syncAll,
+            onLinked = syncAll,
+            onUnlinked = {
+                journalSync.unlinked()
+                targetsSync.unlinked()
+            },
+            onClose = onClose,
+        )
+    }
+
+    // A slot of today in the add screen (Aujourd'hui's "+", the FAB), or of the Journal's day (its "+"): the
+    // screen shows that day's slot and adds to it, whatever day it is now.
+    val addMealIn = { slot: MealSlot -> screen = Screen.Building.on(LocalDate.now(ZoneId.systemDefault()), slot) }
+    val addMealOn = { slot: MealSlot, day: LocalDate -> screen = Screen.Building.on(day, slot) }
+    // A ready capture's foods go into the slot and day it was made in at once (one undo), the add screen opens
+    // there, and the capture, now consumed, goes.
+    val addCapture = { entry: Entry, rows: List<MealIngredient> ->
+        val zone = ZoneId.systemDefault()
+        val slot = mealSlotAt(entry.createdAtEpochMs, zone)
+        slotFoods.add(rows.map { it.asSlotItem() }, slot, entry.createdAtEpochMs)
+        deleteCapture(voiceStore, captures, entry.localId, scope)
+        screen = Screen.Building.on(Instant.ofEpochMilli(entry.createdAtEpochMs).atZone(zone).toLocalDate(), slot)
+    }
+    // The FAB, and the empty journal's button: the slot of the current time, changeable in the builder.
+    val addMeal = { addMealIn(tab.addMealSlot(System.currentTimeMillis()) ?: mealSlotAt(System.currentTimeMillis())) }
+    // Nutriments affichés: the watch list with targets on, the own list with targets off.
+    val nutrientsShownState = { nutrientsShown.state(nutrientsShownTargetsOn(DailyTargetsFlag.enabled, targets), targetsStore) }
+    val chosenNutrients = { nutrientsShownState().chosen }
+    val journalScreen: @Composable (Boolean) -> Unit = { todayOnly -> JournalScreen(
             store = store,
+            todayOnly = todayOnly,
             shortcuts = shortcuts,
-            onAddMeal = { screen = Screen.Building() },
+            onAddMeal = addMeal,
             // "+ Breakfast" at 13:00: today, at breakfast time; the current slot: now.
-            onAddMealInSlot = { slot ->
-                val now = System.currentTimeMillis()
-                val at = if (mealSlotAt(now) == slot) now else defaultTimeFor(slot, now)
-                screen = Screen.Building(atEpochMs = at, slot = slot)
-            },
-            onEditMeal = { meal ->
-                screen = Screen.Building(editingMeal = meal, atEpochMs = meal.savedAtEpochMs, slot = meal.effectiveSlot())
-            },
-            onShowAbout = { screen = Screen.About },
-            onShowSettings = { screen = Screen.Settings },
+            onAddMealInSlot = addMealIn,
+            onAddMealOnDay = addMealOn,
+            journalDay = LocalDate.ofEpochDay(journalEpochDay),
+            onSelectJournalDay = { journalEpochDay = it.toEpochDay() },
+            slotFoods = slotFoods,
             captures = voiceStore.entries,
             // Straight to the meal builder with the best matches, editable; the review only when the
             // result needs a look (nothing usable, an item that could not be resolved, a failed lookup).
@@ -329,14 +477,10 @@ private fun PocketNutritionApp(
                         } finally {
                             openingCapture = null
                         }
-                        screen = if (plan != null && plan.skipped.isEmpty() && plan.rows.isNotEmpty()) {
-                            Screen.Building(
-                                importedRows = plan.rows,
-                                voiceEntryId = entry.localId,
-                                atEpochMs = entry.createdAtEpochMs,
-                            )
+                        if (plan != null && plan.skipped.isEmpty() && plan.rows.isNotEmpty()) {
+                            addCapture(entry, plan.rows)
                         } else {
-                            Screen.VoiceReview(entry.localId)
+                            screen = Screen.VoiceReview(entry.localId)
                         }
                     }
                 }
@@ -345,116 +489,108 @@ private fun PocketNutritionApp(
             onResendCapture = { resendCapture(voiceStore, captures, it) },
             onDeleteCapture = { deleteCapture(voiceStore, captures, it.localId, scope) },
             isVaultLinked = vault.phase is VaultAccountModel.Phase.SignedIn,
-            dayExtras = if (!DailyTargetsFlag.enabled) null else { day ->
-                DayTargetsHeader(
-                    controller = targets,
-                    day = day,
-                    onOpenDetail = { screen = Screen.DayDetail(it.toString()) },
-                    onSetTargets = { screen = Screen.Questionnaire(fromJournal = true) },
-                    onLogWeight = { screen = Screen.Weight(fromJournal = true) },
-                )
+            onOpenVault = { screen = Screen.Vault },
+            // The Journal's rings; Aujourd'hui reads the targets itself, for "Bilan du jour".
+            dayExtras = if (!DailyTargetsFlag.enabled || todayOnly) null else { day ->
+                DayTargetsHeader(controller = targets, day = day, onOpenDetail = { screen = Screen.DayDetail(it.toString()) })
             },
-        )
+            targets = if (DailyTargetsFlag.enabled) targets else null,
+            chosenNutrients = chosenNutrients(),
+            onOpenDayDetail = { screen = Screen.DayDetail(it.toString()) },
+        ) }
+
+    when (val current = screen) {
+        Screen.Tabs -> AppTabs(
+            tab = tab,
+            onSelectTab = { tab = it },
+            onAddMeal = addMeal,
+            onNewDish = if (shortcuts.dishes.isEmpty()) null else ({ screen = Screen.DishBuilding() }),
+            snackbar = snackbar,
+        ) { shown ->
+            when (shown) {
+                AppTab.TODAY -> journalScreen(true)
+                AppTab.JOURNAL -> journalScreen(false)
+                AppTab.DISHES -> DishesScreen(
+                    shortcuts = shortcuts,
+                    onOpenDish = { screen = Screen.DishDetail(it) },
+                    onNewDish = { screen = Screen.DishBuilding() },
+                    incomingFile = incomingDishFile.value,
+                    onIncomingFileHandled = { incomingDishFile.value = null },
+                )
+                AppTab.SETTINGS -> SettingsScreen(
+                    onOpenAbout = { screen = Screen.About },
+                    onOpenDailyTargets = { screen = Screen.TargetsHub },
+                    onOpenNutrientsShown = { screen = Screen.NutrientsShown },
+                    onOpenVault = { screen = Screen.Vault },
+                )
+            }
+        }
 
         is Screen.Building -> MealBuilderScreen(
-            initialItems = current.editingMeal?.items?.map { it.asMealIngredient() } ?: current.importedRows,
-            sortInitialItems = current.editingMeal != null,
+            onClose = { screen = Screen.Tabs },
+            slotActions = slotFoods,
+            day = current.day,
+            initialSlot = current.slot,
             captureStore = voiceStore,
             captureCoordinator = captures,
-            initialAtEpochMs = current.atEpochMs ?: System.currentTimeMillis(),
-            initialSlot = current.slot ?: mealSlotAt(current.atEpochMs ?: System.currentTimeMillis()),
+            vaultSetup = vaultScreen,
             shortcuts = shortcuts,
             pastMeals = { store.meals },
-            onCancel = { screen = Screen.Journal },
-            onAnalysed = { profiles, items, meal ->
-                screen = Screen.Results(
-                    profiles, items, editingMealId = current.editingMeal?.id, voiceEntryId = current.voiceEntryId,
-                    atEpochMs = meal.atEpochMs, slot = meal.slot,
-                )
+        )
+
+        is Screen.DishDetail -> DishDetailScreen(
+            dishId = current.dishId,
+            shortcuts = shortcuts,
+            onBack = { screen = current.parent() },
+            onEdit = { itemId -> screen = Screen.DishBuilding(current.dishId, itemId) },
+            slotFoods = slotFoods,
+            // A dish added to a meal lands on Aujourd'hui, where it now shows; Mes plats is back on its list.
+            onAddedToMeal = {
+                tab = AppTab.TODAY
+                screen = Screen.Tabs
             },
         )
 
-        is Screen.Results -> ResultsScreen(
-            profiles = current.profiles,
-            items = current.items,
-            onSave = { totals ->
-                val editingMealId = current.editingMealId
-                // Every nutrient the engine returned, summed; unknown stays absent rather than 0.
-                val nutrients = current.profiles.map { it.nutrients() }.fold(emptyMap(), ::sumNutrients)
-                if (editingMealId != null) {
-                    store.update(editingMealId, current.items, totals, current.atEpochMs, current.slot, nutrients)
-                } else {
-                    // A meal made from a capture is dated when it was dictated or photographed (the
-                    // builder starts from that time), so it takes the place the capture had in the journal.
-                    val capturedAt = current.voiceEntryId?.let { voiceStore.find(it)?.createdAtEpochMs }
-                    val at = current.atEpochMs ?: capturedAt ?: System.currentTimeMillis()
-                    store.save(current.items, totals, atEpochMs = at, slot = current.slot, nutrients = nutrients)
-                }
-                // The voice capture is consumed only now that the meal exists. Its server ticket is
-                // normally gone already; if that DELETE is still pending, send it now, but only once
-                // the local removal has been persisted.
-                current.voiceEntryId?.let { id ->
-                    val consumed = voiceStore.find(id)
-                    val stale = consumed?.takeIf { it.state == EntryState.READY && it.ticketDeletePending }
-                    val staleTicket = stale?.ticketId
-                    val staleSecret = stale?.ticketSecret
-                    if (voiceStore.remove(id) && staleTicket != null) {
-                        scope.launch {
-                            val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
-                            withContext(NonCancellable) {
-                                runCatching { RecognitionApi.delete(config, staleTicket, staleSecret) }
-                            }
-                        }
-                    }
-                }
-                screen = Screen.Journal
-            },
-            onEdit = {
-                screen = if (current.voiceEntryId != null) {
-                    Screen.Building(
-                        importedRows = current.items.map { it.asMealIngredient() },
-                        voiceEntryId = current.voiceEntryId,
-                        atEpochMs = current.atEpochMs,
-                        slot = current.slot,
-                    )
-                } else {
-                    Screen.Building(atEpochMs = current.atEpochMs, slot = current.slot)
-                }
-            },
+        is Screen.DishBuilding -> {
+            // Rebuilt from the store: the dish's foods at the quantities it is saved with, each row keeping its
+            // food's id so the tray can open the one tapped in the detail.
+            val dish = current.dishId?.let(shortcuts::dish)
+            // A dish deleted meanwhile: nothing left to edit.
+            if (current.dishId != null && dish == null) {
+                LaunchedEffect(Unit) { screen = Screen.Tabs }
+            } else MealBuilderScreen(
+                mode = AddScreenMode.Dish(dish?.id),
+                dishName = dish?.name,
+                initialItems = dish?.items?.map { it.row(it.id) }.orEmpty(),
+                openRowId = current.openItemId,
+                shortcuts = shortcuts,
+                pastMeals = { store.meals },
+                vaultSetup = vaultScreen,
+                onClose = { screen = current.parent() },
+                onDishSaved = { id -> screen = Screen.DishDetail(id) },
+            )
+        }
+
+        Screen.About -> AboutScreen(onClose = { screen = Screen.Tabs })
+
+        Screen.NutrientsShown -> NutrientsShownScreen(
+            state = nutrientsShownState(),
+            onChange = { nutrientsShown.apply(it, targetsStore) },
+            onBack = { screen = current.parent() },
         )
 
-        Screen.About -> AboutScreen(onClose = { screen = Screen.Journal })
-
-        Screen.Settings -> SettingsScreen(
-            onClose = { screen = Screen.Journal },
-            onOpenDailyTargets = { screen = Screen.TargetsHub },
-            onOpenVault = { screen = Screen.Vault },
-        )
-
-        Screen.Vault -> VaultScreen(
-            model = vault,
-            syncStatus = journalSync.status,
-            unsupportedCount = journalSync.unsupportedCount + targetsSync.unsupportedCount,
-            mealCount = store.meals.size,
-            onSyncNow = syncAll,
-            onLinked = syncAll,
-            onUnlinked = {
-                journalSync.unlinked()
-                targetsSync.unlinked()
-            },
-            onClose = { screen = current.parent() },
-        )
+        Screen.Vault -> vaultScreen { screen = current.parent() }
 
         Screen.TargetsHub -> TargetsHubScreen(
             controller = targets,
             onBack = { screen = current.parent() },
-            onQuestionnaire = { screen = Screen.Questionnaire(fromJournal = false) },
+            onQuestionnaire = { screen = Screen.Questionnaire },
             onTargets = { screen = Screen.TargetsEditor },
             onExplanation = { screen = Screen.Explanation(targets.today().toString()) },
-            onWeight = { screen = Screen.Weight(fromJournal = false) },
+            onWeight = { screen = Screen.Weight },
         )
 
-        is Screen.Questionnaire -> QuestionnaireScreen(
+        Screen.Questionnaire -> QuestionnaireScreen(
             controller = targets,
             onDone = { screen = current.parent() },
             onSkip = { screen = Screen.TargetsEditor },
@@ -464,12 +600,13 @@ private fun PocketNutritionApp(
 
         is Screen.Explanation -> ExplanationScreen(targets, LocalDate.parse(current.day), onBack = { screen = current.parent() })
 
-        is Screen.Weight -> WeightScreen(targets, onBack = { screen = current.parent() })
+        Screen.Weight -> WeightScreen(targets, onBack = { screen = current.parent() })
 
         is Screen.DayDetail -> DayDetailScreen(
             controller = targets,
             day = LocalDate.parse(current.day),
-            onBack = { screen = Screen.Journal },
+            chosen = chosenNutrients(),
+            onBack = { screen = Screen.Tabs },
             onOpenWeek = { screen = Screen.Week(current.day) },
             onOpenTrends = { key -> screen = Screen.Trends(key, current.day) },
             onOpenExplanation = { screen = Screen.Explanation(current.day) },
@@ -488,21 +625,13 @@ private fun PocketNutritionApp(
             val entry = voiceStore.find(current.localId)
             if (entry == null) {
                 // Removed under us (purged or handed off): go back rather than render nothing.
-                LaunchedEffect(Unit) { screen = Screen.Journal }
+                LaunchedEffect(Unit) { screen = Screen.Tabs }
             } else {
                 VoiceReviewScreen(
                     entry = entry,
-                    onBack = { screen = Screen.Journal },
-                    // The entry stays until the meal is saved (see Screen.Results), so cancelling the
-                    // builder or being killed loses nothing. Its server ticket was already deleted when
-                    // the result arrived.
-                    onHandOff = { rows ->
-                        screen = Screen.Building(
-                            importedRows = rows,
-                            voiceEntryId = entry.localId,
-                            atEpochMs = entry.createdAtEpochMs,
-                        )
-                    },
+                    onBack = { screen = Screen.Tabs },
+                    // The checked foods go into the capture's slot at once, and the capture, consumed, goes.
+                    onHandOff = { rows -> addCapture(entry, rows) },
                 )
             }
         }

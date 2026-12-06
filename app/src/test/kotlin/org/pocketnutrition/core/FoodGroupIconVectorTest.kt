@@ -70,7 +70,7 @@ class FoodGroupIconVectorTest {
 
     /**
      * No two groups may share a glyph. The suite asserts each mapping in isolation, so it would pass a
-     * port that mapped both `meat` and `processed_meat` to 🥩 — and the list's whole purpose is telling
+     * port that mapped both `meat` and `processed_meat` to 🍖 — and the list's whole purpose is telling
      * rows apart.
      */
     @Test

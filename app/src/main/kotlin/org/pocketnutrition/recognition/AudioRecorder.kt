@@ -5,6 +5,7 @@ import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
 import java.io.File
+import kotlin.math.log10
 
 /**
  * AAC in an MPEG-4 container (`.m4a`, `audio/mp4`), mono 16 kHz — speech, so about 6 KB per second.
@@ -84,8 +85,34 @@ class AudioRecorder(private val context: Context) {
 
     val isRecording: Boolean get() = recorder != null
 
+    /**
+     * The input level since the last call, 0 (silence) to 1 (loud), on a decibel scale so quiet speech still
+     * moves the dictation panel's meter. 0 when idle.
+     */
+    fun level(): Float {
+        val amplitude = try {
+            recorder?.maxAmplitude ?: 0
+        } catch (e: IllegalStateException) {
+            0
+        }
+        return inputLevel(amplitude)
+    }
+
     private companion object {
         const val SAMPLE_RATE_HZ = 16_000
         const val BIT_RATE = 48_000
     }
+}
+
+/** The quietest level the meter shows, in dB below full scale: anything quieter is a flat bar. */
+private const val METER_FLOOR_DB = 50.0
+
+/** Full scale of [MediaRecorder.getMaxAmplitude]. */
+private const val MAX_AMPLITUDE = 32_767.0
+
+/** A [MediaRecorder.getMaxAmplitude] reading as 0..1 on a decibel scale from [METER_FLOOR_DB] below full scale. */
+internal fun inputLevel(amplitude: Int): Float {
+    if (amplitude <= 0) return 0f
+    val decibels = 20 * log10(amplitude / MAX_AMPLITUDE)
+    return ((decibels + METER_FLOOR_DB) / METER_FLOOR_DB).coerceIn(0.0, 1.0).toFloat()
 }

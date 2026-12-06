@@ -44,6 +44,11 @@ class ThemeResourceTest {
             PnColor.BrandCarrot,
             colours.getValue("ic_launcher_mark"),
         )
+        assertEquals(
+            "ic_launcher_paper must be color.surface.paper",
+            PnColor.SurfacePaper,
+            colours.getValue("ic_launcher_paper"),
+        )
     }
 
     @Test
@@ -64,6 +69,26 @@ class ThemeResourceTest {
         )
     }
 
+    @Test
+    fun `the Android 12 launch theme keeps the base theme and a paper splash`() {
+        // values-v31 redefines the launch theme on every Android 12+ device. Built on anything but the
+        // base theme it would drop the window background there; and the system splash hands over to
+        // that paper window, so a splash in any other colour would flash on every cold start.
+        val v31 = resFile("values-v31/themes.xml").readText()
+
+        assertTrue(
+            "values-v31 Theme.PocketNutrition must inherit Base.Theme.PocketNutrition",
+            Regex("""<style\s+name="Theme\.PocketNutrition"\s+parent="Base\.Theme\.PocketNutrition"""")
+                .containsMatchIn(v31),
+        )
+        assertEquals(
+            "android:windowSplashScreenBackground must be ic_launcher_paper (color.surface.paper)",
+            "@color/ic_launcher_paper",
+            Regex("""<item\s+name="android:windowSplashScreenBackground"\s*>\s*([^<\s]+)\s*</item>""")
+                .find(v31)?.groupValues?.get(1),
+        )
+    }
+
     /**
      * Every literal in both files is covered by one of the assertions above.
      *
@@ -74,7 +99,7 @@ class ThemeResourceTest {
     fun `no colour literal in these resources is left unasserted`() {
         assertEquals(
             "a colour was added to ic_launcher_colors.xml without an assertion above",
-            setOf("ic_launcher_background", "ic_launcher_leaf", "ic_launcher_mark"),
+            setOf("ic_launcher_background", "ic_launcher_leaf", "ic_launcher_mark", "ic_launcher_paper"),
             colourResources("ic_launcher_colors.xml").keys,
         )
         assertEquals(
@@ -91,10 +116,12 @@ class ThemeResourceTest {
         /** `<item name="x">#rrggbb</item>` pairs — only the ones whose value is a colour. */
         val ITEM_RE = Regex("""<item\s+name="([^"]+)"\s*>\s*(#[0-9a-fA-F]{6,8})\s*</item>""")
 
-        fun valuesFile(name: String): File {
+        fun valuesFile(name: String): File = resFile("values/$name")
+
+        fun resFile(path: String): File {
             // Unit tests run with the module directory as the working directory.
-            val file = File("src/main/res/values/$name")
-            assertTrue("$name not found at ${file.absolutePath}", file.isFile)
+            val file = File("src/main/res/$path")
+            assertTrue("$path not found at ${file.absolutePath}", file.isFile)
             return file
         }
 

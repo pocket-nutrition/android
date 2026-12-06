@@ -102,6 +102,22 @@ class VaultRecordSyncTest {
     }
 
     @Test
+    fun `a meal still waiting for its figures stays on the phone until computed, then goes up`() {
+        val waiting = meal(idB, 100.0).copy(pending = true)
+        val (first, s1) = pass(meals(), MealRecordCodec, listOf(meal(idA, 100.0), waiting), fresh().markChanged(idB))
+        assertNull(first.failure)
+        assertEquals(setOf(idA), first.pushed.keys)
+        assertNull(server.plaintextOf(account, keys.userKey, idB))
+        assertTrue(idB in s1.dirty)
+
+        val computed = waiting.copy(pending = null, updatedAt = 200.0)
+        val (second, _) = pass(meals(), MealRecordCodec, listOf(meal(idA, 100.0), computed), s1.markChanged(idB))
+        assertEquals(setOf(idB), second.pushed.keys)
+        assertEquals(200.0, second.pushed.getValue(idB), 0.0)
+        assertFalse(checkNotNull(server.plaintextOf(account, keys.userKey, idB)).contains("pending"))
+    }
+
+    @Test
     fun `a write race is retried after pulling, not lost`() {
         val (_, synced) = pass(meals(), MealRecordCodec, listOf(meal(idA, 100.0)), fresh())
         var raced = false
@@ -149,7 +165,7 @@ class VaultRecordSyncTest {
 
     @Test
     fun `a record from a newer app version is never overwritten, even in a later run`() {
-        val future = """{"v":3,"id":"$idA","saved_at":1,"updated_at":1,"items":[],"totals":{"energy_kcal":0,"protein_g":0,"carbohydrates_g":0,"fat_g":0}}"""
+        val future = """{"v":4,"id":"$idA","saved_at":1,"updated_at":1,"items":[],"totals":{"energy_kcal":0,"protein_g":0,"carbohydrates_g":0,"fat_g":0}}"""
         server.writeAsOtherDevice(account, keys.userKey, idA, "meal", future)
         val local = listOf(meal(idA, 999.0))
         val (first, s1) = pass(meals(), MealRecordCodec, local, fresh().markChanged(idA))

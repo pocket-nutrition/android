@@ -3,13 +3,20 @@ package org.pocketnutrition.model
 
 import java.io.File
 import java.nio.file.Files
-import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Test
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.pocketnutrition.core.Dish
+import org.pocketnutrition.core.DishItem
+import org.pocketnutrition.core.FavouriteFood
+import org.pocketnutrition.core.ItemPortion
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.NUTRIENT_KEYS
@@ -91,47 +98,15 @@ class JournalCompatibilityTest {
         assertEquals(MealSlot.LUNCH, meal.effectiveSlot(ZoneOffset.UTC))
         dir.deleteRecursively()
     }
-
-    @Test
-    fun `logging a meal again keeps items, totals and nutrients and dates it in the slot`() {
-        val dir = Files.createTempDirectory("journal").toFile()
-        val store = JournalStore(File(dir, "journal.json"))
-        val item = MealItem(ingredientId = "rice", label = "Rice", quantityG = 150.0, cookingMethod = "boiled", measuredState = "cooked")
-        store.save(listOf(item), Macros(195.0, 4.0, 42.0, 0.5), atEpochMs = 1_793_622_600_000L, nutrients = mapOf("energyKcal" to 195.0))
-        val original = store.meals.single()
-        repeatMeal(store, original, MealSlot.DINNER)
-        val copy = store.meals.first { it.id != original.id }
-        assertEquals(MealSlot.DINNER, copy.slot)
-        assertEquals(original.totals, copy.totals)
-        assertEquals(original.nutrients, copy.nutrients)
-        assertEquals(listOf("Rice"), copy.items.map { it.label })
-        assertTrue(copy.items.single().id != item.id)
-        // Reloaded from disk, the new fields survive.
-        assertEquals(MealSlot.DINNER, JournalStore(File(dir, "journal.json")).meals.first { it.id == copy.id }.slot)
-        dir.deleteRecursively()
-    }
-
-    @Test
-    fun `the meal to repeat is yesterday's latest in that slot`() {
-        val zone = ZoneOffset.UTC
-        val today = LocalDate.of(2026, 11, 3)
-        fun meal(id: String, hourOfNov2: Int, slot: MealSlot?) = SavedMeal(
-            id = id,
-            savedAtEpochMs = 1_793_577_600_000L + hourOfNov2 * 3_600_000L,
-            items = emptyList(),
-            totals = Macros.Zero,
-            slot = slot,
-        )
-        val meals = listOf(meal("early", 12, null), meal("late", 13, MealSlot.LUNCH), meal("dinner", 20, null))
-        assertEquals("late", yesterdaysMeal(meals, MealSlot.LUNCH, today, zone)?.id)
-        assertNull(yesterdaysMeal(meals, MealSlot.BREAKFAST, today, zone))
-    }
 }
 
 class RecentsAndDishesTest {
 
     private fun item(id: String, grams: Double, method: String = "raw") =
         MealItem(ingredientId = id, label = id, quantityG = grams, cookingMethod = method, measuredState = "raw")
+
+    private fun food(id: String, grams: Double) =
+        DishItem(ingredientId = id, label = id, quantity = grams, unit = "g", cookingMethod = "raw", measuredState = "raw")
 
     @Test
     fun `recent foods rank by slot and carry their last quantity`() {
@@ -163,22 +138,17 @@ class RecentsAndDishesTest {
     }
 
     @Test
-    fun `a dish applies one portion, rescales by parts and writes back the full batch`() {
-        val dish = Dish(name = "Gratin", servings = 4, items = listOf(item("potato", 800.0), item("cream", 200.0)), createdAtEpochMs = 0, updatedAtEpochMs = 0)
+    fun `a dish applies one portion and rescales by parts`() {
+        val dish = Dish(name = "Gratin", servings = 4, items = listOf(food("potato", 800.0), food("cream", 200.0)), createdAtEpochMs = 0, updatedAtEpochMs = 0)
         val (group, rows) = requireNotNull(applyDish(dish))
         assertEquals(listOf(200.0, 50.0), rows.map { it.quantity })
         val half = rescaleGroup(rows, group, 0.5)
         assertEquals(listOf(100.0, 25.0), half.map { it.quantity })
-        val halfGroup = group.copy(parts = 0.5)
-        assertNull(updatableGroup(half, listOf(halfGroup), listOf(dish)))
-        val edited = half.mapIndexed { i, row -> if (i == 0) row.copy(quantity = 120.0) else row }
-        assertEquals(halfGroup, updatableGroup(edited, listOf(halfGroup), listOf(dish)))
-        assertEquals(listOf(960.0, 200.0), batchItems(edited, halfGroup).map { it.quantityG })
     }
 
     @Test
     fun `a folded dish shows its head only, an unfolded one its rows too`() {
-        val dish = Dish(name = "Salad", servings = 1, items = listOf(item("a", 10.0), item("b", 20.0)), createdAtEpochMs = 0, updatedAtEpochMs = 0)
+        val dish = Dish(name = "Salad", servings = 1, items = listOf(food("a", 10.0), food("b", 20.0)), createdAtEpochMs = 0, updatedAtEpochMs = 0)
         val (group, rows) = requireNotNull(applyDish(dish))
         val loose = item("c", 5.0).asMealIngredient()
         val all = rows + loose
@@ -188,20 +158,188 @@ class RecentsAndDishesTest {
     }
 
     @Test
-    fun `dishes and pins persist, pinned dishes first, and the name is suggested from three labels`() {
+    fun `dishes and favourites persist, starred dishes first, and the name is suggested from three labels`() {
         val dir = Files.createTempDirectory("shortcuts").toFile()
         val file = File(dir, "meal_shortcuts.json")
         val store = MealShortcutsStore(file)
-        val first = store.saveDish(" Soup ", 2, listOf(item("leek", 300.0), MealItem(ingredientId = null, label = "450 kcal", quantityG = 0.0, cookingMethod = "", measuredState = "", energyKcal = 450.0)))
-        val second = store.saveDish("Pasta", 1, listOf(item("pasta", 100.0)))
-        store.togglePin(MealShortcutsStore.dishKey(first.id))
+        val logged = listOf(item("leek", 300.0), MealItem(ingredientId = null, label = "450 kcal", quantityG = 0.0, cookingMethod = "", measuredState = "", energyKcal = 450.0))
+        val first = store.saveDish(" Soup ", 2, logged.mapNotNull(::dishItemOf))
+        val second = store.saveDish("Pasta", 1, listOf(food("pasta", 100.0)))
+        store.toggleFavourite(first.id)
         val reloaded = MealShortcutsStore(file)
         assertEquals(listOf("Soup", "Pasta"), reloaded.dishesByRelevance.map { it.name })
         assertEquals(1, reloaded.dishes.first { it.id == first.id }.items.size)
-        assertTrue(reloaded.isPinned(MealShortcutsStore.dishKey(first.id)))
+        assertTrue(reloaded.isFavourite(MealShortcutsStore.dishKey(first.id)))
         reloaded.delete(first.id)
         assertEquals(listOf(second.id), MealShortcutsStore(file).dishes.map { it.id })
+        assertTrue(MealShortcutsStore(file).pinned.isEmpty())
         assertEquals("a, b, c", suggestedDishName(listOf(item("a", 1.0), item("b", 1.0), item("c", 1.0), item("d", 1.0))))
         dir.deleteRecursively()
+    }
+}
+
+/** Favourites in the shortcuts file (meal-logging decision 4): version 1 files, version 2, and the pins' migration. */
+class FavouritesStoreTest {
+
+    private val dir: File = Files.createTempDirectory("favourites").toFile()
+    private val file = File(dir, "meal_shortcuts.json")
+
+    @After
+    fun tearDown() {
+        dir.deleteRecursively()
+    }
+
+    private val yogurt = FavouriteFood("plain_yogurt", "Yaourt nature", 125.0, "g", "raw", "raw")
+
+    @Test
+    fun `a version 1 shortcuts file reads with no favourite, its pins kept`() {
+        file.writeText("""{"version":1,"dishes":[],"pinned":["food:plain_yogurt|raw|raw","dish:6f1c"]}""")
+        val store = MealShortcutsStore(file)
+        assertEquals(listOf("food:plain_yogurt|raw|raw", "dish:6f1c"), store.pinned)
+        assertTrue(store.isFavourite("food:plain_yogurt|raw|raw"))
+        assertTrue(store.starredFoods.isEmpty())
+    }
+
+    @Test
+    fun `a version 2 file round-trips, the stars in starring order`() {
+        val store = MealShortcutsStore(file)
+        val milk = FavouriteFood("milk", "Lait demi-écrémé", 200.0, "ml", "raw", "raw")
+        store.toggleFavourite(yogurt)
+        store.toggleFavourite(milk)
+        val reloaded = MealShortcutsStore(file)
+        assertEquals(listOf(yogurt, milk), reloaded.starredFoods)
+        assertEquals(listOf("food:plain_yogurt|raw|raw", "food:milk|raw|raw"), reloaded.pinned)
+        val written = Json.parseToJsonElement(file.readText()).jsonObject
+        // Written by today's store: version 3, which still holds favourites as version 2 did.
+        assertEquals(3, written["version"]?.jsonPrimitive?.int)
+        reloaded.toggleFavourite(yogurt)
+        assertEquals(listOf(milk), MealShortcutsStore(file).starredFoods)
+    }
+
+    @Test
+    fun `old pins get the portion of the food's latest use, and the file is written once`() {
+        file.writeText("""{"version":1,"dishes":[],"pinned":["dish:6f1c","food:plain_yogurt|raw|raw","food:gone|raw|raw"]}""")
+        val day = 1_793_577_600_000L
+        fun meal(at: Long, grams: Double) = SavedMeal(
+            savedAtEpochMs = at,
+            items = listOf(MealItem(ingredientId = "plain_yogurt", label = "Yaourt nature", quantityG = grams, cookingMethod = "raw", measuredState = "raw")),
+            totals = Macros.Zero,
+        )
+        val meals = listOf(meal(day, 100.0), meal(day + 86_400_000L, 125.0))
+        val store = MealShortcutsStore(file)
+        store.migrateFavourites(latestFoodUses(meals))
+        assertEquals(listOf(yogurt), store.starredFoods)
+        assertEquals(listOf("dish:6f1c", "food:plain_yogurt|raw|raw", "food:gone|raw|raw"), store.pinned)
+        val written = file.readText()
+        MealShortcutsStore(file).migrateFavourites(latestFoodUses(meals))
+        assertEquals("a second run changes nothing", written, file.readText())
+        assertEquals(listOf(yogurt), MealShortcutsStore(file).starredFoods)
+    }
+
+    @Test
+    fun `a favourite adds the item it was starred from, portion kept, nutrition left out`() {
+        val item = MealItem(ingredientId = "rice", label = "Riz", quantityG = 150.0, cookingMethod = "boiled", measuredState = "cooked")
+        val favourite = requireNotNull(favouriteOf(item))
+        assertEquals("food:rice|boiled|cooked", favourite.key)
+        assertEquals("g", favourite.unit)
+        val added = favourite.asMealItem()
+        assertEquals(listOf("rice", "Riz", "boiled", "cooked"), listOf(added.ingredientId, added.label, added.cookingMethod, added.measuredState))
+        assertEquals(150.0, added.quantityG, 0.0)
+        assertNull(favouriteOf(item.copy(ingredientId = null, energyKcal = 300.0)))
+    }
+}
+
+/** Mes plats in the shortcuts file (meal-logging step 6): version 3, older dishes, and every change a dish takes. */
+class DishesStoreTest {
+
+    private val dir: File = Files.createTempDirectory("dishes").toFile()
+    private val file = File(dir, "meal_shortcuts.json")
+
+    @After
+    fun tearDown() {
+        dir.deleteRecursively()
+    }
+
+    private val milk = DishItem(ingredientId = "milk", label = "Lait", quantity = 200.0, unit = "ml", cookingMethod = "raw", measuredState = "raw")
+    private val oats = DishItem(ingredientId = "oats", label = "Avoine", quantity = 60.0, unit = "g", cookingMethod = "raw", measuredState = "raw")
+
+    @Test
+    fun `the file is version 3 and each food keeps its unit and the dish its kcal per portion`() {
+        val dish = MealShortcutsStore(file).saveDish("Porridge", 2, listOf(milk, oats), kcalTotal = 382.0)
+        val written = Json.parseToJsonElement(file.readText()).jsonObject
+        assertEquals(3, written["version"]?.jsonPrimitive?.int)
+        val reloaded = requireNotNull(MealShortcutsStore(file).dish(dish.id))
+        assertEquals(listOf("ml", "g"), reloaded.items.map { it.unit })
+        assertEquals(191.0, reloaded.kcalPerPortion)
+        assertEquals(dish, reloaded)
+    }
+
+    @Test
+    fun `a version 2 file reads its foods in millilitres from the portion, else in grams`() {
+        file.writeText(
+            """{"version":2,"pinned":["dish:d1"],"favourites":[],"dishes":[{"id":"d1","name":"Bol","servings":1,
+               "createdAtEpochMs":1,"updatedAtEpochMs":1,"items":[
+               {"id":"i1","ingredientId":"milk","label":"Lait","quantityG":250,"cookingMethod":"raw","measuredState":"raw",
+                "portion":{"unit":"ml","display_unit":"ml","base_portion_g":250,"portion_factor":1,"unit_count":1}},
+               {"id":"i2","ingredientId":"oats","label":"Avoine","quantityG":60,"cookingMethod":"raw","measuredState":"raw"}]}]}""",
+        )
+        val store = MealShortcutsStore(file)
+        val dish = requireNotNull(store.dish("d1"))
+        assertEquals(listOf("ml", "g"), dish.items.map { it.unit })
+        assertEquals(ItemPortion("ml", "ml", 250.0, 1.0, 1.0), dish.items[0].portion)
+        assertNull(dish.kcalPerPortion)
+        assertTrue(store.isFavourite(MealShortcutsStore.dishKey("d1")))
+        // Rewritten as version 3 on the next change.
+        store.markUsed("d1")
+        val written = Json.parseToJsonElement(file.readText()).jsonObject
+        assertEquals(3, written["version"]?.jsonPrimitive?.int)
+        assertEquals(listOf("ml", "g"), MealShortcutsStore(file).dish("d1")?.items?.map { it.unit })
+    }
+
+    @Test
+    fun `a dish is renamed, resized, duplicated with its star, used, given its kcal, then deleted`() {
+        val store = MealShortcutsStore(file)
+        val dish = store.saveDish("Porridge", 2, listOf(milk, oats), kcalTotal = 400.0)
+        store.toggleFavourite(dish.id)
+
+        store.rename(dish.id, "  ")
+        assertEquals("Porridge", store.dish(dish.id)?.name)
+        store.rename(dish.id, " Bol du matin ")
+        assertEquals("Bol du matin", store.dish(dish.id)?.name)
+
+        store.setServings(dish.id, 4)
+        assertEquals(4, store.dish(dish.id)?.servings)
+        assertEquals(100.0, store.dish(dish.id)?.kcalPerPortion)
+
+        val copy = requireNotNull(store.duplicate(dish.id, "Bol du matin (copie)"))
+        assertTrue(store.isFavourite(MealShortcutsStore.dishKey(copy.id)))
+        assertEquals(listOf("Bol du matin", "Bol du matin (copie)"), store.dishes.map { it.name })
+
+        store.markUsed(copy.id)
+        assertEquals(1, store.dish(copy.id)?.useCount)
+        assertEquals(listOf(copy.id, dish.id), store.dishesByRelevance.map { it.id })
+
+        // Other foods: the figure is unknown until the API answers for those foods and servings.
+        store.updateItems(dish.id, listOf(oats))
+        assertNull(store.dish(dish.id)?.kcalPerPortion)
+        store.cacheKcal(dish.id, 228.0, listOf(milk, oats), 4)
+        assertNull(store.dish(dish.id)?.kcalPerPortion)
+        store.cacheKcal(dish.id, 228.0, listOf(oats), 4)
+        assertEquals(57.0, store.dish(dish.id)?.kcalPerPortion)
+
+        store.delete(dish.id)
+        val reloaded = MealShortcutsStore(file)
+        assertEquals(listOf(copy.id), reloaded.dishes.map { it.id })
+        assertEquals(listOf(MealShortcutsStore.dishKey(copy.id)), reloaded.pinned)
+    }
+
+    @Test
+    fun `a logged meal's foods become a dish with its kcal when every food kept its answer`() {
+        val rice = MealItem(ingredientId = "rice", label = "Riz", quantityG = 150.0, cookingMethod = "boiled", measuredState = "cooked", macros = Macros(195.0, 4.0, 42.0, 0.5))
+        val quick = MealItem(ingredientId = null, label = "100 kcal", quantityG = 0.0, cookingMethod = "", measuredState = "", energyKcal = 100.0)
+        assertEquals(195.0, listOf(rice, quick).loggedKcalTotal())
+        assertNull(listOf(rice, rice.copy(macros = null)).loggedKcalTotal())
+        assertNull(dishItemOf(quick))
+        assertEquals("g", dishItemOf(rice)?.unit)
     }
 }

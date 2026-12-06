@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,14 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.pocketnutrition.R
 import org.pocketnutrition.api.ApiSettings
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.design.PnColor
@@ -43,37 +45,26 @@ import org.pocketnutrition.ui.vault.VaultStrings
 
 /**
  * Language and the backend server — the two every-day-adjustable knobs, split out of [AboutScreen]
- * so the journal's menu can offer About and Settings as two distinct entries instead of one screen
- * that mixed licence/attribution obligations with things a user actually comes back to change.
+ * so that About and Settings are two distinct destinations instead of one screen that mixed
+ * licence/attribution obligations with things a user actually comes back to change.
  *
- * The iOS client mirrors this split with its own `SettingsView`.
+ * The Paramètres tab ([AppTabs]). About is its last row, opened as its own screen: both used to be reached
+ * from a menu in the journal's header. The iOS client mirrors this with its own `SettingsView`.
  */
 @Composable
-fun SettingsScreen(onClose: () -> Unit, onOpenDailyTargets: () -> Unit = {}, onOpenVault: () -> Unit = {}) {
+fun SettingsScreen(
+    onOpenAbout: () -> Unit,
+    onOpenDailyTargets: () -> Unit = {},
+    onOpenVault: () -> Unit = {},
+    onOpenNutrientsShown: () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
             .background(PnColor.SurfacePaper),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = Strings.active.SETTINGS_TITLE,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onClose) {
-                Text(Strings.active.ABOUT_CLOSE, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
-            }
-        }
+        TabTitle(Strings.active.SETTINGS_TITLE, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
 
         Column(
             modifier = Modifier
@@ -83,11 +74,43 @@ fun SettingsScreen(onClose: () -> Unit, onOpenDailyTargets: () -> Unit = {}, onO
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LanguageSection()
+            NavigationRow(R.drawable.ic_check_box_fill, Strings.active.NUTRIENTS_SHOWN_TITLE, onClick = onOpenNutrientsShown)
             VaultSettingsSection(onOpen = onOpenVault)
             DailyTargetsSettingsSection(onOpen = onOpenDailyTargets)
             ServerSection()
             VoiceSettingsSection()
+            NavigationRow(R.drawable.ic_info, Strings.active.ABOUT_TITLE, onClick = onOpenAbout)
         }
+    }
+}
+
+/**
+ * A row that opens a screen: Nutriments affichés under the language, and About (licence, sources and privacy) as
+ * the last thing on the screen.
+ */
+@Composable
+private fun NavigationRow(@DrawableRes icon: Int, title: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(PnRadius.Default)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(PnColor.SurfaceCard, shape)
+            .border(1.dp, PnColor.InkLine, shape)
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PnIcon(icon, tint = PnColor.BrandLeafDeep)
+        Text(
+            text = title,
+            color = PnColor.BrandLeafDeep,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkSoft)
     }
 }
 
@@ -170,7 +193,7 @@ private fun ServerSection() {
                     },
                     modifier = Modifier.semantics { contentDescription = Strings.active.ABOUT_SERVER_RESET },
                 ) {
-                    Text("↺", color = PnColor.InkSoft, fontSize = 18.sp)
+                    PnIcon(R.drawable.ic_undo, tint = PnColor.InkSoft)
                 }
             },
             modifier = Modifier.fillMaxWidth(),

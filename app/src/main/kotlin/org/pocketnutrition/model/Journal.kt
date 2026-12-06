@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.pocketnutrition.api.FoodItemRequest
 import org.pocketnutrition.api.NutritionalProfile
+import org.pocketnutrition.core.ItemPortion
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.mealSlotAt
 
@@ -35,13 +36,25 @@ data class MealItem(
      * and was left out of the meal's totals. Absent (true) in meals saved before the flag existed.
      */
     val available: Boolean = true,
+    /**
+     * How the builder row was entered, so editing the meal reopens it as it was (website#133). Absent in
+     * meals saved before the field existed and on quick-add items: those reopen as one portion in grams.
+     */
+    val portion: ItemPortion? = null,
+    /**
+     * The item's own energy and macros, from the API's answer for the meal when it was saved, so the Journal
+     * shows each food's kcal (meal-logging decision 5). Absent in meals saved before the field, on a quick-add
+     * item (its energy is [energyKcal]) and on an unavailable one: such a row shows no kcal, and is never
+     * recomputed behind the person's back.
+     */
+    val macros: Macros? = null,
 ) {
     val isQuickAdd: Boolean get() = ingredientId == null && energyKcal != null
 
     fun asRequest() = FoodItemRequest(
         name = label,
         quantity = quantityG,
-        unit = "g",
+        unit = portion?.unit ?: "g",
         cookingMethod = cookingMethod,
         measuredState = measuredState,
         ingredientId = ingredientId,
@@ -106,8 +119,17 @@ data class SavedMeal(
      * time stands in (see [effectiveUpdatedAtEpochMs]).
      */
     val updatedAtEpochMs: Long? = null,
+    /**
+     * Written only as true: the meal's figures are still to be asked from `POST /nutrition` (a food just added
+     * or edited, offline or while the server answers; a meal a food left, whose nutrients changed). The vault
+     * sync holds such a meal back until it is computed (website#201 part C).
+     */
+    val pending: Boolean? = null,
 ) {
     fun effectiveSlot(zone: ZoneId = ZoneId.systemDefault()): MealSlot = slot ?: mealSlotAt(savedAtEpochMs, zone)
+
+    /** [pending] absent counts as false. */
+    val isPending: Boolean get() = pending == true
 }
 
 /**
@@ -153,30 +175,29 @@ class JournalStore(private val file: File, private val now: () -> Long = System:
         load()
     }
 
-    fun save(
-        items: List<MealItem>,
-        totals: Macros,
-        atEpochMs: Long = System.currentTimeMillis(),
-        slot: MealSlot? = null,
-        nutrients: Map<String, Double>? = null,
-    ) {
-        val meal = SavedMeal(
-            savedAtEpochMs = atEpochMs,
-            items = items,
-            totals = totals,
-            slot = slot ?: mealSlotAt(atEpochMs),
-            nutrients = nutrients,
-            updatedAtEpochMs = now(),
-        )
-        _meals.add(meal)
-        persist()
-        onChange?.invoke(RecordChange.Saved(meal.id))
-    }
-
     fun delete(meal: SavedMeal) {
         _meals.removeAll { it.id == meal.id }
         persist()
         onChange?.invoke(RecordChange.Deleted(meal.id))
+    }
+
+    /** The meal with this id, if it is still in the journal. */
+    fun find(id: String): SavedMeal? = _meals.firstOrNull { it.id == id }
+
+    /**
+     * Writes what the person did to a slot's foods (a [JournalPatch] from `SlotFoods.kt`): whole meals put in
+     * place, as given (their `updatedAtEpochMs` included), and meals removed, in one write. Unlike [apply], the
+     * vault sync is told about each.
+     */
+    fun commit(upserts: List<SavedMeal>, deletes: Collection<String>) {
+        if (upserts.isEmpty() && deletes.isEmpty()) return
+        val incoming = upserts.associateBy { it.id }
+        val removed = deletes.filter { id -> id !in incoming && _meals.any { it.id == id } }
+        _meals.removeAll { it.id in deletes || it.id in incoming }
+        _meals.addAll(incoming.values)
+        persist()
+        incoming.keys.forEach { onChange?.invoke(RecordChange.Saved(it)) }
+        removed.forEach { onChange?.invoke(RecordChange.Deleted(it)) }
     }
 
     /** Writes what the vault sync brought in: one write, and no [onChange]. */
@@ -186,33 +207,6 @@ class JournalStore(private val file: File, private val now: () -> Long = System:
         _meals.removeAll { it.id in deletes || it.id in incoming }
         _meals.addAll(incoming.values)
         persist()
-    }
-
-    /**
-     * Replaces an existing entry's items and totals in place. Its time, slot and nutrients change only
-     * when given; otherwise the original `savedAtEpochMs` is kept.
-     */
-    fun update(
-        id: String,
-        items: List<MealItem>,
-        totals: Macros,
-        savedAtEpochMs: Long? = null,
-        slot: MealSlot? = null,
-        nutrients: Map<String, Double>? = null,
-    ) {
-        val index = _meals.indexOfFirst { it.id == id }
-        if (index < 0) return
-        val current = _meals[index]
-        _meals[index] = current.copy(
-            items = items,
-            totals = totals,
-            savedAtEpochMs = savedAtEpochMs ?: current.savedAtEpochMs,
-            slot = slot ?: current.slot,
-            nutrients = nutrients ?: current.nutrients,
-            updatedAtEpochMs = now(),
-        )
-        persist()
-        onChange?.invoke(RecordChange.Saved(id))
     }
 
     private fun load() {

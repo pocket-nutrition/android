@@ -11,6 +11,9 @@ package org.pocketnutrition.core
 sealed interface Shortcut {
     data class Multiplier(val label: String, val factor: Double) : Shortcut
     data class Increment(val label: String, val emoji: String?, val grams: Int) : Shortcut
+
+    /** The product's whole pack, "Le paquet": sets the portion to [grams], in the display unit (website#215). */
+    data class Pack(val label: String, val grams: Int) : Shortcut
 }
 
 /**
@@ -23,20 +26,33 @@ sealed interface Shortcut {
  * - **At least one** → a single "1 Part" anchor followed by up to three Knowledge increments, in
  *   whatever order Knowledge returned them. They are deliberately not sorted by weight.
  *
- * Two filters decide "usable". The item unit is excluded, because a countable thing is already covered
- * by the multipliers and offering "1 carotte" beside "1 Part" is the same button twice. And a unit
- * whose weight rounds below 1 is dropped, because a 0,2 g pinch is a button that adds nothing. Either
- * filter can empty the list, and when it does the multipliers come back — which is how the stated
- * invariant holds: **the result always has between 2 and 4 entries.**
+ * Either shape may end with a [Shortcut.Pack] chip, "Le paquet", which takes one of the four places.
+ *
+ * Two filters decide "usable". The item, pack and manufacturer's-serving units are excluded: the first is
+ * already covered by the multipliers, and the other two are what the server resolved [basePortionG]
+ * ("1 Part", the API's `servingG`) from, so a chip of their own would repeat it. And a unit whose weight
+ * rounds below 1 is dropped, because a 0,2 g pinch is a button that adds nothing. Either filter can empty
+ * the list, and when it does the multipliers come back — which is how the stated invariant holds: **the
+ * result always has between 2 and 4 entries.**
+ *
+ * The pack comes back as its own chip when it weighs at least 1 and differs from [basePortionG] after
+ * rounding — a 125 g yoghurt has none. Null [basePortionG] (no row yet) always gives the pack its chip.
  *
  * Pinned by the `shortcut-profile`/`shortcut-profile-en` suites of the shared behavioural corpus.
  */
-fun shortcutProfile(servingUnits: List<ServingUnit>, displayUnit: String, lang: String): List<Shortcut> {
+fun shortcutProfile(
+    servingUnits: List<ServingUnit>,
+    displayUnit: String,
+    lang: String,
+    basePortionG: Double? = null,
+): List<Shortcut> {
+    val pack = packShortcut(servingUnits, displayUnit, lang, basePortionG)
+    val tail = listOfNotNull(pack)
     val increments = servingUnits
-        .filterNot { it.isItem }
+        .filterNot { it.unit in PORTION_UNITS }
         .map { it to roundHalfUp(measure(it, displayUnit)) }
         .filter { (_, grams) -> grams >= 1 }
-        .take(MAXIMUM_INCREMENTS)
+        .take(MAXIMUM_INCREMENTS - tail.size)
         .map { (unit, grams) ->
             Shortcut.Increment(
                 label = pickLocalized(unit.labels, lang) ?: unit.unit,
@@ -45,10 +61,29 @@ fun shortcutProfile(servingUnits: List<ServingUnit>, displayUnit: String, lang: 
             )
         }
 
-    if (increments.isEmpty()) return baseMultipliers(lang)
+    if (increments.isEmpty()) return baseMultipliers(lang) + tail
     val onePartLabel = if (lang == "en") "1 Serving" else "1 Part"
-    return listOf(Shortcut.Multiplier(label = onePartLabel, factor = 1.0)) + increments
+    return listOf(Shortcut.Multiplier(label = onePartLabel, factor = 1.0)) + increments + tail
 }
+
+/** The "Le paquet" chip, or null without a pack, with an empty one, or when it already is "1 Part". */
+private fun packShortcut(
+    servingUnits: List<ServingUnit>,
+    displayUnit: String,
+    lang: String,
+    basePortionG: Double?,
+): Shortcut.Pack? {
+    val pack = servingUnits.firstOrNull { it.unit == PACKAGE_UNIT } ?: return null
+    val amount = roundHalfUp(measure(pack, displayUnit))
+    if (amount < 1) return null
+    if (basePortionG != null && amount == roundHalfUp(basePortionG)) return null
+    return Shortcut.Pack(label = if (lang == "en") "Whole pack" else "Le paquet", grams = amount)
+}
+
+private const val PACKAGE_UNIT = "package"
+
+/** Units that are the base portion itself rather than an amount to add to it: never increments. */
+private val PORTION_UNITS = setOf("item", PACKAGE_UNIT, "serving")
 
 /**
  * Which of the two weights a unit contributes.

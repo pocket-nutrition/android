@@ -49,7 +49,7 @@ fun MicrophonePrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(Strings.active.MIC_EXPLAIN_TITLE, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.MIC_EXPLAIN_BODY, color = PnColor.InkSoft) },
+        text = { ExplainerWithNotice(Strings.active.MIC_EXPLAIN_BODY) },
         confirmButton = {
             TextButton(onClick = onContinue) { Text(Strings.active.MIC_EXPLAIN_CONTINUE, color = PnColor.BrandLeafDeep) }
         },
@@ -62,10 +62,21 @@ fun MicrophonePrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit)
 
 @Composable
 fun MicrophoneSettingsDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    SettingsDialog(Strings.active.MIC_SETTINGS_TITLE, Strings.active.MIC_SETTINGS_BODY, onOpenSettings, onDismiss)
+}
+
+/** The camera refused for meal photos, as iOS's alert: open the app's settings, or cancel. */
+@Composable
+fun PhotoCameraSettingsDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    SettingsDialog(Strings.active.PHOTO_CAMERA_DENIED_TITLE, Strings.active.PHOTO_CAMERA_DENIED_BODY, onOpenSettings, onDismiss)
+}
+
+@Composable
+private fun SettingsDialog(title: String, body: String, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.MIC_SETTINGS_TITLE, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.MIC_SETTINGS_BODY, color = PnColor.InkSoft) },
+        title = { Text(title, color = PnColor.InkDefault) },
+        text = { Text(body, color = PnColor.InkSoft) },
         confirmButton = {
             TextButton(onClick = onOpenSettings) { Text(Strings.active.MIC_SETTINGS_OPEN, color = PnColor.BrandLeafDeep) }
         },

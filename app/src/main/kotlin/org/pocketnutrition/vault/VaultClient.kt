@@ -7,6 +7,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonObject
@@ -52,6 +53,17 @@ interface VaultServer {
     suspend fun putRecord(apiKey: String, id: String, write: VaultRecordWrite)
     /** Deletes one record (a tombstone). [revision] is the current revision + 1. */
     suspend fun deleteRecord(apiKey: String, id: String, revision: Int)
+    /** The account's device keys, revoked ones included. */
+    suspend fun listDevices(apiKey: String): List<VaultDevice>
+    /** Revokes another device's key: it stops syncing at once. */
+    suspend fun revokeDevice(apiKey: String, id: String)
+    suspend fun twoFactorStatus(apiKey: String): VaultTwoFactorStatus
+    /** A new pending TOTP secret. [authHash] proves the passphrase. */
+    suspend fun setUpTwoFactor(apiKey: String, authHash: String): VaultTwoFactorSetup
+    /** Turns two-factor on with the first code from the authenticator; the recovery codes come back once. */
+    suspend fun enableTwoFactor(apiKey: String, code: String): VaultRecoveryCodes
+    /** Turns two-factor off; [code] is a current authenticator code or an unused recovery code. */
+    suspend fun disableTwoFactor(apiKey: String, authHash: String, code: String)
 }
 
 /**
@@ -110,6 +122,30 @@ class VaultClient(private val baseUrl: String) : VaultServer {
 
     override suspend fun deleteRecord(apiKey: String, id: String, revision: Int) {
         call(listOf("records", id), "DELETE", key = apiKey, query = listOf("revision" to revision.toString()))
+    }
+
+    override suspend fun listDevices(apiKey: String): List<VaultDevice> =
+        decode(ListSerializer(VaultDevice.serializer()), call(listOf("keys"), "GET", key = apiKey))
+
+    override suspend fun revokeDevice(apiKey: String, id: String) {
+        call(listOf("keys", id), "DELETE", key = apiKey)
+    }
+
+    override suspend fun twoFactorStatus(apiKey: String): VaultTwoFactorStatus =
+        decode(VaultTwoFactorStatus.serializer(), call(listOf("account", "two-factor"), "GET", key = apiKey))
+
+    override suspend fun setUpTwoFactor(apiKey: String, authHash: String): VaultTwoFactorSetup = decode(
+        VaultTwoFactorSetup.serializer(),
+        call(listOf("account", "two-factor", "setup"), "POST", body = stringBody("auth_hash" to authHash), key = apiKey),
+    )
+
+    override suspend fun enableTwoFactor(apiKey: String, code: String): VaultRecoveryCodes = decode(
+        VaultRecoveryCodes.serializer(),
+        call(listOf("account", "two-factor", "enable"), "POST", body = stringBody("code" to code), key = apiKey),
+    )
+
+    override suspend fun disableTwoFactor(apiKey: String, authHash: String, code: String) {
+        call(listOf("account", "two-factor", "disable"), "POST", body = stringBody("auth_hash" to authHash, "code" to code), key = apiKey)
     }
 
     // ── Plumbing ─────────────────────────────────────────────────────────────

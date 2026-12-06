@@ -36,6 +36,12 @@ sealed class RecognitionException(message: String) : Exception(message) {
      * where no shared key is in use). Not the person's mistake: a new drop is minted and the upload retried.
      */
     object DropRefused : RecognitionException("drop refused")
+
+    /**
+     * The server does not take captures from this vault account (403 `account_not_allowed`, website#232). Nothing
+     * was queued, and sending again cannot change that: the capture ends for good.
+     */
+    object AccountNotAllowed : RecognitionException("account not allowed")
     class BadStatus(val code: Int) : RecognitionException("status $code")
 }
 
@@ -98,6 +104,7 @@ object RecognitionApi {
             // Without a shared key the only credential was the drop token: the vault no longer vouches for it.
             response.status == 401 && config.apiKey == null -> throw RecognitionException.DropRefused
             response.status == 401 -> throw RecognitionException.Unauthorized
+            isAccountNotAllowed(response.status, response.body) -> throw RecognitionException.AccountNotAllowed
             response.status == 413 -> throw RecognitionException.TooLarge
             response.status == 415 -> throw RecognitionException.UnsupportedMedia
             else -> throw RecognitionException.BadStatus(response.status)
@@ -134,6 +141,21 @@ object RecognitionApi {
             response.status == 401 -> throw RecognitionException.Unauthorized
             else -> throw RecognitionException.BadStatus(response.status)
         }
+    }
+
+    /**
+     * `GET /access`: whether the server takes captures from the account [grant]'s drop token belongs to. The token
+     * is the Bearer and the grant's vault the `vault_url`. Throws on a failure that produced no answer (offline,
+     * timeout, TLS): the caller goes ahead then, as it does on any answer but an explicit "no".
+     */
+    suspend fun checkAccess(config: RecognitionConfig, grant: VaultDropGrant): RecognitionAccess {
+        val response = call(
+            url = "${config.baseUrl}/access?vault_url=${encode(grant.vaultUrl)}",
+            method = "GET",
+            credential = grant.token,
+            readTimeoutMs = PLAIN_READ_TIMEOUT_MS,
+        )
+        return classifyAccessCheck(response.status, response.body)
     }
 
     /** `DELETE /captures/{id}`. 204, 404 and 410 all mean "nothing left to delete". */

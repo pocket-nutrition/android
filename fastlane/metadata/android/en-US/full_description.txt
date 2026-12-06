@@ -1,9 +1,33 @@
-Pocket Nutrition is the native Android client for the Pocket Nutrition project. Search for an ingredient, set a portion and a cooking method, analyse it, and save the result to a local food journal. The interface is available in French and English.
+Pocket Nutrition is a food journal. You build a meal from the foods you ate, with their weights and the way each one was cooked; the app shows the energy, protein, carbohydrates and fat of that meal and keeps it in a journal stored on the phone. The interface is available in English and French.
 
-Nutritional values come from the Pocket Nutrition API, which predicts how cooking changes a food's profile and is checked against public reference data. Product photos and data come from Open Food Facts. You can point the app at your own backend server in Settings.
+<b>Logging a meal</b>
 
-You can also log a meal by voice: the recording is sent to a recognition server that you configure yourself (this feature is off until you do), and the clip is deleted from your phone once the result is back.
+• Search for a food by name, or for several at once (“rice chicken apple”), or scan the barcode of a packaged product.
+• Set each quantity in grams or milliliters, or in everyday portions: a slice, a spoonful, half, double.
+• Say how each food was cooked (raw, boiled, steamed, grilled, roasted or fried) and whether it was weighed before or after cooking. The weight is converted when you switch between the two.
+• Each food you add is logged in its meal at once, and the meal total (kcal, protein, carbohydrates, fat) is shown at the bottom of the screen.
+• Today shows the day meal by meal, with its energy total; the journal keeps past days. An empty meal offers “Same as yesterday”, and your dishes can be reused from “My dishes”.
 
-The journal lives on your device. The app asks for the camera only to scan barcodes, for the microphone only while you record a meal, and for network access to reach the API.
+<b>Where the values come from</b>
 
-Pocket Nutrition is free software, released under the MPL-2.0 licence. Source and issue tracker: https://github.com/pocket-nutrition/android
+The values are estimates computed by a nutrition server, not on the phone, from each food, its weight and its cooking method. The server relies on public food composition tables: Ciqual (ANSES), CoFID (McCance and Widdowson) and USDA FoodData Central. Packaged products come from Open Food Facts and keep the values of their label; no cooking method applies to them. The sources and their licenses are credited in the app. Searching and computing the total need an internet connection.
+
+<b>Optional: vault account, voice and photo</b>
+
+A cloud vault account (a username and a passphrase, no email address) keeps an end-to-end encrypted copy of the journal and makes it available on your other devices. The vault screen manages the devices logged in, two-factor login and session expiry, with an optional lock by fingerprint, face or screen lock. With an account you can also dictate or photograph a meal: the foods recognized are added to it, and you can correct them.
+
+<b>What leaves the phone</b>
+
+• A search sends the text you typed. A barcode is read on the phone and only its number is sent. Computing the meal total sends the foods, their weights and their cooking methods each time a food is added or a cooking method changes; a changed quantity is recalculated on the phone. No account and no identifier go with these requests.
+• Product photos in search results are downloaded from Open Food Facts.
+• A report about a food or an unknown barcode is sent only when you choose to send it.
+• With a vault account, the journal is encrypted on the phone before it is sent. The vault server cannot read it, and the passphrase never leaves the phone.
+• A recording (60 seconds at most) or a photo (without its location or other metadata) is sent to a recognition server, which keeps it only until it is processed, 48 hours at most. The result comes back through your vault, encrypted for your devices.
+
+The journal is not included in Android’s backups. The app has no ads and no trackers.
+
+<b>Servers, license and permissions</b>
+
+By default the app uses the project’s servers at pocketnutrition.org (nutrition, vault and recognition). All three can be self-hosted; each address can be changed in the settings. The app is licensed under MPL-2.0.
+
+Permissions: network; camera (barcodes, meal photos) and microphone (dictation), each requested on first use; biometrics (fingerprint, face or screen lock), to confirm a vault passphrase change and for the optional vault lock.

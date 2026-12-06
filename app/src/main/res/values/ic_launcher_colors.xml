@@ -8,4 +8,5 @@
     <color name="ic_launcher_background">#1f3d29</color>  <!-- color.brand.leafDeep -->
     <color name="ic_launcher_leaf">#3e7a4e</color>        <!-- color.brand.leaf -->
     <color name="ic_launcher_mark">#e07a2f</color>        <!-- color.brand.carrot -->
+    <color name="ic_launcher_paper">#faf7f0</color>       <!-- color.surface.paper -->
 </resources>

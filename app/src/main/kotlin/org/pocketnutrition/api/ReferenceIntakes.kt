@@ -7,9 +7,7 @@ import androidx.compose.runtime.setValue
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
-import java.net.SocketTimeoutException
 import java.net.URL
-import java.net.UnknownHostException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,16 +44,12 @@ object ReferenceIntakesClient {
             // 503 means the server has not loaded the table yet: a failure, so the cache is kept.
             if (status !in 200..299) throw ApiException.BadStatus(status)
             decode(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
-        } catch (e: UnknownHostException) {
-            throw ApiException.Offline
-        } catch (e: SocketTimeoutException) {
-            throw ApiException.TimedOut
         } catch (e: SerializationException) {
             throw ApiException.Malformed
         } catch (e: IllegalArgumentException) {
             throw ApiException.Malformed
         } catch (e: IOException) {
-            throw ApiException.Offline
+            throw transportFailure(e)
         } finally {
             connection.disconnect()
         }

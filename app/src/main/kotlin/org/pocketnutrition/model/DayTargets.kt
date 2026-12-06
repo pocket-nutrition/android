@@ -105,6 +105,15 @@ const val SALT_PER_SODIUM = 2.5
 
 fun saltGramsFromSodiumMg(sodiumMg: Double): Double = sodiumMg * SALT_PER_SODIUM / 1000
 
+/**
+ * Sodium to store for salt typed in grams: the sodium target is edited as salt, like it is shown, and
+ * stored under `sodiumMg` in mg, so a record written by either app reads the same in the other.
+ */
+fun sodiumMgFromSaltGrams(saltGrams: Double): Double = saltGrams * 1000 / SALT_PER_SODIUM
+
+/** A stored sodium value as the editor shows it: salt in grams, one decimal, half-up. */
+fun saltGramsForEditing(sodiumMg: Double): Double = roundHalfUp(saltGramsFromSodiumMg(sodiumMg) * 10) / 10.0
+
 /** The day-detail groups, covering every key of [NUTRIENT_KEYS] exactly once. */
 enum class NutrientGroup(val keys: List<String>) {
     ENERGY_MACROS(listOf("energyKcal", "proteinG", "carbohydratesG", "sugarsG", "fiberG", "fatG", "waterG")),

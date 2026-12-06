@@ -99,6 +99,8 @@ class VaultPassphraseResetTest {
         assertNull(first.error)
         val kit = checkNotNull(first.resetKit)
         assertTrue(kit.isGenerated)
+        // The kit says how many other devices the server logged out (iOS `vaultResetDoneBody`).
+        assertEquals(1, kit.revokedDevices)
         assertEquals(VaultPassphraseSuggestion.WORD_COUNT, VaultKitCheck.words(kit.passphrase).size)
         val account = server.accounts.getValue("alice")
         assertEquals(2, account.keyringVersion)

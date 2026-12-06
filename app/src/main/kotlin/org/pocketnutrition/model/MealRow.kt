@@ -3,9 +3,9 @@ package org.pocketnutrition.model
 
 import java.util.UUID
 import org.pocketnutrition.api.FoodItemRequest
-import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.AddItem
 import org.pocketnutrition.core.IngredientSuggestion
+import org.pocketnutrition.core.ItemPortion
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.core.QuantityAnchor
 import org.pocketnutrition.core.QuantityContext
@@ -14,9 +14,11 @@ import org.pocketnutrition.core.ScaleStep
 import org.pocketnutrition.core.applyMethodChange
 import org.pocketnutrition.core.buildAnchors
 import org.pocketnutrition.core.buildMealIngredient
+import org.pocketnutrition.core.catalogueId
 import org.pocketnutrition.core.describeQuantity
 import org.pocketnutrition.core.pickLocalized
 import org.pocketnutrition.core.roundHalfUp
+import org.pocketnutrition.core.savedItemRow
 import org.pocketnutrition.core.stepLabel
 import org.pocketnutrition.core.stepRawWeight
 
@@ -25,10 +27,11 @@ import org.pocketnutrition.core.stepRawWeight
 //
 // WHY THE BUILDER USES MealIngredient AND THE JOURNAL DOES NOT
 // MealIngredient carries the whole portion model — base portion, serving units, serving mode, yield
-// factors — because buildAnchors, shortcutProfile and describeQuantity all need it. A *saved* meal
-// needs none of that: it is a record of what was eaten, and storing the portion machinery would grow
-// journal.json with fields nothing reads back. So the builder works in MealIngredient and converts
-// once, at the save boundary. That also keeps the on-disk schema at version 1.
+// factors — because buildAnchors, shortcutProfile and describeQuantity all need it. A *saved* meal is a
+// record of what was eaten, but editing it later has to reopen each row as it was entered (website#133),
+// so the item keeps the portion part of the row as an ItemPortion: unit, ladder position, serving units
+// and yield factors. The builder works in MealIngredient and converts once, at the save boundary; the
+// on-disk schema stays at version 1, the field being optional.
 
 /**
  * One item of a `POST /nutrition` request body.
@@ -43,7 +46,7 @@ fun MealIngredient.asRequest() = FoodItemRequest(
     unit = unit,
     cookingMethod = cookingMethod,
     measuredState = measuredState,
-    ingredientId = ingredientId,
+    ingredientId = catalogueId,
 )
 
 /**
@@ -67,58 +70,36 @@ fun quickAddRow(kcal: Double, id: String = UUID.randomUUID().toString()) = MealI
 
 private const val QUICK_ADD_UNIT = "kcal"
 
-/** The journal's persisted shape. Drops the portion model deliberately — see the note above. */
+/** The journal's persisted shape, with the row's portion so the meal can be edited later. */
 fun MealIngredient.asMealItem(): MealItem = if (isQuickAddRow) {
     MealItem(ingredientId = null, label = label, quantityG = 0.0, cookingMethod = "", measuredState = "", energyKcal = quantity)
 } else MealItem(
-    ingredientId = ingredientId,
+    ingredientId = catalogueId,
     label = label,
     quantityG = quantity,
     cookingMethod = cookingMethod,
     measuredState = measuredState,
+    portion = ItemPortion.of(this),
 )
 
-/**
- * Marks the items the server could not compute, so a saved meal still shows them as not recognised.
- * [profiles] are aligned with [items] one for one (see `mergeQuickAdd`); an item without a matching
- * answer is left as it is.
- */
-fun withAvailability(items: List<MealItem>, profiles: List<NutritionalProfile>): List<MealItem> =
-    items.mapIndexed { index, item ->
-        if (profiles.getOrNull(index)?.available == false) item.copy(available = false) else item
-    }
+/** The food a row puts into a slot (website#201 part C), keeping the row's id so the add screen's ticks follow it. */
+fun MealIngredient.asSlotItem(): MealItem = asMealItem().copy(id = id)
 
 /**
- * Rebuilds a builder row from a saved entry, for editing.
- *
- * The reverse of [asMealItem] — but lossy in the other direction: a saved [MealItem] carries none of the
- * portion metadata ([MealIngredient.basePortionG], `servingUnits`, `yieldFactors`) the ladder needs,
- * because that metadata is deliberately dropped at save time (see the note above). This builds the same
- * degraded shape [asMealRow]'s fallback branch already builds when the corpus can't resolve an
- * ingredient: the saved weight becomes the base portion, with no serving units or yield factors to
- * convert it. The one consequence worth knowing — switching cooking method on an edited row will not
- * auto-adjust the weight, since there is no yield factor to convert with.
+ * Rebuilds a builder row from a saved entry, for editing: as it was entered when the item kept its portion,
+ * else (a meal saved before the field existed) the saved weight as a single portion in grams, with no yield
+ * factor to convert it on a method change. See [savedItemRow].
  */
 fun MealItem.asMealIngredient(id: String = UUID.randomUUID().toString()): MealIngredient =
-    if (isQuickAdd && energyKcal != null) quickAddRow(energyKcal, id) else MealIngredient(
-    id = id,
-    label = label,
-    ingredientId = ingredientId ?: id,
-    cookingMethod = cookingMethod,
-    quantity = quantityG,
-    unit = "g",
-    measuredState = measuredState,
-    basePortionG = quantityG,
-    portionFactor = 1.0,
-    servingUnits = emptyList(),
-    selectedUnit = null,
-    unitCount = 1.0,
-    displayUnit = "g",
-    canEatRaw = null,
-    yieldFactors = emptyMap(),
-    imageUrl = null,
-    servingMode = null,
-)
+    if (isQuickAdd && energyKcal != null) quickAddRow(energyKcal, id) else savedItemRow(
+        id = id,
+        label = label,
+        ingredientId = ingredientId ?: id,
+        cookingMethod = cookingMethod,
+        quantity = quantityG,
+        measuredState = measuredState,
+        portion = portion,
+    )
 
 /**
  * The ladder's rungs.

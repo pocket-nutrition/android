@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.pocketnutrition.api.ApiException
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.api.PocketNutritionApi
 import org.pocketnutrition.core.MealIngredient
@@ -194,9 +193,7 @@ fun VoiceReviewScreen(
                             } catch (cancellation: CancellationException) {
                                 throw cancellation
                             } catch (failure: Exception) {
-                                errorMessage = Strings.active.error(
-                                    (failure as? ApiException)?.frenchMessage ?: failure.message ?: "",
-                                )
+                                errorMessage = Strings.active.error(Strings.active.failureText(failure) ?: "")
                             } finally {
                                 importing = false
                             }

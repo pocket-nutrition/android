@@ -112,6 +112,18 @@ class DayTargetsTest {
     }
 
     @Test
+    fun `the sodium target is edited as salt in g and stored as sodium in mg, the same rule as iOS`() {
+        assertEquals(5.0, saltGramsFromSodiumMg(2000.0), 1e-9)
+        assertEquals(2000.0, sodiumMgFromSaltGrams(5.0), 1e-9)
+        assertEquals(2400.0, sodiumMgFromSaltGrams(6.0), 1e-9)
+        assertEquals(40.0, sodiumMgFromSaltGrams(0.1), 1e-9)
+        // EFSA's 2 g sodium limit reads 5 g of salt; 2300 mg is 5.75 g and rounds half-up to 5.8.
+        assertEquals(5.0, saltGramsForEditing(2000.0), 1e-9)
+        assertEquals(5.8, saltGramsForEditing(2300.0), 1e-9)
+        assertEquals(2000.0, sodiumMgFromSaltGrams(saltGramsForEditing(2000.0)), 1e-9)
+    }
+
+    @Test
     fun `week averages skip unlogged days`() {
         val state = targetsForDay(inputs(), "2026-11-06")
         val days = listOf(state to listOf(meal(mapOf("proteinG" to 31.0))), state to emptyList())
@@ -128,6 +140,18 @@ class DayTargetsTest {
         val week = weekAverages(days, listOf("proteinG")).single()
         assertEquals(1, week.daysWithData)
         assertEquals(50, week.averagePercent)
+    }
+
+    @Test
+    fun `a nutrient no meal of the day knows is unknown, an empty day and a partly known one are not`() {
+        val target = org.pocketnutrition.core.NutrientTarget("proteinG", org.pocketnutrition.core.TargetUnit.G, 62.0, null, null, emptyList())
+        fun protein(meals: List<Map<String, Double>>) =
+            org.pocketnutrition.core.dayProgress(listOf(target), meals, listOf("proteinG")).single()
+        val unknown = protein(listOf(mapOf("energyKcal" to 500.0), mapOf("energyKcal" to 300.0)))
+        assertTrue(unknown.isUnknown)
+        assertEquals(null, unknown.total)
+        assertTrue(!protein(emptyList()).isUnknown)
+        assertTrue(!protein(listOf(mapOf("proteinG" to 31.0), mapOf("energyKcal" to 300.0))).isUnknown)
     }
 
     @Test

@@ -39,11 +39,12 @@ class CaptureCoordinatorTest {
     private fun withCoordinator(
         entries: List<Entry>,
         canRestart: (String) -> Boolean = { true },
+        detached: MutableList<String> = mutableListOf(),
         block: suspend (CaptureCoordinator, FakeDrive) -> Unit,
     ) = runBlocking {
         val scope = CoroutineScope(coroutineContext + SupervisorJob())
         val drive = FakeDrive()
-        val coordinator = CaptureCoordinator(scope, { entries }, drive::run, canRestart)
+        val coordinator = CaptureCoordinator(scope, { entries }, drive::run, canRestart, sendDetached = { detached += it })
         try {
             block(coordinator, drive)
         } finally {
@@ -115,4 +116,50 @@ class CaptureCoordinatorTest {
             yield()
             assertEquals(listOf("n", "n"), drive.started)
         }
+
+    @Test
+    fun `a held dictation is not sent by start, track or send now until it is released`() =
+        withCoordinator(listOf(entry("a", EntryState.PENDING_UPLOAD))) { coordinator, drive ->
+            coordinator.hold("a")
+            coordinator.start()
+            coordinator.track("a")
+            coordinator.sendNow("a")
+            coordinator.stop()
+            coordinator.start()
+            yield()
+            assertEquals(emptyList<String>(), drive.started)
+            coordinator.release("a")
+            yield()
+            assertEquals(listOf("a"), drive.started)
+            assertFalse(coordinator.isHeld("a"))
+        }
+
+    @Test
+    fun `released while the app leaves, a held dictation is sent outside the loops and only once`() {
+        val detached = mutableListOf<String>()
+        withCoordinator(listOf(entry("a", EntryState.PENDING_UPLOAD)), detached = detached) { coordinator, drive ->
+            coordinator.start()
+            coordinator.hold("b")
+            coordinator.releaseInBackground("b")
+            coordinator.releaseInBackground("b")
+            coordinator.release("b")
+            yield()
+            assertEquals(listOf("b"), detached)
+            assertEquals(listOf("a"), drive.started)
+        }
+    }
+
+    @Test
+    fun `a held dictation that is deleted is never sent`() {
+        val detached = mutableListOf<String>()
+        withCoordinator(emptyList(), detached = detached) { coordinator, drive ->
+            coordinator.start()
+            coordinator.hold("a")
+            coordinator.forget("a")
+            coordinator.release("a")
+            coordinator.releaseInBackground("a")
+            yield()
+            assertEquals(emptyList<String>(), drive.started + detached)
+        }
+    }
 }

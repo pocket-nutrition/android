@@ -40,6 +40,7 @@ import org.pocketnutrition.model.saltGramsFromSodiumMg
 import org.pocketnutrition.model.targets
 import org.pocketnutrition.model.topContributors
 import org.pocketnutrition.model.weekAverages
+import org.pocketnutrition.ui.Strings
 
 // The day against its targets, the week averages and one nutrient's trend (spec 05 §6).
 
@@ -56,10 +57,16 @@ private fun groupTitle(group: NutrientGroup): String {
     }
 }
 
+/**
+ * Every nutrient of one day against its target: the nutrients shown on the day card first, in the person's order
+ * (Nutriments affichés), then the rest by group. As iOS `DayDetailView`.
+ */
 @Composable
 fun DayDetailScreen(
     controller: DailyTargetsController,
     day: LocalDate,
+    /** Nutriments affichés, in the person's order. */
+    chosen: List<String>,
     onBack: () -> Unit,
     onOpenWeek: () -> Unit,
     onOpenTrends: (String) -> Unit,
@@ -80,8 +87,18 @@ fun DayDetailScreen(
             LinkAction(s.seeWeek, onClick = onOpenWeek)
             LinkAction(s.explanationTitle, onClick = onOpenExplanation)
         }
+        if (chosen.isNotEmpty()) {
+            TargetsCard(Strings.active.NUTRIENTS_SHOWN_TITLE) {
+                progressForDay(state, meals, chosen).forEachIndexed { index, p ->
+                    if (index > 0) HorizontalDivider(color = PnColor.InkLine)
+                    NutrientDetailRow(p, targets[p.nutrientKey], meals, onOpenWeek, onOpenTrends)
+                }
+            }
+        }
         NutrientGroup.entries.forEach { group ->
-            val progress = progressForDay(state, meals, group.keys)
+            val rest = group.keys.filter { it !in chosen }
+            if (rest.isEmpty()) return@forEach
+            val progress = progressForDay(state, meals, rest)
             TargetsCard(groupTitle(group)) {
                 progress.forEachIndexed { index, p ->
                     if (index > 0) HorizontalDivider(color = PnColor.InkLine)
@@ -110,7 +127,8 @@ private fun NutrientDetailRow(
             if (target != null && progress.status != ProgressStatus.NO_TARGET) TargetRing(progress, target, size = 34.dp, stroke = 4.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(displayName(key), color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                val total = progress.total?.let { formatAmount(key, progress.unit, it) } ?: "–"
+                val total = progress.total?.let { formatAmount(key, progress.unit, it) }
+                    ?: if (progress.isUnknown) s.unknownValue else "–"
                 val against = target?.let { " / ${targetText(it)} (${kindOf(it)})" }.orEmpty()
                 Text(total + against, color = PnColor.InkSoft, fontSize = 12.sp)
                 // Sodium itself, in mg, under the salt figure.
@@ -118,7 +136,10 @@ private fun NutrientDetailRow(
                     Text("${s.nutrientName(key)} ${formatAmount(key, progress.unit, progress.total, asSalt = false)}", color = PnColor.InkSoft, fontSize = 11.sp)
                 }
             }
-            Text(s.status(progress.status), color = PnColor.InkSoft, fontSize = 11.sp)
+            // Unknown is never "0 % · below target": the value already reads "unknown".
+            if (!progress.isUnknown || progress.status == ProgressStatus.NO_TARGET) {
+                Text(s.status(progress.status), color = PnColor.InkSoft, fontSize = 11.sp)
+            }
         }
         if (progress.totalMeals > 0 && progress.knownMeals < progress.totalMeals) Note(s.coverage(progress.knownMeals, progress.totalMeals))
         val upper = target?.upperLimit
@@ -127,7 +148,7 @@ private fun NutrientDetailRow(
         if (top.isNotEmpty()) {
             Note(s.mostFrom + " " + top.joinToString(" · ") { (meal, value) -> "${meal.items.joinToString(", ") { it.label }} ${formatAmount(key, progress.unit, value)}" })
         }
-        if (key in WEEKLY_KEYS) LinkAction(s.weeklyNutrientNote + " " + s.seeWeek + " ›", onClick = onOpenWeek)
+        if (key in WEEKLY_KEYS) LinkAction(s.weeklyNutrientNote + " " + s.seeWeek, leadsOn = true, onClick = onOpenWeek)
     }
 }
 

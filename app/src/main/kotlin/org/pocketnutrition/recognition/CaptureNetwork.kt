@@ -47,8 +47,11 @@ private fun EntryStore.secretOf(localId: String, ticketId: String): String? =
 /**
  * Runs [driveEntry] for one stored entry with the real network, writing every step back to [store].
  * Nothing is uploaded while no vault account is linked: the entry is flagged and waits.
+ *
+ * [untilUploaded]: stop once the entry has left `PENDING_UPLOAD` (uploaded, or failed), without following its
+ * ticket. For a dictation sent as the app leaves the foreground; the next foreground follows the ticket.
  */
-suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (Boolean) -> Unit) {
+suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (Boolean) -> Unit, untilUploaded: Boolean = false) {
     // Off the main thread: reading the config may decrypt the key through the Keystore.
     val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
     val start = store.find(localId) ?: return
@@ -102,6 +105,10 @@ suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (B
                         // Used or no longer valid: the next attempt mints a new one.
                         uploads.forgetGrant(id)
                         throw e
+                    } catch (e: RecognitionException.AccountNotAllowed) {
+                        // The account is refused: this entry ends (Entry.notAllowed), its drop is of no further use.
+                        uploads.forgetGrant(id)
+                        throw e
                     }
                     uploads.forgetGrant(id)
                     val stored = store.find(id)
@@ -139,8 +146,33 @@ suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (B
         onUpdate = { store.upsert(it) },
         onOffline = onOffline,
         onUnauthorized = {},
-        reload = { store.find(it.localId) },
+        reload = { store.find(it.localId)?.takeUnless { stored -> untilUploaded && stored.state != EntryState.PENDING_UPLOAD } },
     )
+}
+
+/**
+ * Asks the recognition server, before a recording or photo starts, whether it takes this account's captures
+ * (website#232). Only an explicit "no" is [RecognitionAccess.CLOSED]; everything else goes ahead as before: a
+ * server with a shared key (never subject to the allow-list), no linked vault, a drop that could not be minted, a
+ * server without the route, any error or no answer at all. The upload's 403 stays the real gate.
+ *
+ * The check's drop is its own, minted for it alone ([VaultInbox.prepareAccessCheckDrop]): it is never used for an
+ * upload and expires by itself.
+ */
+suspend fun checkRecognitionAccess(): RecognitionAccess {
+    // Off the main thread: the config and the session are decrypted through the Keystore.
+    val (config, inbox) = withContext(Dispatchers.IO) { RecognitionSettings.config to liveVaultInbox() }
+    if (!needsAccessCheck(config) || inbox == null) return RecognitionAccess.OPEN
+    val grant = try {
+        inbox.prepareAccessCheckDrop()
+    } catch (e: VaultException) {
+        return RecognitionAccess.OPEN
+    }
+    return try {
+        RecognitionApi.checkAccess(config, grant)
+    } catch (e: RecognitionException) {
+        RecognitionAccess.OPEN
+    }
 }
 
 /**

@@ -1,1 +1,1 @@
-Log meals and see their nutrition, with cooking methods taken into account.
+Log meals and see their nutrition, with cooking taken into account

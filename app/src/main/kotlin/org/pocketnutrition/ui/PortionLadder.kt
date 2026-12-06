@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -11,14 +13,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,13 +35,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.withTimeoutOrNull
+import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.core.Shortcut
@@ -51,7 +54,7 @@ import org.pocketnutrition.core.shortcutProfile
  * The portion control: a row of quick buttons, then the stepper and the editable weight.
  *
  * ```
- * [ Demi ][ 1 Part ][ Double ]
+ * [ Demi ][ 1 Part ][ Double ][ Le paquet ]
  * [ − ][      150 g       ][ + ]
  * ```
  *
@@ -86,138 +89,151 @@ private const val MAXIMUM_QUANTITY = 5000.0
 private const val INITIAL_DELAY_MS = 400L
 private const val REPEAT_INTERVAL_MS = 75L
 
+// A quick button's label, and the smallest it may shrink to (0.7 of it, iOS's minimumScaleFactor) to fit its chip.
+private val LADDER_LABEL_SIZE = 14.sp
+private val LADDER_LABEL_MIN_SIZE = 10.sp
+
 private fun steppedQuantity(current: Double, delta: Double): Double =
     (current + delta).coerceIn(MINIMUM_QUANTITY, MAXIMUM_QUANTITY)
 
 /**
- * Whether the current weight already *is* this multiplier's portion, within
- * `docs/SPECIFICATION.md` §7.10's tolerance — `max(2 g, 4 %)` of the target, computed through the
- * yield when the row measures cooked so a grilled row's "1 Part" lights up against the grilled
- * weight, not the raw one.
+ * What a multiplier's portion weighs on this row: the base portion times [factor], through the yield
+ * when the row is weighed after cooking, since the base portion is always a raw weight. The one figure
+ * both the tap and the lit state read, so a button that was just tapped is the one that lights up.
  */
-private fun isFactorActive(row: MealIngredient, factor: Double): Boolean {
-    val target = if (row.measuredState == "cooked") {
-        row.basePortionG * factor * resolveYieldFactor(row.yieldFactors, row.cookingMethod)
-    } else {
-        row.basePortionG * factor
-    }
+internal fun portionWeight(row: MealIngredient, factor: Double): Double {
+    val raw = row.basePortionG * factor
+    return if (row.measuredState == "cooked") raw * resolveYieldFactor(row.yieldFactors, row.cookingMethod) else raw
+}
+
+/**
+ * The row after a tap on a multiplier (`docs/SPECIFICATION.md` §7.10, `selectPortion`). It puts the row
+ * back *on* the ladder, so the factor is recorded as well as the weight. The two must move together: a
+ * weight without its factor is a row applyMethodChange can no longer rescale.
+ */
+internal fun withPortion(row: MealIngredient, factor: Double): MealIngredient =
+    row.copy(portionFactor = factor, quantity = roundHalfUp(portionWeight(row, factor)).toDouble())
+
+/**
+ * Whether the current weight already *is* this multiplier's portion, within
+ * `docs/SPECIFICATION.md` §7.10's tolerance — `max(2 g, 4 %)` of the target, so a grilled row's
+ * "1 Part" lights up against the grilled weight, not the raw one.
+ */
+internal fun isFactorActive(row: MealIngredient, factor: Double): Boolean {
+    val target = portionWeight(row, factor)
     val tolerance = maxOf(2.0, target * 0.04)
     return kotlin.math.abs(row.quantity - target) <= tolerance
 }
 
 @Composable
-fun PortionLadder(row: MealIngredient, onChange: (MealIngredient) -> Unit) {
+fun PortionLadder(
+    row: MealIngredient,
+    onChange: (MealIngredient) -> Unit,
+    /** The weight field has the keyboard up, or no longer: the builder hides its total meanwhile. */
+    onEditingWeightChange: (Boolean) -> Unit = {},
+    /**
+     * The add screen's strip (website#211) has no "OK" under it: with this, an "OK" sits right of the field while
+     * the weight is typed, and ends the typing. False in the food sheet and the dish rows, whose own "OK" is below.
+     */
+    showsDoneWhileTyping: Boolean = false,
+) {
+    val focusManager = LocalFocusManager.current
+    // While the weight is typed the ladder folds to the field: the quick buttons and the steps answer "what should
+    // the weight be", which is not the question once someone is midway through typing an exact one. As iOS.
+    var isTyping by remember { mutableStateOf(false) }
+    val endTyping = { focusManager.clearFocus() }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
         // Equal width now rather than a horizontal scroller, since the corpus caps this row at four
         // entries and the sandbox's own layout assumes exactly that.
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            shortcutProfile(row.servingUnits, row.displayUnit, LanguageSettings.effective).forEach { shortcut ->
-                when (shortcut) {
-                    is Shortcut.Multiplier ->
-                        // Active state, not on the increments below: a multiplier sets an absolute
-                        // portion, so "is the current weight this portion" is a real, checkable fact.
-                        LadderButton(shortcut.label, active = isFactorActive(row, shortcut.factor)) {
-                            // A multiplier puts the row back *on* the ladder, so the factor is
-                            // recorded as well as the weight. The two must move together: a weight
-                            // without its factor is a row applyMethodChange can no longer rescale.
-                            onChange(
-                                row.copy(
-                                    portionFactor = shortcut.factor,
-                                    quantity = roundHalfUp(row.basePortionG * shortcut.factor).toDouble(),
-                                ),
-                            )
-                        }
-                    is Shortcut.Increment ->
-                        // `active: null`, not `false` — an increment is a momentary trigger with no
-                        // state of its own to show, not a toggle that merely happens to be off.
-                        LadderButton(
-                            listOfNotNull(shortcut.emoji, shortcut.label).joinToString(" "),
-                            active = null,
-                        ) {
-                            // An increment *adds* a serving unit's worth rather than replacing the
-                            // weight — one more spoonful, not "a spoonful in total" — so it leaves
-                            // the ladder, same as typing.
-                            onChange(
-                                row.copy(quantity = row.quantity + shortcut.grams, portionFactor = 0.0),
-                            )
-                        }
+        if (!isTyping) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                shortcutProfile(
+                    row.servingUnits,
+                    row.displayUnit,
+                    LanguageSettings.effective,
+                    row.basePortionG,
+                ).forEach { shortcut ->
+                    when (shortcut) {
+                        is Shortcut.Multiplier ->
+                            // Active state, not on the increments below: a multiplier sets an absolute
+                            // portion, so "is the current weight this portion" is a real, checkable fact.
+                            LadderButton(shortcut.label, active = isFactorActive(row, shortcut.factor)) {
+                                onChange(withPortion(row, shortcut.factor))
+                            }
+                        is Shortcut.Increment ->
+                            // `active: null`, not `false` — an increment is a momentary trigger with no
+                            // state of its own to show, not a toggle that merely happens to be off.
+                            LadderButton(
+                                listOfNotNull(shortcut.emoji, shortcut.label).joinToString(" "),
+                                active = null,
+                            ) {
+                                // An increment *adds* a serving unit's worth rather than replacing the
+                                // weight — one more spoonful, not "a spoonful in total" — so it leaves
+                                // the ladder, same as typing.
+                                onChange(
+                                    row.copy(quantity = row.quantity + shortcut.grams, portionFactor = 0.0),
+                                )
+                            }
+                        is Shortcut.Pack ->
+                            // The whole pack is a portion like the others, a multiple of "1 Part" (website#215):
+                            // same tap and same lit state as a multiplier, at the pack's own factor.
+                            if (row.basePortionG > 0) {
+                                val factor = shortcut.grams / row.basePortionG
+                                LadderButton(shortcut.label, active = isFactorActive(row, factor)) {
+                                    onChange(withPortion(row, factor))
+                                }
+                            }
+                    }
                 }
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton(
-                symbol = "−",
-                contentDescription = "Diminuer la quantité",
-                enabled = row.quantity > MINIMUM_QUANTITY,
-            ) {
-                // Adjusting off the ladder, same as typing directly — see the onValueChange comment below.
-                val next = steppedQuantity(row.quantity, -STEP_AMOUNT)
-                if (next == row.quantity) {
-                    false
-                } else {
-                    onChange(row.copy(quantity = next, portionFactor = 0.0))
-                    true
+            if (!isTyping) {
+                StepButton(
+                    icon = R.drawable.ic_remove,
+                    contentDescription = Strings.active.PORTION_DECREASE_A11Y,
+                    enabled = row.quantity > MINIMUM_QUANTITY,
+                ) {
+                    // Adjusting off the ladder, same as typing directly — see WeightField.
+                    val next = steppedQuantity(row.quantity, -STEP_AMOUNT)
+                    if (next == row.quantity) {
+                        false
+                    } else {
+                        onChange(row.copy(quantity = next, portionFactor = 0.0))
+                        true
+                    }
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .background(PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Default))
-                    .border(1.dp, PnColor.InkLine, RoundedCornerShape(PnRadius.Default))
-                    .padding(vertical = 10.dp),
-            ) {
-                TextField(
-                    value = if (row.quantity % 1.0 == 0.0) row.quantity.toInt().toString()
-                    else row.quantity.toString(),
-                    onValueChange = { typed ->
-                        typed.replace(',', '.').toDoubleOrNull()?.let {
-                            // Typing a weight directly takes the row off the ladder, which is what
-                            // portionFactor 0 means. Leaving it at 1 would make applyMethodChange
-                            // recompute from the base portion on the next method change and silently
-                            // discard what was typed — the case `a zero portion factor does not
-                            // recompute from the base`.
-                            onChange(row.copy(quantity = it, portionFactor = 0.0))
-                        }
-                    },
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        textAlign = TextAlign.End,
-                        color = PnColor.InkDefault,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    // No explicit colours beyond textStyle: PocketNutritionTheme maps the tokens onto
-                    // Material3's slots, so overriding the container here would be a second source of
-                    // truth for the same colour.
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Text(
-                    text = if (row.displayUnit == "ml") "mL" else "g",
-                    color = PnColor.InkSoft,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-            }
+            WeightField(
+                row = row,
+                onChange = onChange,
+                onTypingChange = {
+                    isTyping = it
+                    onEditingWeightChange(it)
+                },
+                onDone = endTyping,
+                modifier = Modifier.weight(1f),
+            )
 
-            StepButton(
-                symbol = "+",
-                contentDescription = "Augmenter la quantité",
-                enabled = row.quantity < MAXIMUM_QUANTITY,
-            ) {
-                val next = steppedQuantity(row.quantity, STEP_AMOUNT)
-                if (next == row.quantity) {
-                    false
-                } else {
-                    onChange(row.copy(quantity = next, portionFactor = 0.0))
-                    true
+            if (!isTyping) {
+                StepButton(
+                    icon = R.drawable.ic_add,
+                    contentDescription = Strings.active.PORTION_INCREASE_A11Y,
+                    enabled = row.quantity < MAXIMUM_QUANTITY,
+                ) {
+                    val next = steppedQuantity(row.quantity, STEP_AMOUNT)
+                    if (next == row.quantity) {
+                        false
+                    } else {
+                        onChange(row.copy(quantity = next, portionFactor = 0.0))
+                        true
+                    }
                 }
+            } else if (showsDoneWhileTyping) {
+                DoneButton(onClick = endTyping)
             }
         }
     }
@@ -227,41 +243,37 @@ fun PortionLadder(row: MealIngredient, onChange: (MealIngredient) -> Unit) {
  * One quick-portion button. `active` is `null` for an increment (never shows a selected state — a
  * pure momentary trigger), `true`/`false` for a multiplier, which lights up in the app's primary
  * colour when the current weight already matches this portion.
+ *
+ * `clickable` is what makes a finger work. This button once carried only a semantics `onClick`, which
+ * is the action TalkBack invokes: a screen reader could press "Half" or "Double" and a tap could not.
  */
 @Composable
 private fun RowScope.LadderButton(label: String, active: Boolean?, onClick: () -> Unit) {
     val isOn = active == true
+    val shape = RoundedCornerShape(PnRadius.Small)
     Box(
         modifier = Modifier
             .weight(1f)
             .heightIn(min = 44.dp)
-            .background(
-                if (isOn) PnRole.ButtonPrimaryBackground else PnColor.SurfaceCream,
-                RoundedCornerShape(PnRadius.Small),
-            )
-            .then(
-                if (isOn) {
-                    Modifier
-                } else {
-                    Modifier.border(1.dp, PnColor.InkLine, RoundedCornerShape(PnRadius.Small))
-                },
-            )
-            .semantics {
-                role = Role.Button
-                // Only a multiplier (`active` non-null) ever exposes a selected state — an increment
-                // has no pressed state to announce, same reasoning as `active: null` above.
-                if (active != null) selected = isOn
-                onClick { onClick(); true }
-            }
+            .background(if (isOn) PnRole.ButtonPrimaryBackground else PnColor.SurfaceCream, shape)
+            .then(if (isOn) Modifier else Modifier.border(1.dp, PnColor.InkLine, shape))
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            // Only a multiplier (`active` non-null) ever exposes a selected state — an increment
+            // has no pressed state to announce, same reasoning as `active: null` above.
+            .semantics { if (active != null) selected = isOn }
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
+        // Four chips share the width, and "Whole pack"/"1 Serving" outgrow a quarter of a 360 dp sheet: the label
+        // shrinks to fit rather than being cut at a word, as iOS's minimumScaleFactor does.
         Text(
             text = label,
             color = if (isOn) PnRole.ButtonPrimaryForeground else PnColor.InkDefault,
-            fontSize = 14.sp,
+            autoSize = TextAutoSize.StepBased(minFontSize = LADDER_LABEL_MIN_SIZE, maxFontSize = LADDER_LABEL_SIZE),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -281,7 +293,7 @@ private fun RowScope.LadderButton(label: String, active: Boolean?, onClick: () -
  * instead of a touch gesture, so it is registered separately and fires [onStep] exactly once.
  */
 @Composable
-private fun StepButton(symbol: String, contentDescription: String, enabled: Boolean, onStep: () -> Boolean) {
+private fun StepButton(@DrawableRes icon: Int, contentDescription: String, enabled: Boolean, onStep: () -> Boolean) {
     val shape = RoundedCornerShape(PnRadius.Default)
     Box(
         modifier = Modifier
@@ -314,11 +326,6 @@ private fun StepButton(symbol: String, contentDescription: String, enabled: Bool
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = symbol,
-            color = if (enabled) PnColor.InkDefault else PnColor.InkSoft.copy(alpha = 0.4f),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        PnIcon(icon, tint = if (enabled) PnColor.InkDefault else PnColor.InkSoft.copy(alpha = 0.4f), size = 24.dp)
     }
 }

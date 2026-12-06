@@ -54,6 +54,26 @@ class VaultAccountModelTest {
     }
 
     @Test
+    fun `a logout from a screen opened signed in leaves the form ready for a server check (#174)`() = runBlocking {
+        model().createAccount("alice")
+        // The vault screen builds its model when it opens: from the stored session, with no server known.
+        val reopened = model()
+        assertEquals(VaultAccountModel.Phase.SignedIn(VaultAccountSummary("alice", "https://vault.example.org")), reopened.phase)
+        assertNull(reopened.serverInfo)
+
+        reopened.logout()
+        assertEquals(VaultAccountModel.Phase.SignedOut, reopened.phase)
+        assertFalse("the screen's server check must be able to run", reopened.isWorking)
+        assertNull(reopened.serverInfo)
+
+        reopened.checkServer("https://vault.example.org")
+        assertNotNull(reopened.serverInfo)
+        reopened.login("alice", passphrase)
+        assertNull(reopened.error)
+        assertTrue(reopened.phase is VaultAccountModel.Phase.SignedIn)
+    }
+
+    @Test
     fun `the form is checked before any work`() = runBlocking {
         val model = model()
         model.prepareAccount("alice", passphrase, passphrase)

@@ -11,8 +11,9 @@
 
   The voice-capture entries (transcripts), the recordings kept in recognition_audio/ and the
   recognition_settings prefs (server URL + Keystore-encrypted API key) are excluded for the same reason,
-  and so is daily_targets.json (profile, overrides and weight log: health data). The vault_settings prefs
-  (server URL + Keystore-encrypted vault session, which holds the vault keys) and the vault sync bookkeeping
+  and so are daily_targets.json (profile, overrides and weight log: health data) and nutrients_shown.json
+  (which nutrients the day card shows, which can say as much as the targets' watch list). The
+  vault_settings prefs (server URL + Keystore-encrypted vault session, which holds the vault keys) and the vault sync bookkeeping
   (*_vault_sync.json) are excluded too: a restored session could not be decrypted on another phone.
 
   Android 12+ reads res/xml/data_extraction_rules.xml instead. Both files are needed: minSdk is 26,
@@ -22,6 +23,8 @@
     <exclude domain="file" path="journal.json" />
     <exclude domain="file" path="daily_targets.json" />
     <exclude domain="file" path="daily_targets.json.tmp" />
+    <exclude domain="file" path="nutrients_shown.json" />
+    <exclude domain="file" path="nutrients_shown.json.tmp" />
     <exclude domain="file" path="daily_targets.unreadable.json" />
     <exclude domain="file" path="meal_shortcuts.json" />
     <exclude domain="file" path="meal_shortcuts.json.tmp" />

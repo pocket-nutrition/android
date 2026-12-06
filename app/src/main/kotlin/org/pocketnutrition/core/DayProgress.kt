@@ -23,7 +23,14 @@ data class NutrientProgress(
     val status: ProgressStatus,
     /** The known total exceeds EFSA's tolerable upper intake level. */
     val aboveUpperLimit: Boolean,
-)
+) {
+    /**
+     * The day has meals and none of them knows the nutrient. Its [percent] and [status] then describe a known
+     * total of 0, which the person never ate: screens read "unknown" instead of a percentage or a status. A
+     * day with no meal at all is not unknown: nothing logged yet is 0 %.
+     */
+    val isUnknown: Boolean get() = totalMeals > 0 && knownMeals == 0
+}
 
 /**
  * Progress of the day's [meals] (each a map of known nutrient values) for each nutrient of [keys], in

@@ -31,6 +31,10 @@ sealed interface VaultAccountError {
     data object KeyringUnreadable : VaultAccountError
     /** A wrong or already-used two-factor code, or text that is not a code at all. */
     data object InvalidTwoFactor : VaultAccountError
+    /** Two-factor was turned on or off from another device meanwhile: the screen is out of date. */
+    data object TwoFactorStateChanged : VaultAccountError
+    /** This phone's key was revoked (from another device): it must log in again. */
+    data object DeviceRevoked : VaultAccountError
     data object ServerError : VaultAccountError
     /** The session could not be stored in the Keystore-backed store. */
     data object Storage : VaultAccountError
@@ -47,6 +51,8 @@ class VaultResetKit(
     val passphrase: String,
     val recoveryKey: String,
     val isGenerated: Boolean,
+    /** Other devices the server logged out: they hold the old key derivation. */
+    val revokedDevices: Int = 0,
 ) {
     override fun toString(): String = "VaultResetKit(…)"
 }
@@ -104,6 +110,21 @@ class VaultAccountModel(
         private set
     /** The account has two-factor on: ask for a code, then call [resetPassphrase] again with it. */
     var resetNeedsTwoFactor: Boolean by mutableStateOf(false)
+        private set
+    /** Turning two-factor on goes through these steps; [TwoFactorStep.Idle] shows the current status. */
+    sealed interface TwoFactorStep {
+        data object Idle : TwoFactorStep
+        data class Confirming(val setup: VaultTwoFactorSetup) : TwoFactorStep
+        data class ShowingRecoveryCodes(val codes: List<String>) : TwoFactorStep
+    }
+
+    /** Whether two-factor is on, as last loaded; null until loaded. */
+    var twoFactor: VaultTwoFactorStatus? by mutableStateOf(null)
+        private set
+    var twoFactorStep: TwoFactorStep by mutableStateOf(TwoFactorStep.Idle)
+        private set
+    /** The devices linked to the account, as last loaded; revoked ones are left out. */
+    var devices: List<VaultDevice> by mutableStateOf(emptyList())
         private set
 
     private class PendingAccount(val username: String, val account: VaultNewAccount, val serverUrl: String)
@@ -279,6 +300,72 @@ class VaultAccountModel(
         signOutLocally()
     }
 
+    // ── Devices ─────────────────────────────────────────────────────────────
+
+    /** This phone's key, so the list can mark it and not offer to revoke it (that is logging out). */
+    val currentDeviceId: String? get() = session?.keyId
+
+    suspend fun loadDevices() = run {
+        val current = session ?: return@run
+        devices = makeServer(current.serverUrl).listDevices(current.apiKey).filter { it.isActive }
+    }
+
+    /** Revokes another device. This phone's own key is never revoked from here. */
+    suspend fun revokeDevice(id: String) = run {
+        val current = session ?: return@run
+        if (id == current.keyId) return@run
+        makeServer(current.serverUrl).revokeDevice(current.apiKey, id)
+        devices = devices.filterNot { it.id == id }
+    }
+
+    // ── Two-factor login (TOTP), as iOS's VaultSecurityModel ──────────────────
+
+    suspend fun loadTwoFactor() = run {
+        val current = session ?: return@run
+        twoFactor = makeServer(current.serverUrl).twoFactorStatus(current.apiKey)
+    }
+
+    /** Proves the passphrase and gets a pending secret to add to an authenticator. */
+    suspend fun startTwoFactorSetup(passphrase: String) = run {
+        val current = session ?: return@run
+        val authHash = authHash(current, passphrase)
+        twoFactorStep = TwoFactorStep.Confirming(makeServer(current.serverUrl).setUpTwoFactor(current.apiKey, authHash))
+    }
+
+    /** The first code from the authenticator turns it on; the recovery codes are then shown once. */
+    suspend fun confirmTwoFactor(code: String) = run {
+        val current = session ?: return@run
+        val totp = VaultTwoFactorCode.parse(code) as? VaultTwoFactorCode.Totp ?: throw AccountFailure(VaultAccountError.InvalidTwoFactor)
+        val codes = makeServer(current.serverUrl).enableTwoFactor(current.apiKey, totp.code)
+        twoFactorStep = TwoFactorStep.ShowingRecoveryCodes(codes.recoveryCodes)
+        twoFactor = VaultTwoFactorStatus(enabled = true, recoveryCodesLeft = codes.recoveryCodes.size)
+    }
+
+    /** [code] is a current authenticator code or an unused recovery code. */
+    suspend fun disableTwoFactor(passphrase: String, code: String) = run {
+        val current = session ?: return@run
+        val parsed = when (val typed = VaultTwoFactorCode.parse(code)) {
+            is VaultTwoFactorCode.Totp -> typed.code
+            is VaultTwoFactorCode.Recovery -> typed.code
+            null -> throw AccountFailure(VaultAccountError.InvalidTwoFactor)
+        }
+        val authHash = authHash(current, passphrase)
+        makeServer(current.serverUrl).disableTwoFactor(current.apiKey, authHash, parsed)
+        twoFactor = VaultTwoFactorStatus(enabled = false, recoveryCodesLeft = 0)
+    }
+
+    /** Leaves the setup or the recovery codes; a secret never confirmed simply stays pending on the server. */
+    fun finishTwoFactorStep() {
+        twoFactorStep = TwoFactorStep.Idle
+    }
+
+    /** The login hash for [passphrase], with the KDF this phone was linked with (never the server's word). */
+    private suspend fun authHash(current: VaultStoredSession, passphrase: String): String {
+        if (passphrase.isEmpty()) throw AccountFailure(VaultAccountError.InvalidCredentials)
+        val crypto = crypto()
+        return withContext(Dispatchers.Default) { crypto.credentials(passphrase, current.kdf) }.authHash.toBase64()
+    }
+
     // ── Change the passphrase (this device is linked, so it holds the user key) ──
 
     /**
@@ -298,6 +385,7 @@ class VaultAccountModel(
         val server = makeServer(current.serverUrl)
         val reset = preparedReset ?: prepareReset(crypto, ownPassphrase, confirmation)
         var retried = false
+        var changed: VaultPassphraseChanged
         while (true) {
             val stored = server.keyring(current.apiKey)
             val blob = stored.blob?.let(VaultKeyringBlob::decode) ?: throw AccountFailure(VaultAccountError.KeyringUnreadable)
@@ -311,7 +399,7 @@ class VaultAccountModel(
                 recoveryCode = (twoFactor as? VaultTwoFactorCode.Recovery)?.code,
             )
             try {
-                server.resetPassphrase(current.apiKey, request)
+                changed = server.resetPassphrase(current.apiKey, request)
                 break
             } catch (e: VaultException.Outcome) {
                 when {
@@ -329,7 +417,7 @@ class VaultAccountModel(
         resetNeedsTwoFactor = false
         // The kit first: the server already switched, so the new passphrase must reach the person even if
         // the session cannot be stored.
-        resetKit = VaultResetKit(current.username, current.serverUrl, reset.passphrase, reset.recoveryKey, preparedIsGenerated)
+        resetKit = VaultResetKit(current.username, current.serverUrl, reset.passphrase, reset.recoveryKey, preparedIsGenerated, changed.revokedDevices)
         val updated = current.copy(kdf = reset.kdf)
         session = updated
         if (!sessions.save(updated)) throw AccountFailure(VaultAccountError.Storage)
@@ -388,6 +476,9 @@ class VaultAccountModel(
     private fun signOutLocally() {
         sessions.clear()
         session = null
+        devices = emptyList()
+        twoFactor = null
+        twoFactorStep = TwoFactorStep.Idle
         phase = Phase.SignedOut
     }
 
@@ -397,7 +488,11 @@ class VaultAccountModel(
             is VaultException.Offline -> VaultAccountError.Offline
             is VaultException.Malformed -> VaultAccountError.NotAVault
             is VaultException.Outcome -> when (val o = e.outcome) {
-                VaultHttpOutcome.InvalidCredentials, VaultHttpOutcome.Unauthorized -> VaultAccountError.InvalidCredentials
+                VaultHttpOutcome.InvalidCredentials -> VaultAccountError.InvalidCredentials
+                // A device key refused outside a login: revoked, as iOS words it. A wrong passphrase on
+                // a call made with a valid key is `invalid_credentials`, above.
+                VaultHttpOutcome.Unauthorized -> VaultAccountError.DeviceRevoked
+                VaultHttpOutcome.TwoFactorStateChanged -> VaultAccountError.TwoFactorStateChanged
                 VaultHttpOutcome.UsernameTaken -> VaultAccountError.UsernameTaken
                 VaultHttpOutcome.RegistrationClosed -> VaultAccountError.RegistrationClosed
                 is VaultHttpOutcome.TooManyAttempts -> VaultAccountError.TooManyAttempts(o.retryAfterSeconds)

@@ -8,208 +8,612 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import org.pocketnutrition.api.LanguageSettings
+import org.pocketnutrition.api.PocketNutritionApi
+import org.pocketnutrition.core.AddScreenMode
+import org.pocketnutrition.core.CameraAccess
+import org.pocketnutrition.core.IngredientSuggestion
+import org.pocketnutrition.core.MealIngredient
+import org.pocketnutrition.core.MealSlot
+import org.pocketnutrition.core.SearchPill
+import org.pocketnutrition.core.buildMealIngredient
+import org.pocketnutrition.core.deduplicateByLabel
+import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.core.mealSlotAt
+import org.pocketnutrition.core.searchLimit
+import org.pocketnutrition.core.unpackRecipe
+import org.pocketnutrition.model.MealShortcutsStore
+import org.pocketnutrition.model.SavedMeal
+import org.pocketnutrition.model.dishItemOf
+import org.pocketnutrition.model.loggedKcalTotal
+import org.pocketnutrition.model.asMealItem
+import org.pocketnutrition.model.asMealRow
+import org.pocketnutrition.model.asRequest
+import org.pocketnutrition.model.isQuickAddRow
+import org.pocketnutrition.model.lockedToRawIfIndustrial
 import org.pocketnutrition.recognition.CaptureCoordinator
 import org.pocketnutrition.recognition.EntryState
 import org.pocketnutrition.recognition.EntryStore
 import org.pocketnutrition.recognition.defaultSelection
 import org.pocketnutrition.recognition.deleteCapture
+import org.pocketnutrition.recognition.resendCapture
 import org.pocketnutrition.recognition.resolveImport
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import java.util.UUID
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import org.pocketnutrition.api.ApiException
-import org.pocketnutrition.api.FeedbackCorrection
-import org.pocketnutrition.api.FeedbackRequest
-import org.pocketnutrition.api.IngredientDetail
-import org.pocketnutrition.api.LanguageSettings
-import org.pocketnutrition.api.NutritionalProfile
-import org.pocketnutrition.api.PocketNutritionApi
-import org.pocketnutrition.core.FEEDBACK_CATEGORIES
-import org.pocketnutrition.core.FeedbackErrorDef
-import org.pocketnutrition.core.FeedbackInput
-import org.pocketnutrition.core.IngredientSuggestion
-import org.pocketnutrition.core.MAX_SUGGESTIONS
-import org.pocketnutrition.core.MealIngredient
-import org.pocketnutrition.core.applyMethodChange
-import org.pocketnutrition.core.CameraAccess
-import org.pocketnutrition.core.buildMealIngredient
-import org.pocketnutrition.core.deduplicateByLabel
-import org.pocketnutrition.core.design.PnColor
-import org.pocketnutrition.core.design.PnCooking
-import org.pocketnutrition.core.design.PnRadius
-import org.pocketnutrition.core.design.PnRole
-import org.pocketnutrition.core.feedbackCurrentValue
-import org.pocketnutrition.core.foodGroupIcon
-import org.pocketnutrition.core.formatNumber
-import org.pocketnutrition.core.resolveYieldFactor
-import org.pocketnutrition.core.shouldToggleSelection
-import org.pocketnutrition.core.switchMeasuredState
-import org.pocketnutrition.core.unpackRecipe
-import org.pocketnutrition.model.BuilderEntry
-import org.pocketnutrition.model.MealItem
-import org.pocketnutrition.model.MealShortcutsStore
-import org.pocketnutrition.model.SavedMeal
-import org.pocketnutrition.model.asMealIngredient
-import org.pocketnutrition.model.isQuickAddRow
-import org.pocketnutrition.model.quickAddRow
-import org.pocketnutrition.model.recentFoods
-import org.pocketnutrition.core.MealSlot
-import org.pocketnutrition.core.defaultTimeFor
-import org.pocketnutrition.core.mealSlotAt
-import org.pocketnutrition.core.parseQuickAddKcal
-import androidx.compose.runtime.mutableLongStateOf
-import org.pocketnutrition.model.asMealItem
-import org.pocketnutrition.model.withAvailability
-import org.pocketnutrition.model.asMealRow
-import org.pocketnutrition.model.asRequest
-import org.pocketnutrition.model.lockedToRawIfIndustrial
-import org.pocketnutrition.model.summary
+
+/** The search's debounce, the sandbox's interval: a keystroke that costs a request there costs one here. */
+private const val SEARCH_DEBOUNCE_MS = 300L
+
+/** A burst of changes to the meal (a typed weight, a held stepper) costs one request this long after the last. */
+private const val TOTALS_DEBOUNCE_MS = 400L
 
 /**
- * Compose a meal, then analyse it.
+ * The add screen (meal-logging topic 3, step 5), a live view of one slot of one day (website#201 part C): every
+ * add is written into the journal at once, one record per food, and shows in the slot bar's strip with its portion
+ * and "Annuler" (website#211). There is no draft and no "Enregistrer": the back arrow closes, and nothing is lost
+ * by leaving. iOS `MealBuilderView` is the
+ * specification.
  *
- * DELIBERATE DIVERGENCE FROM THE SANDBOX
- * The sandbox groups rows into one drop-lane per cooking method and you drag a card between lanes to
- * re-cook it. That is a mouse interaction; on a phone it competes with scrolling and hides the method
- * behind a gesture nobody discovers. Here each row carries its own method picker.
+ * DISH MODE (meal-logging step 6): the same screen composes a dish for Mes plats ([AddScreenMode]): its title
+ * is the dish's name or "Nouveau plat", only the barcode tile stays, and the tray's "Enregistrer le plat"
+ * names a new dish (the save-dish dialog) or gives an existing one its new foods. A dish is a draft until then,
+ * so its "Annuler" asks before dropping foods (website#197).
  *
- * The *behaviour* must not diverge, only the trigger — and it does not: selecting a method runs
- * [applyMethodChange] from the corpus, so the weight follows. Switch a grillé row to cru and the grams
- * move back to the raw equivalent, exactly as they do when a sandbox card is dragged between lanes.
+ * Top to bottom: the back arrow, the title "Déjeuner ⌄" (which slot of the day) and "⋮", the search field (no
+ * microphone: the "Dicter" tile is the one way to dictate, website#202), then
+ * - with the field empty, the three capture tiles (Code-barres · Photo · Dicter) and the tabs Récents ·
+ *   Favoris · Mes plats, all data on the phone;
+ * - while typing, the pills Tout · Aliments · Vendu en magasin · Mes plats with their counts, "Sur ce téléphone"
+ *   on top under Tout, then the foods and two products (website#211).
+ * Every row has a ★ and a "+" that adds the food at once with its usual portion; its tick says the food is in
+ * the slot now, and a tap on it opens the food's sheet. The slot shows in a bar at the bottom: the strip of the
+ * last add (its name, live kcal, "Annuler" and portion ladder), then its kcal and "Terminé", hidden while the
+ * search has the keyboard; pulled up, it lists the slot's foods with the rows of Aujourd'hui and the Journal.
  *
+ * The state is one [AddScreenState]; the pieces live beside this file: `AddScreenSearch` (header, field),
+ * `AddScreenLists` (tiles, tabs, pills, sections), `AddScreenRows` (the shared row), `SlotTray` (the slot),
+ * `AddStripBar` (the last add),
+ * `MealTray` and `MealItemRow` (dish mode's tray and rows), `IngredientFeedbackSheet` ("Signaler"), and
+ * [CaptureHost] (dictation and photo) with its [DictationPanel].
  *
- * MULTI-TERM SELECTION, and the one deliberate divergence in it. Typing more than one ingredient phrase
- * turns a tap into a checkbox and adds the set in one go, as the sandbox does. What is NOT ported is the
- * sandbox's "Voir plus" pagination: it reveals six rows per click, where this list scrolls a capped
- * window, because scrolling is the phone's default gesture and a load-more button costs a tap per step.
- * `search.showMore` was re-scoped to sandbox-only in contracts 1.8.0 to record that.
- * Rows are [MealIngredient] rather than [MealItem] because that is what the corpus functions operate
- * on. [MealItem] is still the journal's persisted shape; the conversion happens once, at the save
- * boundary — see model/MealRow.kt.
+ * THE COOKING METHOD. Each row carries its own method picker, collapsed behind a pill that states the
+ * current answer; selecting a method runs `applyMethodChange` from the corpus, so the weight follows,
+ * exactly as a sandbox card dragged between lanes. The sandbox's drag-between-lanes is a mouse interaction
+ * that competes with scrolling on a phone; only the trigger diverges, never the behaviour.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MealBuilderScreen(
-    onCancel: () -> Unit,
-    onAnalysed: (List<NutritionalProfile>, List<MealItem>, AnalysedMeal) -> Unit,
+internal fun MealBuilderScreen(
+    /** The back arrow, system back, or dish mode's "Annuler" once confirmed. */
+    onClose: () -> Unit,
+    /** Meal mode: where every add is written, and the food sheet the tray's rows open. Null in dish mode. */
+    slotActions: SlotFoodActions? = null,
+    /** Meal mode: the day whose slot the screen shows (the "+"'s day; today from the tab bar). */
+    day: LocalDate = LocalDate.now(),
+    initialSlot: MealSlot = mealSlotAt(System.currentTimeMillis()),
+    /** Dish mode: the dish's foods at the quantities it is saved with. */
     initialItems: List<MealIngredient> = emptyList(),
-    /** When the meal was eaten and its part of the day; the chip under the title changes either. */
-    initialAtEpochMs: Long = System.currentTimeMillis(),
-    initialSlot: MealSlot = mealSlotAt(initialAtEpochMs),
-    /** Saved dishes and ★ pins; null hides the shortcuts. */
-    shortcuts: MealShortcutsStore? = null,
-    /** The journal's meals, for "often at <slot>" suggestions. */
+    /** Saved dishes and ★ favourites. */
+    shortcuts: MealShortcutsStore,
+    /** The journal's meals, for the Récents tab and the live slot. */
     pastMeals: () -> List<SavedMeal> = { emptyList() },
-    // False for rows imported from a voice capture, which stay in the order they were spoken.
-    sortInitialItems: Boolean = true,
-    /** Dictations and meal photos: the mic and camera beside the search field. */
+    /** Dictations and meal photos: the Photo and Dicter tiles. */
     captureStore: EntryStore? = null,
     captureCoordinator: CaptureCoordinator? = null,
+    /**
+     * The vault screen, which a capture opens when no account is linked. It is shown in place of this
+     * screen's content, not as a screen of its own, so the meal in progress is still here when it closes.
+     */
+    vaultSetup: (@Composable (onClose: () -> Unit) -> Unit)? = null,
+    /**
+     * A meal, or a dish (meal-logging step 6, "dish mode"): "Nouveau plat", or the foods of a dish at the
+     * quantities it is saved with ([initialItems]). Dish mode has no slot, no "⋮", no photo or dictation, and
+     * its tray saves the dish.
+     */
+    mode: AddScreenMode = AddScreenMode.Meal,
+    /** The dish's name in dish mode, its title; null for "Nouveau plat". */
+    dishName: String? = null,
+    /** A row to open in the pulled-up tray: the food tapped in a dish's detail. */
+    openRowId: String? = null,
+    /** Dish mode saved the dish: a new one once named, an existing one with its new foods. */
+    onDishSaved: (dishId: String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    var query by remember { mutableStateOf("") }
-    val suggestions = remember { mutableStateListOf<IngredientSuggestion>() }
-    // Sorted alphabetically only here, on reopening a saved meal: `initialItems` is non-empty
-    // when editing (MainActivity supplies it from an editingMeal) or when a voice capture hands rows
-    // over (those pass sortInitialItems = false and keep their spoken order), never when composing
-    // a new one. The addition order is a fact about a past session the person is no longer holding in
-    // mind, and a long meal reads faster alphabetically than in whatever sequence it happened to be
-    // typed. A freshly composed meal does NOT sort — rows added via `items.addAll(rowsFor(...))` below
-    // stay in the order they were added, matching the iOS twin.
-    val items = remember {
-        mutableStateListOf<MealIngredient>().apply {
-            addAll(
-                if (sortInitialItems) initialItems.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-                else initialItems,
+    val state = remember {
+        AddScreenState(
+            initialItems, initialSlot, mode = mode, dishName = dishName, openRowId = openRowId,
+            live = slotActions?.let { liveSlot(it, pastMeals, day) },
+        )
+    }
+    var isSavingDish by remember { mutableStateOf(false) }
+    var isQuickAdding by remember { mutableStateOf(false) }
+    var confirmingDiscard by remember { mutableStateOf(false) }
+    // The tray's rows are the slot's, with the same callbacks as on Aujourd'hui and in the Journal.
+    val slotCallbacks = slotActions?.let { actions ->
+        SlotCallbacks(
+            openFood = actions::open,
+            deleteFood = actions::delete,
+            saveDish = {},
+            deleteMeals = {},
+            figuresOf = actions::figuresOf,
+            pending = actions.pending,
+        )
+    }
+    // Dish mode leaving with foods not saved asks first; meal mode has nothing to lose.
+    val close = { if (state.hasUnsavedDish) confirmingDiscard = true else onClose() }
+    BackHandler(enabled = state.hasUnsavedDish) { confirmingDiscard = true }
+
+    // Captures made from this screen. Each result goes into the slot as soon as it is in, with its best
+    // matches, editable like any other food. One that cannot be added in full stays in the journal.
+    val capturedHere = remember { mutableStateListOf<String>() }
+    val handledCaptures = remember { mutableStateListOf<String>() }
+    var captureNotice by remember { mutableStateOf<CaptureNotice?>(null) }
+    // The capture whose review screen ("Vérifier") is open over the builder, as iOS's sheet.
+    var reviewingCapture by remember { mutableStateOf<String?>(null) }
+    var captureError by remember { mutableStateOf<String?>(null) }
+
+    // The vault setup, opened by a capture when no vault account is linked. Like the scanner it takes this
+    // composable's place, so everything remembered above (the rows, the query) is kept.
+    var showVault by remember { mutableStateOf(false) }
+    BackHandler(enabled = showVault) { showVault = false }
+
+    // Made before any early return below, so a recording, the launchers and the vault's state survive the
+    // scanner and the vault setup taking the screen.
+    // Dish mode has no capture: photo and dictation file a meal capture in the journal.
+    val capture = if (captureStore != null && captureCoordinator != null && state.mode.showsCaptureTiles) {
+        rememberCaptureHost(
+            store = captureStore,
+            coordinator = captureCoordinator,
+            onCaptured = { capturedHere += it },
+            onNeedsVault = { if (vaultSetup != null) showVault = true },
+            onError = { captureError = it },
+            snackbars = slotActions,
+        )
+    } else {
+        null
+    }
+    // Back from the vault setup: the Photo and Dicter tiles lose their lock if an account was linked.
+    LaunchedEffect(showVault) { if (!showVault) capture?.refreshVaultLink() }
+
+    CaptureImports(state, captureStore, captureCoordinator, capturedHere, handledCaptures) { captureNotice = it }
+    SearchEffect(state)
+    TotalsEffect(state)
+
+    // The tray follows what it holds (the slot's foods, or the dish's rows): a removed open row closes, and an
+    // empty slot or dish folds the tray away. A row folding takes its weight field away without always
+    // reporting the focus it had.
+    LaunchedEffect(Unit) {
+        snapshotFlow { if (state.live != null) state.slotFoods.map { it.item.id } else state.items.map { it.id } }
+            .distinctUntilChanged()
+            .collect { ids ->
+                state.tray = state.tray.rowsChanged(ids)
+                // One of the last add's foods left the slot (deleted, moved): its strip folds (website#211).
+                if (state.live != null) state.lastAdd.slotChanged(ids)
+            }
+    }
+    LaunchedEffect(state.tray.openRow) { state.isEditingWeight = false }
+    BackHandler(enabled = state.tray.isExpanded) { state.tray = state.tray.collapse() }
+
+    // Barcode scanning: the scanner replaces this composable's own content rather than swapping to a sibling
+    // MainActivity Screen, so the meal survives opening and closing the camera.
+    var showScanner by remember { mutableStateOf(false) }
+    var permissionDialog by remember { mutableStateOf<CameraPermissionDialog?>(null) }
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) showScanner = true
+    }
+    // Closes just the scanner on system back: Compose resolves the innermost enabled BackHandler first.
+    BackHandler(enabled = showScanner) { showScanner = false }
+
+    if (showScanner) {
+        // The lookup and its outcomes (searching, not found, failed) are the flow's own screens; only a
+        // product comes back here.
+        BarcodeScanFlow(
+            onFound = found@{ product ->
+                // A product arriving once the flow is closed is a leftover: ignored.
+                if (!showScanner) return@found
+                showScanner = false
+                val rows = state.add(product.suggestion)
+                if (!product.hasValues) state.unavailableRowIds += rows.map { it.id }
+            },
+            onReportMissing = { ean13 -> scope.launch { reportMissingBarcode(ean13) } },
+            onClose = { showScanner = false },
+        )
+        return
+    }
+
+    if (showVault && vaultSetup != null) {
+        vaultSetup { showVault = false }
+        return
+    }
+
+    // "Vérifier": the review screen of a capture nothing could be added from, over the builder so the meal in
+    // progress stays. What it hands back is added like any other row.
+    val reviewEntry = reviewingCapture?.let { id -> captureStore?.find(id) }
+    if (reviewEntry != null && captureStore != null && captureCoordinator != null) {
+        BackHandler { reviewingCapture = null }
+        VoiceReviewScreen(
+            entry = reviewEntry,
+            onBack = { reviewingCapture = null },
+            onHandOff = { rows ->
+                state.put(rows)
+                deleteCapture(captureStore, captureCoordinator, reviewEntry.localId, scope)
+                captureNotice = null
+                reviewingCapture = null
+            },
+        )
+        return
+    }
+
+    fun scanBarcode() {
+        focusManager.clearFocus()
+        // No Activity to read a permission status from: nothing safer to do than skip.
+        val act = activity ?: return
+        when (currentCameraAccess(act)) {
+            CameraAccess.GRANTED -> showScanner = true
+            CameraAccess.NOT_DETERMINED, CameraAccess.DENIED_RETRIABLE -> permissionDialog = CameraPermissionDialog.Explain
+            CameraAccess.PERMANENTLY_DENIED -> permissionDialog = CameraPermissionDialog.Settings
+        }
+    }
+
+    // The tray's button in dish mode: a new dish asks for its name and servings, an existing one takes the
+    // foods as they are now.
+    fun saveDish() {
+        if (state.hasSaved || state.results == null) return
+        val id = (state.mode as? AddScreenMode.Dish)?.id
+        if (id == null) {
+            isSavingDish = true
+            return
+        }
+        state.hasSaved = true
+        shortcuts.updateItems(id, state.dishItems, state.answeredKcalTotal)
+        onDishSaved(id)
+    }
+
+    // Typing, the keyboard up: the collapsed tray steps aside for the results, and comes back with the keyboard
+    // down (website#206). Read through derivedStateOf, so the keyboard's animation recomposes nothing frame by frame.
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val isKeyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    // The strip's weight keeps the bar (only the strip, on the keyboard) until the keyboard is down (website#211).
+    LaunchedEffect(isKeyboardUp) { if (!isKeyboardUp) state.lastAdd.ownsKeyboard = false }
+    val keepsBar = !isKeyboardUp || state.lastAdd.ownsKeyboard
+    val showsTrayBar = state.showsAnyTray && !state.tray.isExpanded && keepsBar
+    // The bar's height, strip included, so a snackbar sits right above it.
+    var barHeightPx by remember { mutableIntStateOf(0) }
+    // Scrolling or flinging the results puts the keyboard away (website#210), as iOS `scrollDismissesKeyboard`.
+    val resultsScroll = rememberScrollState()
+    val hideKeyboard = rememberHideKeyboard()
+    LaunchedEffect(resultsScroll) {
+        snapshotFlow { resultsScroll.isScrollInProgress }.filter { it }.collect { hideKeyboard() }
+    }
+    // Another pill lists other rows: they start from the top, "Voir les N produits ›" included (website#211).
+    LaunchedEffect(state.pill) { resultsScroll.scrollTo(0) }
+    val animate = remember(context) { animationsEnabled(context) }
+
+    Box(modifier = Modifier.fillMaxSize().background(PnColor.SurfacePaper)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // The bottom inset is the tray's (its card reaches the screen's edge), or the list's without one. The
+                // keyboard's is the screen's: the list and the tray sharing it would count it twice while the tray
+                // slides away.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom))
+                // A tap anywhere but the field itself blurs it and hides the keyboard. The field's own
+                // BasicTextField handles its presses first, so this never steals a tap meant to edit it.
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    })
+                },
+        ) {
+            AddHeader(
+                state = state,
+                onClose = close,
+                canSaveDish = state.slotFoods.any { !it.item.isQuickAdd },
+                onQuickAdd = { isQuickAdding = true },
+                onSaveDish = { isSavingDish = true },
+            )
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchField(
+                    value = state.query,
+                    onValueChange = state::type,
+                    isSearching = state.isSearching,
+                    // Looking for another food answers "done with the open row?": the tray goes down.
+                    onFocused = {
+                        state.tray = state.tray.searchFocused()
+                        state.lastAdd.ownsKeyboard = false
+                    },
+                )
+                CaptureStatusRows(
+                    captureStore = captureStore,
+                    captureCoordinator = captureCoordinator,
+                    capturedHere = capturedHere,
+                    handledCaptures = handledCaptures,
+                    notice = captureNotice,
+                    error = captureError,
+                    onReview = { reviewingCapture = it },
+                    onDismissNotice = { captureNotice = null },
+                    onDismissError = { captureError = null },
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(if (showsTrayBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+                    .verticalScroll(resultsScroll)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                if (state.isTyping) {
+                    TypingContent(state, shortcuts)
+                } else {
+                    EmptyFieldContent(state, shortcuts, pastMeals, capture, onBarcode = ::scanBarcode)
+                }
+            }
+            AnimatedVisibility(
+                visible = keepsBar,
+                enter = if (animate) fadeIn() + expandVertically() else EnterTransition.None,
+                exit = if (animate) fadeOut() + shrinkVertically() else ExitTransition.None,
+            ) {
+                if (!state.tray.isExpanded) {
+                    if (slotActions != null && slotCallbacks != null && state.showsSlotTray) {
+                        SlotTrayBar(
+                            state,
+                            slotCallbacks,
+                            slotActions,
+                            onDone = {
+                                state.lastAdd.dismiss()
+                                close()
+                            },
+                            modifier = Modifier.onSizeChanged { barHeightPx = it.height },
+                        )
+                    }
+                    if (state.mode.isDish && state.showsTray) CollapsedTray(state, onSave = ::saveDish)
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = state.tray.isExpanded && state.showsAnyTray,
+            enter = fadeIn() + slideInVertically { it / 3 },
+            exit = fadeOut() + slideOutVertically { it / 3 },
+        ) {
+            if (slotCallbacks != null) SlotTraySheet(state, slotCallbacks) else ExpandedTray(state, onSave = ::saveDish)
+        }
+        // The slot rows' "supprimé · Annuler" and failures, above the slot bar (whose height counts the bottom inset),
+        // or the keyboard. An add shows no snackbar here: the bar's strip has its own "Annuler" (website#211).
+        slotActions?.let { actions ->
+            SnackbarHost(
+                actions.snackbar,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .then(
+                        if (showsTrayBar) Modifier.padding(bottom = with(density) { barHeightPx.toDp() })
+                        else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+                    ),
             )
         }
     }
-    var mealAt by remember { mutableLongStateOf(initialAtEpochMs) }
-    var slot by remember { mutableStateOf(initialSlot) }
-    val dishes = remember { MealBuilderDishes(items) }
-    var isSavingDish by remember { mutableStateOf(false) }
-    // The barcode the catalogue did not know, so it can be reported once.
-    var notFoundCode by remember { mutableStateOf<String?>(null) }
-    var isReportSent by remember { mutableStateOf(false) }
-    var isSearching by remember { mutableStateOf(false) }
-    var isAnalysing by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    // Captures made from this screen. Each result is added to the meal as soon as it is in, with its best
-    // matches, editable like any other row. One that cannot be added in full stays in the journal.
-    val capturedHere = remember { mutableStateListOf<String>() }
-    val handledCaptures = remember { mutableStateListOf<String>() }
-    var captureNotice by remember { mutableStateOf<String?>(null) }
-    // One collector, processing ready captures one after another: keyed on Unit so handling one (which
-    // changes the ready list) never cancels a lookup still in flight.
+    slotActions?.let { SlotFoodSheet(it) }
+    if (isSavingDish) SaveDishDialogFor(state, shortcuts, onDishSaved) { isSavingDish = false }
+    if (confirmingDiscard) {
+        DishDiscardDialog(
+            onDiscard = {
+                confirmingDiscard = false
+                onClose()
+            },
+            onKeep = { confirmingDiscard = false },
+        )
+    }
+    if (isQuickAdding) {
+        QuickAddDialog(
+            onAdd = { kcal ->
+                state.addQuickAdd(kcal, fromQuery = false)
+                isQuickAdding = false
+            },
+            onDismiss = { isQuickAdding = false },
+        )
+    }
+    capture?.let {
+        DictationPanel(it, slotName = Strings.active.mealSlotName(state.slot))
+        CaptureDialogs(it)
+    }
+
+    when (permissionDialog) {
+        CameraPermissionDialog.Explain -> CameraPrePermissionDialog(
+            onContinue = {
+                activity?.let(::markCameraPermissionRequested)
+                permissionDialog = null
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            },
+            onDismiss = { permissionDialog = null },
+        )
+        CameraPermissionDialog.Settings -> CameraSettingsDialog(
+            onOpenSettings = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
+                permissionDialog = null
+            },
+            onDismiss = { permissionDialog = null },
+        )
+        null -> Unit
+    }
+}
+
+/**
+ * The catalogue search, debounced by 300 ms and cancelling the request in flight: an unaborted request can
+ * resolve after a newer one and overwrite it. Keyed on the text and on [AddScreenState.searchRequest], which
+ * Vendu en magasin bumps to ask again with the API's largest window.
+ *
+ * The previous text's results are dropped at once, not when the new ones land: leaving them up once showed
+ * "Poule" (an Open Food Facts hen) while the field read "poulet", confidently the wrong food. The gap is a
+ * spinner, not a flash of "Aucun résultat", which waits for the answer. Only a Vendu en magasin refetch keeps the
+ * rows, since they answer the same text.
+ */
+@Composable
+private fun SearchEffect(state: AddScreenState) {
+    LaunchedEffect(state.query, state.searchRequest) {
+        val keep = state.keepsResultsOnNextSearch
+        state.keepsResultsOnNextSearch = false
+        val trimmed = state.query.trim()
+        if (trimmed.isEmpty()) {
+            state.suggestions.clear()
+            state.searchedQuery = ""
+            state.searchedLimit = 0
+            state.searchError = null
+            state.isSearching = false
+            // The next search starts on Tout, as a new search does.
+            state.pill = SearchPill.ALL
+            return@LaunchedEffect
+        }
+        state.isSearching = true
+        if (!keep) {
+            state.suggestions.clear()
+            delay(SEARCH_DEBOUNCE_MS)
+        }
+        val limit = searchLimit(state.pill)
+        // NOT runCatching: it catches the CancellationException thrown each time this effect is superseded
+        // by the next keystroke, and the person would then read an error on perfectly normal typing.
+        try {
+            val lang = LanguageSettings.effective
+            val found = PocketNutritionApi.search(trimmed, lang = lang, limit = limit)
+            // The corpus rule: collapses the duplicate labels the API returns, pins recipes on top, and
+            // prefers the active language once there are enough same-language results. The pills count
+            // these rows, so a count always matches the rows listed.
+            state.suggestions.clear()
+            state.suggestions.addAll(deduplicateByLabel(found.rows, preferLang = lang))
+            state.searchedQuery = trimmed
+            state.searchedLimit = limit
+            state.searchError = null
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (failure: Exception) {
+            state.suggestions.clear()
+            state.searchError = Strings.active.failureText(failure)
+        }
+        state.isSearching = false
+    }
+}
+
+/**
+ * Totals follow the meal: reacting to the rows rather than calling a recompute from every place that
+ * changes them (add, the ladder, the method sheet, removal, a capture) means none can forget it. A pure
+ * quantity change is rescaled from each row's last answer without a request; otherwise a burst of changes
+ * costs one request 400 ms after the last, and collectLatest drops the one in flight when the rows change.
+ */
+@Composable
+private fun TotalsEffect(state: AddScreenState) {
+    LaunchedEffect(Unit) {
+        snapshotFlow { state.items.toList() to state.totalsAttempt }.distinctUntilChanged().collectLatest { (rows, _) ->
+            if (rows.isEmpty()) {
+                state.results = null
+                state.errorMessage = null
+                state.isComputingTotals = false
+                state.profileCache.clear()
+                return@collectLatest
+            }
+            val rescaled = rescaledResults(rows, state.profileCache)
+            if (rescaled != null) {
+                state.results = rescaled
+                state.errorMessage = null
+                state.isComputingTotals = false
+                return@collectLatest
+            }
+            delay(TOTALS_DEBOUNCE_MS)
+            state.isComputingTotals = true
+            val requested = rows.filterNot { it.isQuickAddRow }
+            try {
+                val answers = PocketNutritionApi.analyse(requested.map { it.asRequest() })
+                state.results = mergeQuickAdd(rows, answers)
+                state.errorMessage = null
+                requested.zip(answers).forEach { (row, profile) -> state.profileCache[row.id] = baselineOf(row, profile) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Exception) {
+                state.errorMessage = Strings.active.failureText(failure)
+            }
+            state.isComputingTotals = false
+        }
+    }
+}
+
+/**
+ * Adds each capture made here once it is ready, with its best matches. One collector, processing ready
+ * captures one after another: keyed on Unit so handling one (which changes the ready list) never cancels a
+ * lookup still in flight. A capture that cannot be added in full stays, for "Vérifier" here or in the journal.
+ */
+@Composable
+private fun CaptureImports(
+    state: AddScreenState,
+    captureStore: EntryStore?,
+    captureCoordinator: CaptureCoordinator?,
+    capturedHere: List<String>,
+    handledCaptures: MutableList<String>,
+    onNotice: (CaptureNotice) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         val store = captureStore ?: return@LaunchedEffect
         val coordinator = captureCoordinator ?: return@LaunchedEffect
@@ -228,557 +632,59 @@ fun MealBuilderScreen(
                     )
                 } catch (cancellation: CancellationException) {
                     throw cancellation
-                } catch (failure: Exception) {
-                    null // A lookup failed: the capture stays in the journal, to be opened from there.
+                } catch (_: Exception) {
+                    null // A lookup failed: the capture stays, for "Vérifier" here or in the journal.
                 }
-                if (plan == null || plan.rows.isEmpty()) {
-                    captureNotice = Strings.active.CAPTURE_NOTHING
-                    continue
-                }
-                items.addAll(plan.rows)
-                if (plan.skipped.isEmpty()) deleteCapture(store, coordinator, id, scope)
-                captureNotice = Strings.active.CAPTURE_ADDED
+                captureNoticeFor(id, plan?.rows?.size ?: 0, plan?.skipped.orEmpty().map { it.rawText })?.let(onNotice)
+                if (plan == null || plan.rows.isEmpty()) continue
+                // One action, one strip ("N aliments ajoutés · Annuler"), which also says a capture was added in full.
+                state.put(plan.rows)
+                // As on iOS: once rows are in, the capture goes. A transient failure aborts the whole lookup
+                // here, so every skip is final.
+                deleteCapture(store, coordinator, id, scope)
             }
         }
     }
+}
 
-    // How many ingredient phrases the server split the query into, from X-Segment-Count. 1 until a
-    // response says otherwise, so a fresh screen behaves as single-add.
-    var segmentCount by remember { mutableStateOf(1) }
-
-    // Rows checked in multi-term mode, keyed by ingredientId. Cleared whenever the query changes, for the
-    // same reason `suggestions` is: a selection made against one query's rows means nothing against
-    // another's.
-    val selectedIds = remember { mutableStateListOf<String>() }
-
-    // Which row is expanded, lifted here rather than kept in each MealItemRow — matching the sandbox's
-    // MealBuilder, which lifts the same state to the same effect: only one card can ever be open, so
-    // expanding a second one collapses the first without either row needing to know the other exists.
-    // New rows start collapsed, since this is null until a row is tapped.
-    var expandedItemId by remember { mutableStateOf<String?>(null) }
-
-    // Barcode scanning: the scanner replaces this composable's own content rather than swapping to a
-    // sibling MainActivity Screen, so `items` above survives opening and closing the camera — see the
-    // note on BarcodeScannerScreen for why a new Screen case would lose an in-progress meal.
-    var showScanner by remember { mutableStateOf(false) }
-    var permissionDialog by remember { mutableStateOf<CameraPermissionDialog?>(null) }
-    val context = LocalContext.current
-    val activity = remember(context) { context.findActivity() }
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted -> if (granted) showScanner = true }
-
-    // Closes just the scanner on system back, before MainActivity's own BackHandler (which only fires
-    // when the outer Screen is not Journal, and is therefore unrelated) ever sees the event — Compose
-    // resolves the innermost enabled BackHandler first.
-    BackHandler(enabled = showScanner) { showScanner = false }
-
-    // Debounced by 300 ms — the same interval as the sandbox's useSearch, matched on purpose so a
-    // keystroke that costs a request there costs one here too. LaunchedEffect keyed on the query
-    // cancels the previous wait automatically, which is the whole debounce.
-    //
-    // One difference is deliberate and worth keeping: cancellation here aborts the in-flight request,
-    // where the sandbox only clears its pending timer. An unaborted fetch can still resolve after a
-    // newer one and overwrite it, which is a race clearing alone does not close.
-    LaunchedEffect(query) {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) {
-            suggestions.clear()
-            isSearching = false
-            // Back to one term, so the hint returns for the next search. Without this the count stays at
-            // whatever the last response said, and an empty field after a multi-term search silently
-            // withholds the hint from a user who has not necessarily understood the feature yet.
-            segmentCount = 1
-            selectedIds.clear()
-            return@LaunchedEffect
-        }
-        isSearching = true
-        // Drop the previous query's results *now*, not when the new ones land.
-        //
-        // Leaving them up was observed on the iOS simulator as the field reading "poulet" while the
-        // list still offered "Poule" — hen, 252 g, an Open Food Facts product — because those rows were
-        // the answer to a query the user had already moved on from. This client had it too. Not a
-        // latency problem: the API answers in ~70 ms. The bug is that `suggestions` was only ever
-        // rewritten after the await, so every in-flight moment rendered stale food with nothing marking
-        // it stale. In a nutrition app that is the dangerous failure: not blank, not an error, just
-        // confidently the wrong ingredient.
-        //
-        // Clearing costs a spinner-only gap rather than a flash of SEARCH_NO_RESULTS, because that
-        // message is itself gated on `!isSearching`.
-        //
-        // NOT covered by a corpus vector, deliberately: the corpus pins pure functions, and "when may
-        // these results be shown" is state-machine timing. Modelling it as a reducer neither client
-        // actually calls would produce a green test that proves nothing. Verified on a running app
-        // instead — type "poulet" and the list must never offer "Poule".
-        suggestions.clear()
-        selectedIds.clear()
-        delay(300)
-        // NOT runCatching. It catches Throwable, which includes the CancellationException thrown
-        // every time this effect is superseded by the next keystroke — and the user would then see
-        // "Erreur : The coroutine scope left the composition" on perfectly normal typing. Cancellation
-        // is control flow, not failure: rethrow it and let the coroutine machinery unwind.
-        try {
-            val lang = LanguageSettings.effective
-            val found = PocketNutritionApi.search(trimmed, lang = lang, limit = MAX_SUGGESTIONS)
-            suggestions.clear()
-            // The corpus rule, not a local tweak: collapses the duplicate labels the API returns, pins
-            // recipes on top, and prefers the active language once there are enough same-language
-            // results. Without it a search for "poulet" showed four rows all reading
-            // "Poulet / 100 g / Produit".
-            //
-            // NOTE it reorders: recipes are lifted to the top and the preferred language floats up
-            // above MIN_SAME_LANG. The server's "first N rows are one best match per term" ordering
-            // therefore does NOT survive to here, which is why multi-select is a free-form checklist
-            // rather than one slot per term. X-Segment-Count is a count, not a mapping.
-            suggestions.addAll(deduplicateByLabel(found.rows, preferLang = lang))
-            segmentCount = found.segmentCount
-            errorMessage = null
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            suggestions.clear()
-            errorMessage = (failure as? ApiException)?.frenchMessage ?: failure.message
-        }
-        isSearching = false
-    }
-
-    if (showScanner) {
-        BarcodeScannerScreen(
-            onBarcodeDetected = detected@{ ean13 ->
-                // `BarcodeScannerScreen`'s own `hasFired` flag guards against the decoder reporting the same
-                // frame's result twice, but that flag lives on the camera composable — if it were ever
-                // recreated mid-lookup (the iOS twin hit exactly this: a state change recreated its
-                // camera view, and the still-framed product got scanned a second time before the first
-                // lookup finished), a fresh `hasFired = false` would let a second call through. This
-                // check does not depend on the camera composable at all: once `showScanner` is false,
-                // any further call is a leftover from an already-handled detection and is ignored.
-                if (!showScanner) return@detected
-                scope.launch {
-                    showScanner = false
-                    errorMessage = null
-                    try {
-                        val found = PocketNutritionApi.lookupBarcode(ean13, LanguageSettings.effective)
-                        if (found != null) {
-                            items.addAll(rowsFor(found))
-                        } else {
-                            if (notFoundCode != ean13) isReportSent = false
-                            notFoundCode = ean13
-                            errorMessage = Strings.active.SCAN_NOT_FOUND
-                        }
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (failure: Exception) {
-                        errorMessage = (failure as? ApiException)?.frenchMessage ?: failure.message
-                    }
-                }
-            },
-            onClose = { showScanner = false },
-        )
-        return
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .background(PnColor.SurfacePaper)
-            // A tap anywhere but the field itself blurs it and hides the IME. The field's own
-            // BasicTextField installs its own press handling, which Compose resolves first, so this
-            // never steals a tap meant to place the cursor or start editing.
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                    },
-                )
-            }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = Strings.active.MEAL_HEADING,
-                    color = PnColor.InkDefault,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                SlotChip(
-                    slot = slot,
-                    atEpochMs = mealAt,
-                    // Another slot moves the time into its band (same day), unless it already falls there.
-                    onPickSlot = { candidate ->
-                        slot = candidate
-                        if (mealSlotAt(mealAt) != candidate) mealAt = defaultTimeFor(candidate, mealAt)
-                    },
-                    onPickTime = { picked ->
-                        mealAt = picked
-                        slot = mealSlotAt(picked)
-                    },
-                )
-            }
-            if (shortcuts != null) {
-                DishMenu(
-                    canSave = items.any { !it.isQuickAddRow },
-                    updatable = dishes.updatable(shortcuts),
-                    onSave = { isSavingDish = true },
-                    onUpdate = { dishes.writeBack(it, shortcuts) },
-                )
-            }
-            TextButton(onClick = onCancel) {
-                Text(Strings.active.SEARCH_CANCEL, color = PnColor.InkSoft, fontSize = 13.sp)
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(modifier = Modifier.weight(1f)) {
-                SearchField(value = query, onValueChange = { query = it })
-            }
-            if (captureStore != null && captureCoordinator != null) {
-                CaptureButtons(
-                    store = captureStore,
-                    coordinator = captureCoordinator,
-                    onCaptured = { capturedHere += it },
-                    onError = { errorMessage = it },
-                )
-            }
-            IconButton(onClick = {
-                val act = activity
-                if (act == null) {
-                    // No Activity to read a permission status from — nothing safer to do than skip.
-                    return@IconButton
-                }
-                when (currentCameraAccess(act)) {
-                    CameraAccess.GRANTED -> showScanner = true
-                    CameraAccess.NOT_DETERMINED, CameraAccess.DENIED_RETRIABLE ->
-                        permissionDialog = CameraPermissionDialog.Explain
-                    CameraAccess.PERMANENTLY_DENIED -> permissionDialog = CameraPermissionDialog.Settings
-                }
-            }) {
-                Text(
-                    Strings.active.SCAN_BUTTON,
-                    fontSize = 20.sp,
-                    modifier = Modifier.semantics { contentDescription = Strings.active.SCAN_BUTTON_A11Y },
-                )
-            }
-        }
-
-        // What the captures made here are doing; ready ones are added to the meal and leave this list.
+/** What the captures made here are doing (ready ones are added and leave), the last outcome, and an error. */
+@Composable
+private fun CaptureStatusRows(
+    captureStore: EntryStore?,
+    captureCoordinator: CaptureCoordinator?,
+    capturedHere: List<String>,
+    handledCaptures: MutableList<String>,
+    notice: CaptureNotice?,
+    error: String?,
+    onReview: (String) -> Unit,
+    onDismissNotice: () -> Unit,
+    onDismissError: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    if (captureStore != null && captureCoordinator != null) {
         capturedHere.filter { it !in handledCaptures }.forEach { id ->
-            captureStore?.find(id)?.let { entry ->
-                Text(
-                    text = (if (entry.isPhoto) "📷 " else "🎙️ ") + captureStatus(entry),
-                    color = PnColor.InkSoft,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-        }
-        captureNotice?.let { notice ->
-            Text(notice, color = PnColor.BrandLeafDeep, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
-        }
-
-        // Teaches multi-term search, which is otherwise undiscoverable — nothing about a search field
-        // suggests that typing three words behaves differently. A line under the field rather than the
-        // deck's `search.placeholder`, because that string is 51 characters against a field that fits
-        // about 22, so the "(riz poulet pomme)" doing the teaching is exactly what gets truncated.
-        // Hidden as soon as the server reports a second term: the person is already doing it.
-        if (segmentCount <= 1) {
-            Text(
-                text = Strings.active.MULTI_TERM_HINT,
-                color = PnColor.InkSoft,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-
-        if (isSearching) {
-            CircularProgressIndicator(modifier = Modifier.width(20.dp))
-        }
-
-        if (shortcuts != null) {
-            val needle = foldForSearch(query)
-            TypedShortcuts(
-                quickAddKcal = parseQuickAddKcal(query),
-                dishes = if (needle.length < 2) emptyList() else
-                    shortcuts.dishesByRelevance.filter { foldForSearch(it.name).contains(needle) }.take(3),
-                foods = if (needle.length < 2) emptyList() else
-                    recentFoods(pastMeals(), slot, RECENTS_SEARCH_LIMIT)
-                        .filter { foldForSearch(it.item.label).contains(needle) }.take(3),
-                store = shortcuts,
-                onQuickAdd = { kcal ->
-                    items.add(quickAddRow(kcal.toDouble()))
-                    query = ""
-                },
-                onApplyDish = { dishes.apply(it, shortcuts); query = "" },
-                onAddRecent = { items.add(it.item.asMealIngredient()); query = "" },
-            )
-        }
-
-        if (suggestions.isNotEmpty()) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = SUGGESTION_ROW_HEIGHT * 5)
-                    .background(PnColor.SurfaceCard, RoundedCornerShape(PnRadius.Default))
-                    .border(1.dp, PnColor.InkLine, RoundedCornerShape(PnRadius.Default)),
-            ) {
-                items(suggestions, key = { "${it.ingredientId}#${it.label}" }) { suggestion ->
-                    val alreadyAdded = items.any { it.ingredientId == suggestion.ingredientId }
-                    // The decision is the corpus predicate, not a local `segmentCount > 1`, because of
-                    // the branch that is easy to miss: a RECIPE always adds immediately even on a
-                    // three-term query, since it unpacks into a whole meal rather than being one of those
-                    // terms. Mutation-tested — dropping it fails `multi-term-recipe` by name.
-                    val selectable = shouldToggleSelection(segmentCount, suggestion.productType)
-                    SuggestionRow(
-                        suggestion = suggestion,
-                        alreadyAdded = alreadyAdded,
-                        // null, not false, in single-term mode: the checkbox is ABSENT rather than
-                        // unchecked, so the row keeps the 60 dp height the list's cap is a multiple of.
-                        checked = if (selectable) suggestion.ingredientId in selectedIds else null,
-                    ) {
-                        if (alreadyAdded) return@SuggestionRow
-                        if (selectable) {
-                            if (suggestion.ingredientId in selectedIds) {
-                                selectedIds.remove(suggestion.ingredientId)
-                            } else {
-                                selectedIds.add(suggestion.ingredientId)
-                            }
-                        } else {
-                            items.addAll(rowsFor(suggestion))
-                            query = ""
-                            suggestions.clear()
-                        }
-                    }
-                }
-            }
-        } else if (query.isNotBlank() && !isSearching) {
-            Text(Strings.active.SEARCH_NO_RESULTS, color = PnColor.InkSoft, fontSize = 13.sp)
-        }
-
-        // Cancel / confirm for a multi-term selection, shown only while something is checked. Confirm goes
-        // through the same rowsFor path a single tap takes, so a checked recipe still unpacks.
-        if (selectedIds.isNotEmpty()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextButton(onClick = { selectedIds.clear(); query = "" }) {
-                    Text(Strings.active.SEARCH_CANCEL, color = PnColor.InkSoft, fontSize = 13.sp)
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    PrimaryButton(
-                        text = Strings.active.confirmAdd(selectedIds.size),
-                        onClick = {
-                            val chosen = suggestions.filter { it.ingredientId in selectedIds }
-                            selectedIds.clear()
-                            chosen.forEach { items.addAll(rowsFor(it)) }
-                            query = ""
-                            suggestions.clear()
-                        },
-                    )
-                }
-            }
-        }
-
-        val quickPicksRecents = if (shortcuts != null && items.isEmpty() && suggestions.isEmpty()) {
-            recentFoods(pastMeals(), slot, RECENTS_EMPTY_LIMIT)
-        } else emptyList()
-        if (shortcuts != null && items.isEmpty() && suggestions.isEmpty() &&
-            (shortcuts.dishes.isNotEmpty() || quickPicksRecents.isNotEmpty())
-        ) {
-            QuickPicks(
-                store = shortcuts,
-                recents = quickPicksRecents,
-                slot = slot,
-                onApplyDish = { dishes.apply(it, shortcuts) },
-                onAddRecent = { items.add(it.item.asMealIngredient()) },
-                modifier = Modifier.weight(1f),
-            )
-        } else if (items.isEmpty()) {
-            Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Hidden while the suggestion list is open, matching iOS. MEAL_EMPTY says "search for a
-                // food above to begin" — advice the person is visibly already following — so with
-                // results on screen it reads as though the app has not noticed them, and two
-                // empty-looking states stacked down one screen is worse than one. The Column keeps its
-                // weight either way so the layout does not jump as results arrive and go.
-                if (suggestions.isEmpty()) {
-                    Text("🥗", fontSize = 40.sp)
-                    Text(
-                        text = Strings.active.MEAL_EMPTY,
-                        color = PnColor.InkSoft,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(dishes.entries, key = { it.key }) { entry ->
-                    when (entry) {
-                        is BuilderEntry.Group -> DishGroupHeader(
-                            name = entry.group.name,
-                            summary = dishes.members(entry.group).joinToString(" · ") { it.label },
-                            servings = entry.group.servings,
-                            parts = entry.group.parts,
-                            isExpanded = dishes.isExpanded(entry.group),
-                            onToggle = { dishes.toggle(entry.group) },
-                            onParts = { dishes.setParts(entry.group, it) },
-                            onRemove = { dishes.removeGroup(entry.group) },
-                        )
-                        is BuilderEntry.Row -> items.firstOrNull { it.id == entry.rowId }?.let { item ->
-                            if (item.isQuickAddRow) {
-                                QuickAddMealRow(kcal = item.quantity, onRemove = { dishes.removeRow(item.id) })
-                            } else {
-                                MealItemRow(
-                                    item = item,
-                                    isExpanded = expandedItemId == item.id,
-                                    onToggleExpand = {
-                                        expandedItemId = if (expandedItemId == item.id) null else item.id
-                                    },
-                                    // By id rather than index: a dish's head shifts the list's positions.
-                                    onChange = { changed ->
-                                        val index = items.indexOfFirst { it.id == item.id }
-                                        if (index >= 0) items[index] = changed
-                                    },
-                                    onRemove = { dishes.removeRow(item.id) },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Both hidden while the suggestion list is competing for vertical room and nothing is checked
-        // yet, so a short screen does not squeeze the (already height-capped) suggestion list to fit
-        // this section underneath it too. Kept once something is checked, because that is exactly when
-        // the confirm/cancel row above is needed and visible.
-        if (selectedIds.isNotEmpty() || (suggestions.isEmpty() && (items.isNotEmpty() || errorMessage != null))) {
-            errorMessage?.let { message ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(PnColor.StatusBadSoft, RoundedCornerShape(PnRadius.Small))
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(Strings.active.error(message), color = PnColor.StatusBad, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                }
-                val missingCode = notFoundCode
-                if (missingCode != null && message == Strings.active.SCAN_NOT_FOUND) {
-                    TextButton(
-                        enabled = !isReportSent,
-                        onClick = {
-                            isReportSent = true
-                            scope.launch { reportMissingBarcode(missingCode) }
-                        },
-                    ) {
-                        Text(
-                            if (isReportSent) Strings.active.SCAN_REPORT_SENT else Strings.active.SCAN_REPORT,
-                            color = if (isReportSent) PnColor.InkSoft else PnColor.BrandLeafDeep,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-
-            // Hidden rather than merely disabled for an empty meal: a "0 aliment" button the user
-            // cannot press yet is not a call to action, just noise on a screen whose one real task
-            // right now is the search field above it.
-            if (items.isNotEmpty()) {
-                PrimaryButton(
-                    text = if (isAnalysing) Strings.active.MEAL_ANALYSING else Strings.active.mealAnalyse(items.size),
-                    enabled = !isAnalysing,
-                    onClick = {
-                        isAnalysing = true
-                        errorMessage = null
-                        scope.launch {
-                            // Same reason as the search effect: cancellation is rethrown rather than
-                            // shown. Here it fires when the screen is left mid-request.
-                            try {
-                                // Quick-add rows carry their own energy and are never sent; the answers are
-                                // put back in row order so profiles stay aligned with items.
-                                val snapshot = items.toList()
-                                val sent = snapshot.filterNot { it.isQuickAddRow }
-                                val answers = if (sent.isEmpty()) emptyList() else
-                                    PocketNutritionApi.analyse(sent.map { it.asRequest() })
-                                val profiles = mergeQuickAdd(snapshot, answers)
-                                onAnalysed(
-                                    profiles,
-                                    withAvailability(snapshot.map { it.asMealItem() }, profiles),
-                                    AnalysedMeal(mealAt, slot),
-                                )
-                            } catch (cancellation: CancellationException) {
-                                throw cancellation
-                            } catch (failure: Exception) {
-                                errorMessage = (failure as? ApiException)?.frenchMessage ?: failure.message
-                            }
-                            isAnalysing = false
-                        }
+            captureStore.find(id)?.let { entry ->
+                CaptureBannerRow(
+                    entry = entry,
+                    onSendNow = { captureCoordinator.sendNow(id) },
+                    onResend = { resendCapture(captureStore, captureCoordinator, entry) },
+                    onDismiss = {
+                        handledCaptures += id
+                        deleteCapture(captureStore, captureCoordinator, id, scope)
                     },
                 )
             }
         }
     }
-
-    if (isSavingDish && shortcuts != null) {
-        val mealItems = items.map { it.asMealItem() }
-        SaveDishDialog(
-            items = mealItems,
-            onSave = { name, servings -> shortcuts.saveDish(name, servings, mealItems) },
-            onDismiss = { isSavingDish = false },
-        )
-    }
-
-    when (permissionDialog) {
-        CameraPermissionDialog.Explain -> CameraPrePermissionDialog(
-            onContinue = {
-                activity?.let(::markCameraPermissionRequested)
-                permissionDialog = null
-                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-            },
-            onDismiss = { permissionDialog = null },
-        )
-        CameraPermissionDialog.Settings -> CameraSettingsDialog(
-            onOpenSettings = {
-                context.startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null),
-                    ),
-                )
-                permissionDialog = null
-            },
-            onDismiss = { permissionDialog = null },
-        )
-        null -> Unit
-    }
+    notice?.let { CaptureNoticeRow(it, onReview = onReview, onDismiss = onDismissNotice) }
+    error?.let { CaptureErrorRow(it, onDismiss = onDismissError) }
 }
 
 /**
  * The rows one tap on a suggestion produces: several for a recipe, one for anything else.
  *
- * This screen used to call [asMealRow] unconditionally, so tapping "Recette : salade niçoise" added a
- * single row named after the recipe — with the recipe's own servingG as its weight and no cooking method
- * of its own — instead of the six ingredients it stands for. [unpackRecipe] existed in core, was
- * vector-tested by the `unpack-recipe` suite, and had no caller anywhere in the UI. iOS did this
- * correctly, which is why the divergence went unnoticed: both clients passed the same vectors.
- *
- * Components go through [buildMealIngredient] rather than [asMealRow] because the recipe supplies each
- * one's method and weight, so there is nothing to fall back to — and a component it refuses is dropped,
- * matching iOS. That drop is silent, which is a shared question worth revisiting: a recipe rendering
- * five of its six ingredients is not obviously better than refusing the whole recipe. It is not
- * introduced here, and changing it belongs in both clients at once.
+ * Components go through [buildMealIngredient] rather than [asMealRow] because the recipe supplies each one's
+ * method and weight, so there is nothing to fall back to; a component it refuses is dropped, matching iOS.
  */
 internal fun rowsFor(suggestion: IngredientSuggestion): List<MealIngredient> {
     if (!suggestion.isRecipe) return listOf(suggestion.asMealRow())
@@ -789,888 +695,32 @@ internal fun rowsFor(suggestion: IngredientSuggestion): List<MealIngredient> {
 }
 
 /**
- * The search field, rendered from the design system's `input` role.
- *
- * WHAT IT REPLACES, AND WHY THAT WAS WRONG
- * A bare Material3 `TextField` with no colours, which therefore took its container from the theme's
- * `surfaceContainerHighest` — `SurfaceCream`. Measured from an emulator screenshot rather than reasoned
- * about: the field's cream fill is **1.12:1** against `SurfacePaper`. Material's filled field draws an
- * indicator on the bottom edge only, so three of the four sides had no boundary whatsoever and the
- * control was, in practice, invisible. WCAG 1.4.11 asks for 3:1 on a component's boundary.
- *
- * It was also visibly a different control from the iOS one — cream where iOS is white, square-topped
- * where iOS is rounded — for no reason anybody chose. Both clients now read the same role
- * (`PnRole.inputDefault*` / `inputFocus*`, `PnRadius.Small`), which existed in the generated tokens from
- * the first emit and had never been used by either.
- *
- * Focus is brand green rather than the carrot accent ring every other focusable element uses. That is
- * not an oversight to tidy up: `semantic-map.json` records the asymmetry deliberately and asks a port
- * to keep it.
- *
- * STILL SHORT OF 1.4.11, recorded rather than papered over: the unfocused border is `ink.line`, 14%
- * ink, which measures 1.23:1 on paper. 14% cannot reach 3:1 on any of these backgrounds, so closing
- * that gap needs a stronger line token in `pocket-nutrition-design` — a design-owner decision, not a
- * colour to invent in a client.
+ * "Enregistrer comme plat" (meal mode's "⋮": the slot's foods as they are now, each with its logged kcal) or a new
+ * dish's name and servings (dish mode's "Enregistrer le plat", with the API's last answer for its foods).
  */
 @Composable
-private fun SearchField(value: String, onValueChange: (String) -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(PnRadius.Small)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            // The ring sits outside the border, drawn as the outer of two borders on a padded box, so
-            // it cannot tint the field's own fill and change the background the text sits on.
-            .then(if (focused) Modifier.border(3.dp, PnRole.InputFocusRingColor, shape) else Modifier)
-            .padding(if (focused) 3.dp else 0.dp)
-            .background(PnRole.InputDefaultBackground, shape)
-            .border(
-                width = if (focused) 1.5.dp else 1.dp,
-                color = if (focused) PnRole.InputFocusBorderColor else PnRole.InputDefaultBorderColor,
-                shape = shape,
-            ),
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            textStyle = TextStyle(color = PnRole.InputDefaultForeground, fontSize = 15.sp),
-            cursorBrush = SolidColor(PnRole.InputFocusBorderColor),
-            interactionSource = interactionSource,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            decorationBox = { inner ->
-                // The placeholder colour is named explicitly. The deck's `.input` rule specifies a fill,
-                // a border, a radius and a text colour but NO placeholder colour, so each platform fell
-                // through to its own default — Android happened to land on `onSurfaceVariant`, which the
-                // theme maps to InkSoft and which measures a comfortable 6.12:1, while iOS landed on a
-                // near-white 1.72:1. Naming it here removes the accident on both sides.
-                if (value.isEmpty()) {
-                    Text(Strings.active.SEARCH_PLACEHOLDER, color = PnColor.InkSoft, fontSize = 15.sp)
-                }
-                inner()
-            },
-        )
-    }
-}
-
-@Composable
-private fun SuggestionRow(
-    suggestion: IngredientSuggestion,
-    alreadyAdded: Boolean,
-    /**
-     * `null` in single-term mode, so the checkbox is **absent rather than unchecked**.
-     *
-     * The distinction matters twice: [SUGGESTION_ROW_HEIGHT] is what the list's height cap is a multiple
-     * of, so anything changing the row height starts slicing the last row; and an always-present checkbox
-     * would tell a single-term user there is a selection to make when there is not.
-     */
-    checked: Boolean? = null,
-    onClick: () -> Unit,
+private fun SaveDishDialogFor(
+    state: AddScreenState,
+    shortcuts: MealShortcutsStore,
+    onDishSaved: (String) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(SUGGESTION_ROW_HEIGHT)
-            // The whole row is the touch target — checkbox, thumbnail and label included. Only the
-            // trailing "+" used to react, so tapping the checkbox did nothing.
-            .clickable(
-                enabled = !alreadyAdded,
-                role = if (checked != null) Role.Checkbox else Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (checked != null) {
-            Text(
-                text = if (checked) "☑" else "☐",
-                color = if (checked) PnColor.BrandLeafDeep else PnColor.InkSoft,
-                fontSize = 20.sp,
-                modifier = Modifier
-                    .width(26.dp)
-                    // `selected` is aria-pressed's equivalent: without it TalkBack reads a row and never
-                    // says whether it is in the selection.
-                    .semantics { selected = checked },
-            )
-        }
-        SuggestionThumbnail(suggestion)
-        Spacer(Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = if (suggestion.isRecipe) {
-                    Strings.active.SEARCH_RECIPE_PREFIX.format(suggestion.label)
-                } else {
-                    suggestion.label
-                },
-                color = if (alreadyAdded) PnColor.InkSoft else PnColor.InkDefault,
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            subtitleFor(suggestion)?.let {
-                Text(
-                    text = it,
-                    color = PnColor.InkSoft,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        when {
-            suggestion.isRecipe -> Text(
-                text = Strings.active.SEARCH_RECIPE_COMPONENT_COUNT
-                    .format(suggestion.recipeComponents.orEmpty().size),
-                color = PnColor.OnSoftPlum,
-                fontSize = 10.sp,
-                modifier = Modifier
-                    .background(PnColor.HuePlumSoft, RoundedCornerShape(PnRadius.Pill))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-            suggestion.isProduct -> Text(
-                text = Strings.active.SEARCH_PRODUCT_BADGE,
-                color = PnColor.HueSea,
-                fontSize = 10.sp,
-                modifier = Modifier
-                    .background(PnColor.HueSeaSoft, RoundedCornerShape(PnRadius.Pill))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
-        TextButton(onClick = onClick, enabled = !alreadyAdded) {
-            Text(
-                text = if (alreadyAdded) Strings.active.SEARCH_ALREADY_ADDED else "+",
-                color = PnColor.BrandLeafDeep,
-                fontSize = 13.sp,
-            )
-        }
-    }
-}
-
-/**
- * Fixed row height, named because the list caps itself on a row boundary.
- *
- * A cap that is not a multiple of this slices the last row's second line in half, and the list then
- * reads as broken rather than scrollable — which is what happened on iOS when the thumbnail and the
- * brand line made rows taller than the cap had been sized for.
- */
-private val SUGGESTION_ROW_HEIGHT = 60.dp
-
-/**
- * The always-filled 44dp slot at the head of a row.
- *
- * Open Food Facts supplies a photo for roughly four fifths of its products; the knowledge base has no
- * image field at all. Drawing only [IngredientSuggestion.imageUrl] would therefore give every packaged
- * product a photograph and every curated ingredient an empty square, making the industrial result look
- * more authoritative than the reference one — so the fallback is the food-group glyph, and a group with
- * no glyph (`sauce`, `seaweed`, `other`, all deliberate) gets a neutral mark. Every row draws something.
- *
- * The URL is used as served. Open Food Facts also publishes .100.jpg and .200.jpg variants at the same
- * path, but deriving one means pattern-matching their filename scheme, and a wrong guess is a broken
- * image rather than a smaller one. LazyColumn only composes visible rows, so the cost is bounded.
- */
-@Composable
-private fun SuggestionThumbnail(suggestion: IngredientSuggestion) {
-    val shape = RoundedCornerShape(8.dp)
-    Box(
-        // SurfaceCream, not SurfaceCard. The row sits on a white card, so a white slot was white
-        // on white — 1.00:1, an invisible container that left the glyph floating while photo rows
-        // showed a solid block. Cream is the design system's recessed surface.
-        modifier = Modifier.size(44.dp).background(PnColor.SurfaceCream, shape).clip(shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        val url = suggestion.imageUrl
-        if (suggestion.isRecipe) {
-            Text("🍲", fontSize = 22.sp)
-        } else {
-            // The glyph is drawn first and the photo over it, rather than switched between. Coil's
-            // AsyncImage takes Painters for its error and placeholder slots, not composables, so a
-            // glyph fallback would otherwise mean SubcomposeAsyncImage — and subcomposition per row is
-            // a real cost in a list for something this small. Layering gets the same three outcomes
-            // free: while loading nothing covers the glyph, on failure nothing ever does, and on
-            // success the photo hides it. OFF image URLs do 404 — products are deleted and images
-            // replaced — so the failure path is not hypothetical.
-            GroupGlyph(suggestion)
-            if (url != null) {
-                AsyncImage(
-                    model = url,
-                    // Decorative: the label beside it already names the food, so describing the image
-                    // would make a screen reader announce every row twice.
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GroupGlyph(suggestion: IngredientSuggestion) {
-    Text(text = foodGroupIcon(suggestion.foodGroup) ?: "🍽️", fontSize = 22.sp)
-}
-
-/**
- * Brand first because it is the discriminator, reference weight second. A recipe lists its components
- * instead, which is what tells you whether this is the raclette you meant.
- */
-private fun subtitleFor(suggestion: IngredientSuggestion): String? {
-    if (suggestion.isRecipe) {
-        val names = suggestion.recipeComponents.orEmpty().map { it.ingredient.label }
-        return names.takeIf { it.isNotEmpty() }?.joinToString(", ")
-    }
-    val grams = suggestion.servingG?.let { "${formatNumber(it, LanguageSettings.effective)} g" }
-    return listOfNotNull(suggestion.brand, grams).takeIf { it.isNotEmpty() }?.joinToString(" · ")
-}
-
-/**
- * One row of the meal: collapsed to a name, a one-line portion summary and the weight until tapped
- * open, then the cooking pill, a remove action and the full portion ladder. The method picker and
- * weighed-state toggle live in a bottom sheet opened from the pill, below.
- *
- * THE ACCORDION MATCHES THE SANDBOX (`docs/SPECIFICATION.md` §7.6-7.8), which this row used not to:
- * every ingredient used to show its full portion ladder at once, so composing a five-item meal meant
- * scrolling past five stepper rows to reach the sixth ingredient. Expanding is [MealBuilderScreen]'s
- * `expandedItemId`, not local state, because only one row may be open at a time, same as the sandbox's
- * `expandedId`.
- *
- * THE METHOD CHIPS ARE ALSO COLLAPSED, as they are in the sandbox. Seven always-visible chips cost a
- * horizontal scroller and most of the row's height to answer a question the API's `typicalState`
- * usually gets right. Collapsing them behind a pill that *states the current answer* trades one tap for
- * the room the weighed-state toggle needs, and that toggle matters far more.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MealItemRow(
-    item: MealIngredient,
-    isExpanded: Boolean,
-    onToggleExpand: () -> Unit,
-    onChange: (MealIngredient) -> Unit,
-    onRemove: () -> Unit,
-) {
-    // Closed by default: the pill's whole purpose is that the row stays short until asked otherwise.
-    var pickingMethod by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState()
-
-    // Only reachable from the expanded row, same visibility rule as the sandbox's "Signaler" button
-    // in IngredientCard: it belongs with the detail view, not the compact summary line.
-    var reportingFeedback by remember { mutableStateOf(false) }
-    val feedbackSheetState = rememberModalBottomSheetState()
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(PnColor.SurfaceCard, RoundedCornerShape(PnRadius.Default))
-            .clickable(enabled = !isExpanded, onClick = onToggleExpand)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (isExpanded) {
-            // Name, the cooking pill, remove and a collapse chevron — docs/SPECIFICATION.md §7.8. The
-            // remove action moved here from a text button beside the label: collapsed rows delete via
-            // MealBuilderScreen's LazyColumn item, but an expanded row is no longer a single compact
-            // line, so it needs its own explicit affordance instead of losing delete while open.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = item.label,
-                    color = PnColor.InkDefault,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f),
-                )
-                MethodPill(item = item, expanded = pickingMethod, onClick = { pickingMethod = true })
-                TextButton(onClick = { reportingFeedback = true }) {
-                    Text(Strings.active.FEEDBACK_REPORT, color = PnColor.InkSoft, fontSize = 12.sp)
-                }
-                TextButton(onClick = onRemove) {
-                    Text(Strings.active.MEAL_REMOVE, color = PnColor.InkSoft, fontSize = 12.sp)
-                }
-                TextButton(onClick = onToggleExpand) {
-                    Text("▴", color = PnColor.InkSoft, fontSize = 14.sp)
-                }
-            }
-
-            PortionLadder(row = item, onChange = onChange)
-        } else {
-            // "Riz blanc cuit" / "1 part" / "165g" / ⌄ — docs/SPECIFICATION.md §7.6. The caption is
-            // summary(), the same corpus-backed output the expanded ladder used to show trailing its
-            // stepper row; shown here instead of duplicated, since a collapsed row is exactly the "one
-            // line a user reads without expanding anything" that function was written for.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.label,
-                        color = PnColor.InkDefault,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val caption = item.summary(LanguageSettings.effective).primary
-                    if (caption.isNotEmpty()) {
-                        Text(
-                            text = caption,
-                            color = PnColor.InkSoft,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "${formatNumber(item.quantity, LanguageSettings.effective)} ${if (item.displayUnit == "ml") "mL" else "g"}",
-                    color = PnColor.InkSoft,
-                    fontSize = 12.sp,
-                )
-                Text("⌄", color = PnColor.InkSoft, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
-            }
-        }
-    }
-
-    // The method picker that replaces the sandbox's drag-between-lanes, and replaces this row's own
-    // former inline chip-scroller: a sheet gives the seven options and the weighed-state toggle the full
-    // screen width instead of squeezing both into whatever room the row had left, and — being modal —
-    // it also means only one row's picker can ever be open at a time, so opening a search or another
-    // row's picker cannot leave a stale one expanded behind it.
-    //
-    // Selecting an option runs applyMethodChange, so the weight follows the method: switch a grillé row
-    // to cru and the grams move back to the raw equivalent. That is the corpus function, vector-verified,
-    // rather than arithmetic repeated here. The sheet stays open after a tap — closing it is a separate,
-    // deliberate action — because the weighed-state toggle below the list is often the next thing to
-    // check, and dismissing on every method tap would cost a re-open for that.
-    //
-    // No generic "cuit (générique)" row: Knowledge now names a specific method for every ingredient, and
-    // asMealRow's own fallback defaults to "grilled" rather than that retired bucket, so an item's
-    // cookingMethod is always one of PnCooking.Methods here.
-    if (pickingMethod) {
-        ModalBottomSheet(
-            onDismissRequest = { pickingMethod = false },
-            sheetState = sheetState,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = Strings.active.MEAL_COOKING,
-                    color = PnColor.InkDefault,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 6.dp),
-                )
-
-                PnCooking.Methods.forEach { method ->
-                    MethodOptionRow(
-                        emoji = method.emoji,
-                        label = Strings.active.cookingMethod(method.id),
-                        subtitle = yieldHint(item, method.id),
-                        selected = method.id == item.cookingMethod,
-                        onClick = { onChange(applyMethodChange(item, method.id)) },
-                    )
-                }
-
-                // Whether the weight is a pre- or post-cooking measurement. The copy deck calls this
-                // "the most consequential control in the UI": it is the only control in the product
-                // that can be wrong by 15-40% while every screen still looks correct. Listed as two
-                // rows rather than the two side-by-side pills this used to be, so it reads the same way
-                // as the method list above it instead of switching shape halfway down the sheet. Hidden
-                // for raw rows, where there is nothing to convert and the question has no answer.
-                if (item.cookingMethod != "raw") {
-                    Spacer(Modifier.height(8.dp))
-                    Text(Strings.active.WEIGHED_LABEL, color = PnColor.InkSoft, fontSize = 12.sp)
-                    MethodOptionRow(
-                        emoji = "🌿",
-                        label = Strings.active.MEASURED_BEFORE_LONG,
-                        selected = item.measuredState == "raw",
-                        onClick = { onChange(switchMeasuredState(item, "raw")) },
-                    )
-                    MethodOptionRow(
-                        emoji = "🍽️",
-                        label = Strings.active.MEASURED_AFTER_LONG,
-                        selected = item.measuredState == "cooked",
-                        onClick = { onChange(switchMeasuredState(item, "cooked")) },
-                    )
-                }
-
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-    }
-
-    // The guided-correction form: pick a category, pick the specific error, fill the typed value it
-    // needs, repeat, then send the pending list plus an optional free comment. Mirrors the sandbox's
-    // FeedbackDialog accordion — see FEEDBACK_CATEGORIES for the taxonomy this walks.
-    if (reportingFeedback) {
-        ModalBottomSheet(
-            onDismissRequest = { reportingFeedback = false },
-            sheetState = feedbackSheetState,
-        ) {
-            FeedbackSheetContent(item = item, onClose = { reportingFeedback = false })
-        }
-    }
-}
-
-private enum class FeedbackStatus { IDLE, SENDING, DONE, ERROR }
-
-/**
- * Body of the feedback bottom sheet: header, pending corrections list, the category accordion, a
- * comment field and the submit/close row. Kept as its own composable, rather than inlined in
- * [MealItemRow] like `methodSheet`'s content is, because this one owns a small state machine
- * (accordion + draft + pending corrections + send status) that would otherwise crowd the row.
- */
-@Composable
-private fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
-    val scope = rememberCoroutineScope()
-
-    // Fills in the nutrition/identity hints feedbackCurrentValue cannot answer from `item` alone —
-    // see that function's doc comment. A nice-to-have enrichment, not a gate: the sheet renders and
-    // works immediately regardless of whether or when this resolves, and a failure (offline, unknown
-    // id) just leaves those hints absent rather than surfacing an error the reporter did not ask about.
-    var ingredientDetail by remember { mutableStateOf<IngredientDetail?>(null) }
-    LaunchedEffect(Unit) {
-        ingredientDetail = runCatching { PocketNutritionApi.ingredientDetail(item.ingredientId) }.getOrNull()
-    }
-
-    var expandedCategory by remember { mutableStateOf<String?>(null) }
-    var draftCategory by remember { mutableStateOf<String?>(null) }
-    var draftError by remember { mutableStateOf<FeedbackErrorDef?>(null) }
-    var draftValue by remember { mutableStateOf("") }
-    var draftUnit by remember { mutableStateOf("") }
-    val corrections = remember { mutableStateListOf<FeedbackCorrection>() }
-    var comment by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf(FeedbackStatus.IDLE) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    fun selectError(categoryCode: String, error: FeedbackErrorDef) {
-        draftCategory = categoryCode
-        draftError = error
-        when (val input = error.input) {
-            is FeedbackInput.Select -> {
-                draftValue = input.options.firstOrNull()?.code ?: ""
-                draftUnit = ""
-            }
-            is FeedbackInput.NumberUnit -> {
-                draftValue = ""
-                draftUnit = input.units.first()
-            }
-            else -> {
-                draftValue = ""
-                draftUnit = ""
-            }
-        }
-    }
-
-    fun addCorrection() {
-        val error = draftError ?: return
-        val categoryCode = draftCategory ?: return
-        val value = draftValue.trim()
-        if (value.isEmpty()) return
-        corrections.add(
-            FeedbackCorrection(
-                category = categoryCode,
-                code = error.code,
-                value = value,
-                unit = if (error.input is FeedbackInput.NumberUnit) draftUnit else null,
-            ),
+    if (!state.mode.isDish) {
+        val items = state.slotFoods.map { it.item }
+        SaveDishDialog(
+            items = items,
+            onSave = { name, servings -> shortcuts.saveDish(name, servings, items.mapNotNull(::dishItemOf), items.loggedKcalTotal()) },
+            onDismiss = onDismiss,
         )
-        draftError = null
-        draftCategory = null
-        draftValue = ""
-        if (status == FeedbackStatus.ERROR) status = FeedbackStatus.IDLE
+        return
     }
-
-    val canSend = (corrections.isNotEmpty() || comment.trim().isNotEmpty()) &&
-        status != FeedbackStatus.SENDING && status != FeedbackStatus.DONE
-
-    fun submit() {
-        if (!canSend) return
-        status = FeedbackStatus.SENDING
-        scope.launch {
-            // Same reason as the analyse/search calls in the parent screen: cancellation is rethrown
-            // rather than shown, since it fires only when the sheet is dismissed mid-request.
-            try {
-                PocketNutritionApi.submitFeedback(
-                    FeedbackRequest(
-                        name = item.label,
-                        corrections = corrections.toList(),
-                        comment = comment.trim().takeIf { it.isNotEmpty() },
-                        cookingMethod = item.cookingMethod,
-                        measuredState = item.measuredState,
-                        // No `source` at this call site: that only exists on a prediction result,
-                        // which this row does not hold. Omitted rather than guessed — see
-                        // FeedbackRequest's own doc comment.
-                    ),
-                )
-                status = FeedbackStatus.DONE
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (failure: Exception) {
-                errorMessage = (failure as? ApiException)?.frenchMessage ?: failure.message
-                status = FeedbackStatus.ERROR
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 520.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = item.label,
-            color = PnColor.InkDefault,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-
-        if (status == FeedbackStatus.DONE) {
-            Text(Strings.active.FEEDBACK_SUCCESS, color = PnColor.InkDefault, fontSize = 14.sp)
-            Spacer(Modifier.height(8.dp))
-        } else {
-            Text(Strings.active.FEEDBACK_INTRO, color = PnColor.InkSoft, fontSize = 12.sp)
-
-            if (corrections.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    corrections.forEachIndexed { index, correction ->
-                        val category = FEEDBACK_CATEGORIES.first { it.code == correction.category }
-                        val error = category.errors.first { it.code == correction.code }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(PnColor.StatusBadSoft, RoundedCornerShape(PnRadius.Small))
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val valueText = correction.value?.let {
-                                " : $it${correction.unit?.let { unit -> " $unit" } ?: ""}"
-                            } ?: ""
-                            Text(
-                                text = "${category.fr} › ${error.fr}$valueText",
-                                color = PnColor.StatusBad,
-                                fontSize = 12.sp,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = "×",
-                                color = PnColor.StatusBad,
-                                fontSize = 16.sp,
-                                modifier = Modifier
-                                    .clickable { corrections.removeAt(index) }
-                                    .semantics { contentDescription = Strings.active.FEEDBACK_REMOVE_CORRECTION }
-                                    .padding(4.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FEEDBACK_CATEGORIES.forEach { category ->
-                    val open = expandedCategory == category.code
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, PnColor.InkSoft.copy(alpha = 0.25f), RoundedCornerShape(PnRadius.Small)),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    expandedCategory = if (open) null else category.code
-                                    draftError = null
-                                    draftCategory = null
-                                }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(category.fr, color = PnColor.InkDefault, fontSize = 14.sp)
-                            Text(if (open) "−" else "+", color = PnColor.InkSoft, fontSize = 14.sp)
-                        }
-                        if (open) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                category.errors.forEach { error ->
-                                    val active = draftCategory == category.code && draftError?.code == error.code
-                                    val current = feedbackCurrentValue(error.hint, item, ingredientDetail)
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text(
-                                            text = error.fr + (current?.let { " · actuel : $it" } ?: ""),
-                                            color = if (active) PnColor.BrandLeafDeep else PnColor.InkSoft,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable { selectError(category.code, error) }
-                                                .padding(vertical = 4.dp),
-                                        )
-                                        if (active) {
-                                            FeedbackDraftInput(
-                                                error = error,
-                                                value = draftValue,
-                                                unit = draftUnit,
-                                                onValue = { draftValue = it },
-                                                onUnit = { draftUnit = it },
-                                            )
-                                            TextButton(
-                                                onClick = { addCorrection() },
-                                                enabled = draftValue.isNotBlank(),
-                                            ) {
-                                                Text(Strings.active.FEEDBACK_ADD)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = comment,
-                onValueChange = {
-                    if (it.length <= 2000) {
-                        comment = it
-                        if (status == FeedbackStatus.ERROR) status = FeedbackStatus.IDLE
-                    }
-                },
-                label = { Text(Strings.active.FEEDBACK_COMMENT) },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-                maxLines = 4,
-            )
-
-            if (status == FeedbackStatus.ERROR) {
-                Text(
-                    text = Strings.active.error(errorMessage ?: Strings.active.FEEDBACK_FAILURE),
-                    color = PnColor.StatusBad,
-                    fontSize = 12.sp,
-                )
-            }
-
-            PrimaryButton(
-                text = if (status == FeedbackStatus.SENDING) Strings.active.FEEDBACK_SUBMITTING else Strings.active.FEEDBACK_SUBMIT,
-                enabled = canSend,
-                onClick = { submit() },
-            )
-        }
-
-        TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-            Text(Strings.active.FEEDBACK_CLOSE, color = PnColor.InkSoft)
-        }
-
-        Spacer(Modifier.height(8.dp))
-    }
+    SaveDishDialog(
+        items = state.items.map { it.asMealItem() },
+        onSave = { name, servings ->
+            val dish = shortcuts.saveDish(name, servings, state.dishItems, state.answeredKcalTotal)
+            state.hasSaved = true
+            onDishSaved(dish.id)
+        },
+        onDismiss = onDismiss,
+    )
 }
-
-/** The typed value an error needs, switched on [FeedbackErrorDef.input]. Mirrors `DraftInput` in the sandbox. */
-@Composable
-private fun FeedbackDraftInput(
-    error: FeedbackErrorDef,
-    value: String,
-    unit: String,
-    onValue: (String) -> Unit,
-    onUnit: (String) -> Unit,
-) {
-    when (val input = error.input) {
-        is FeedbackInput.Select -> {
-            var expanded by remember { mutableStateOf(false) }
-            val label = input.options.firstOrNull { it.code == value }?.fr
-                ?: input.options.firstOrNull()?.fr.orEmpty()
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, PnColor.InkSoft.copy(alpha = 0.4f), RoundedCornerShape(PnRadius.Small))
-                        .clickable { expanded = true }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(label, color = PnColor.InkDefault, fontSize = 13.sp)
-                    Text("▾", color = PnColor.InkSoft, fontSize = 13.sp)
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    input.options.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option.fr) },
-                            onClick = {
-                                onValue(option.code)
-                                expanded = false
-                            },
-                        )
-                    }
-                }
-            }
-        }
-        is FeedbackInput.NumberUnit -> {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = onValue,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                var expanded by remember { mutableStateOf(false) }
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .border(1.dp, PnColor.InkSoft.copy(alpha = 0.4f), RoundedCornerShape(PnRadius.Small))
-                            .clickable { expanded = true }
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(unit, color = PnColor.InkDefault, fontSize = 13.sp)
-                        Text("▾", color = PnColor.InkSoft, fontSize = 13.sp)
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        input.units.forEach { u ->
-                            DropdownMenuItem(
-                                text = { Text(u) },
-                                onClick = {
-                                    onUnit(u)
-                                    expanded = false
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        is FeedbackInput.Number -> {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                OutlinedTextField(
-                    value = value,
-                    onValueChange = onValue,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-                input.suffix?.let { Text(it, color = PnColor.InkSoft, fontSize = 12.sp) }
-            }
-        }
-        is FeedbackInput.Text -> {
-            OutlinedTextField(
-                value = value,
-                onValueChange = onValue,
-                placeholder = if (input.placeholder != null) {
-                    { Text(input.placeholder) }
-                } else {
-                    null
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-/**
- * Why the weight moves when this method is chosen — "Cet aliment pèse 2,4x plus lourd une fois cuit"
- * for rice, which gains water as it boils, or the "moins lourd" counterpart for a food that loses
- * moisture, like grilled meat. Answers the question the picker itself cannot: which of these six is
- * worth tapping.
- *
- * Goes through [resolveYieldFactor], the same corpus function [applyMethodChange] uses, rather than
- * reading `yieldFactors` directly — so this always describes the ratio that will actually apply,
- * generic-`cooked`-key fallback included. Null rather than "1x" when Knowledge has no data at all: a
- * fabricated "no change" reads as a measured fact, and the corpus does not invent yields.
- */
-private fun yieldHint(item: MealIngredient, methodId: String): String? {
-    val factor = resolveYieldFactor(item.yieldFactors, methodId)
-    if (factor == 1.0) return null
-    val ratio = if (factor > 1) factor else 1 / factor
-    val lang = LanguageSettings.effective
-    val display = formatNumber(kotlin.math.round(ratio * 10) / 10, lang)
-    return Strings.active.yieldHint(display = display, heavier = factor > 1)
-}
-
-/**
- * One row of the sheet's method list: emoji, label, an optional yield subtitle, and a trailing check
- * mark on the current answer.
- */
-@Composable
-private fun MethodOptionRow(
-    emoji: String,
-    label: String,
-    subtitle: String? = null,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(text = emoji, fontSize = 18.sp)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, color = PnColor.InkDefault, fontSize = 15.sp)
-            if (subtitle != null) {
-                Text(text = subtitle, color = PnColor.InkSoft, fontSize = 11.sp)
-            }
-        }
-        if (selected) {
-            Text(text = "✓", color = PnColor.BrandLeafDeep, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-/**
- * States the current cooking answer rather than being a bare chevron — "🔥 Grillé (pesé après cuisson)".
- * A disclosure arrow alone would hide two decisions that change the numbers, and the point of
- * collapsing is to save room, not to keep the user from knowing.
- *
- * Absent entirely for an Open Food Facts product: the backend always analyses it at its own values
- * regardless of cooking method, so there is no cooking-method state worth showing.
- */
-@Composable
-private fun MethodPill(item: MealIngredient, expanded: Boolean, onClick: () -> Unit) {
-    if (item.isIndustrialProduct) return
-    val method = PnCooking.Methods.firstOrNull { it.id == item.cookingMethod }
-    val emoji = if (item.cookingMethod == "raw") "🌿" else (method?.emoji ?: "🍲")
-    // The weighed state only means something once something has been cooked: a raw weight of a raw food
-    // is the same number either way, so appending "(pesé avant cuisson)" there would be noise dressed as
-    // information. The sandbox and iOS make the same call.
-    val text = if (item.cookingMethod == "raw") {
-        "$emoji ${Strings.active.cookingMethod(item.cookingMethod)}"
-    } else {
-        "$emoji ${Strings.active.cookingMethod(item.cookingMethod)} " +
-            Strings.active.weighedInline(Strings.active.measuredWhen(item.measuredState))
-    }
-
-    Box(
-        modifier = Modifier
-            .background(method?.soft ?: PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Pill))
-            .clickable(onClick = onClick)
-            .semantics { contentDescription = "${Strings.active.CHANGE_COOKING} — $text" }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = "$text ${if (expanded) "▴" else "▾"}",
-            color = method?.onSoft ?: PnColor.InkSoft,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-

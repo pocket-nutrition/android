@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +63,7 @@ private const val FULL_PERCENT = 100
 
 /** How much of the ring to fill, 0..200 (a second lap at most), given the target's shape. */
 internal fun ringPercent(progress: NutrientProgress, target: ProgressTarget?): Int {
+    if (progress.isUnknown) return 0
     val percent = progress.percent ?: return 0
     val isRange = target?.min != null && target.max != null && target.min != target.max
     // A range is full anywhere between its bounds: only going past the upper bound starts a second lap.
@@ -79,7 +81,13 @@ internal fun TargetRing(progress: NutrientProgress, target: ProgressTarget?, siz
             val inset = width / 2
             val arcSize = Size(this.size.width - width, this.size.height - width)
             val topLeft = Offset(inset, inset)
-            drawArc(RingTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
+            if (progress.isUnknown) {
+                // Unknown is never 0 %: an empty, dashed ring instead of an empty track.
+                val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+                drawArc(RingTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(width / 2, pathEffect = dash))
+            } else {
+                drawArc(RingTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
+            }
             val first = fill.coerceAtMost(FULL_PERCENT)
             if (first > 0) {
                 drawArc(if (partial) RingFillPartial else RingFill, -90f, 360f * first / FULL_PERCENT, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
@@ -89,7 +97,7 @@ internal fun TargetRing(progress: NutrientProgress, target: ProgressTarget?, siz
             }
         }
         Text(
-            text = progress.percent?.let { "$it" } ?: "–",
+            text = if (progress.isUnknown) "–" else progress.percent?.let { "$it" } ?: "–",
             color = PnColor.InkDefault,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
@@ -101,11 +109,12 @@ internal fun TargetRing(progress: NutrientProgress, target: ProgressTarget?, siz
 @Composable
 private fun LabelledRing(progress: NutrientProgress, target: ProgressTarget?) {
     val s = TargetStrings.active
-    val total = progress.total?.let { formatAmount(progress.nutrientKey, progress.unit, it) } ?: "–"
+    val total = progress.total?.let { formatAmount(progress.nutrientKey, progress.unit, it) }
+        ?: if (progress.isUnknown) s.unknownValue else "–"
     val description = buildString {
         append(displayName(progress.nutrientKey)).append(", ").append(total)
         target?.let { append(" / ").append(targetText(it)) }
-        append(", ").append(s.status(progress.status))
+        if (!progress.isUnknown) append(", ").append(s.status(progress.status))
         if (progress.knownMeals < progress.totalMeals) append(", ").append(s.coverage(progress.knownMeals, progress.totalMeals))
     }
     Column(
@@ -121,6 +130,7 @@ private fun LabelledRing(progress: NutrientProgress, target: ProgressTarget?) {
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
+        Text(total, color = PnColor.InkSoft, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
         if (isLimit(target)) {
             Text(s.limitMarker, color = PnColor.InkSoft, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -128,32 +138,18 @@ private fun LabelledRing(progress: NutrientProgress, target: ProgressTarget?) {
 }
 
 /**
- * Everything the feature adds under a journal day header: the rings, the self-comparison lines, and on
- * today the "Set my targets" card or the "Log weight" link. Nothing at all when the flag is off, and
- * nothing on a day before the first profile (totals only, exactly as before).
+ * The Journal's rings under a day's header: the watch list against the day's targets, tappable for Détail du jour.
+ * Nothing when the flag is off or on a day before the first profile (totals only, exactly as before). "Définir mes
+ * objectifs" and "Noter mon poids" live in Paramètres → Objectifs since the meal-logging rework.
  */
 @Composable
-fun DayTargetsHeader(
-    controller: DailyTargetsController,
-    day: LocalDate,
-    onOpenDetail: (LocalDate) -> Unit,
-    onSetTargets: () -> Unit,
-    onLogWeight: () -> Unit,
-) {
+fun DayTargetsHeader(controller: DailyTargetsController, day: LocalDate, onOpenDetail: (LocalDate) -> Unit) {
     if (!DailyTargetsFlag.enabled) return
-    val s = TargetStrings.active
-    val isToday = day == controller.today()
     when (val state = controller.stateFor(day)) {
-        DayTargetsState.None -> if (isToday && controller.needsSetup()) SetTargetsCard(onSetTargets)
-        DayTargetsState.NeedsConnection -> if (isToday) Note(s.needsConnection)
-        is DayTargetsState.Unsupported -> Column {
-            if (isToday) Note(s.unsupported(state.reason))
-            if (state.targets.isNotEmpty()) RingsRow(controller, day, state, onOpenDetail)
-        }
-        is DayTargetsState.Ready -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            RingsRow(controller, day, state, onOpenDetail)
-            if (isToday && state.profile != null) LinkAction(s.logWeight, onClick = onLogWeight)
-        }
+        DayTargetsState.None -> Unit
+        DayTargetsState.NeedsConnection -> Note(TargetStrings.active.needsConnection)
+        is DayTargetsState.Unsupported -> if (state.targets.isNotEmpty()) RingsRow(controller, day, state, onOpenDetail)
+        is DayTargetsState.Ready -> RingsRow(controller, day, state, onOpenDetail)
     }
 }
 
@@ -197,23 +193,9 @@ private fun SelfComparisonLine(progress: NutrientProgress, byDay: Map<String, Li
     val comparison = selfComparison(dayTotals(byDay, key), day.toString(), today)
     val text = buildString {
         append(displayName(key)).append(' ')
-        append(progress.total?.let { formatAmount(key, progress.unit, it) } ?: "–")
+        append(progress.total?.let { formatAmount(key, progress.unit, it) } ?: s.unknownValue)
         comparison.average?.let { append(" · ").append(s.usual(formatAmount(key, progress.unit, it))) }
     }
     Text(text, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
 }
 
-@Composable
-private fun SetTargetsCard(onSetTargets: () -> Unit) {
-    val s = TargetStrings.active
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(PnColor.StatusOkSoft, RoundedCornerShape(PnRadius.Default))
-            .clickable(onClick = onSetTargets)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    ) {
-        Text(s.setMyTargets + " ›", color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text(s.setMyTargetsBody, color = PnColor.InkSoft, fontSize = 12.sp)
-    }
-}

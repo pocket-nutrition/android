@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: MPL-2.0
+
+  The symbol in one colour, for themed icons (Android 13+). The system tints it from its
+  shape alone, so the gap, the lines and the seams are real holes here, not paint.
+  Generated from the logo masters in pocket-nutrition-design (foundations/logo): change the drawing
+  there and regenerate, rather than editing these paths by hand.
+
+  The 1024 px icon canvas maps to the 72 dp a launcher shows, and the symbol is scaled to 92 % of it
+  about the centre, so it stays inside the 66 dp circle that every launcher mask keeps.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M53.68,51.90L54.32,50.41 54.32,44.04 54.00,44.73 53.68,44.04Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M53.68,68.40L53.46,69.92 52.99,70.51 52.21,70.74 51.23,70.51 48.49,72.66 51.16,73.77 52.13,73.97 53.25,73.70 54.00,72.87 54.84,73.75 56.05,73.96 60.76,72.24 65.15,71.13 71.30,70.24 78.59,69.78 79.77,69.18 80.22,67.90 80.22,40.28 80.07,39.44 79.60,38.79 79.58,65.29 79.28,66.17 78.50,66.55 71.24,67.00 65.03,67.91 60.56,69.03 55.98,70.73 55.19,70.61 54.63,70.09 54.36,69.26 54.32,67.81Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44.59,68.26L36.39,66.97 29.50,66.55 28.92,66.35 28.56,65.92 28.42,65.26 28.42,38.77 27.94,39.41 27.78,40.25 27.78,67.85 27.97,68.78 28.52,69.44 29.34,69.77 36.70,70.24 42.53,71.07Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M52.59,42.45L51.86,41.41 50.68,40.59 47.66,39.52 44.49,38.70 36.74,37.55 31.74,37.24 29.31,37.30 29.31,65.67 38.31,66.39 45.07,67.57 48.52,62.14 52.90,53.64 52.90,43.89Z M48.47,48.86L47.97,49.23 47.35,49.33 40.64,47.87 32.75,47.08 31.91,46.56 31.67,45.60 32.19,44.75 33.02,44.51 38.41,44.96 43.30,45.70 48.18,46.96 48.75,47.91Z M48.54,55.27L48.08,55.69 47.34,55.84 40.64,54.35 32.75,53.54 31.91,53.03 31.67,52.07 32.09,51.30 32.90,50.97 38.17,51.41 42.86,52.11 48.08,53.41 48.70,54.17Z M43.44,60.32L42.97,60.91 42.26,61.13 37.51,60.44 32.74,60.02 31.90,59.50 31.67,58.54 32.09,57.77 32.90,57.45 40.27,58.20 42.94,58.76 43.47,59.45Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M51.93,69.93L52.66,69.75 52.87,69.11Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M55.30,69.70L55.61,69.94 56.13,69.91 60.90,68.12 66.20,66.90 71.16,66.23 78.71,65.64 78.80,37.70 78.66,37.27 75.74,37.26 74.59,39.56 73.05,41.53 70.99,43.28 68.94,44.38 68.96,45.60 68.06,47.95 66.22,52.00 64.48,55.15 60.47,61.07 55.10,67.07 55.11,68.97Z M66.34,53.11L66.52,52.38 67.19,51.83 72.03,51.20 75.35,51.01 76.00,51.39 76.34,52.19 76.10,53.02 75.38,53.52 67.70,54.33 66.77,54.01Z M66.35,59.73L66.46,58.98 67.07,58.36 69.86,57.92 72.79,57.68 73.45,58.04 73.82,58.83 73.52,59.77 72.64,60.23 67.57,60.82 66.77,60.49Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M57.32,40.59L55.96,41.60 55.24,42.93 55.10,48.57 57.65,41.76 58.33,40.86 58.02,40.31Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M58.68,31.98L58.41,33.59 58.42,35.49 58.74,37.36 59.27,38.89 60.61,41.02 62.62,41.21 62.18,38.34 62.69,34.96 61.12,32.36 59.17,30.55Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M67.19,43.10L69.61,42.09 71.79,40.32 73.48,38.02 74.42,35.54 71.78,35.85 68.98,37.02 67.39,40.05 65.36,42.09Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M68.52,27.77L66.63,29.49 65.31,31.29 64.24,33.31 63.50,35.44 63.12,37.58 63.17,39.60 63.70,41.48 64.31,41.68 65.68,40.65 66.80,39.31 67.83,37.44 68.57,35.32 69.01,32.79 69.02,30.27Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M41.76,74.90L47.09,71.51 51.12,68.32 54.78,64.89 59.11,59.98 63.20,53.90 65.67,49.08 67.27,45.13 67.08,44.46 66.43,43.77 64.71,42.80 62.48,42.10 60.45,41.93 59.32,42.32 55.70,51.63 53.54,56.45 51.49,60.36 49.98,63.11 46.39,68.74Z" />
+</vector>

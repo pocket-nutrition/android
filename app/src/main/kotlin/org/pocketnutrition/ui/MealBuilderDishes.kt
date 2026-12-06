@@ -1,40 +1,22 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.sp
 import kotlin.coroutines.cancellation.CancellationException
 import org.pocketnutrition.api.FeedbackRequest
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.api.PocketNutritionApi
+import org.pocketnutrition.core.Dish
 import org.pocketnutrition.core.MealIngredient
-import org.pocketnutrition.core.MealSlot
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.BuilderEntry
-import org.pocketnutrition.model.Dish
 import org.pocketnutrition.model.DishGroup
 import org.pocketnutrition.model.MealShortcutsStore
 import org.pocketnutrition.model.applyDish
-import org.pocketnutrition.model.batchItems
 import org.pocketnutrition.model.builderEntries
 import org.pocketnutrition.model.groupMembers
 import org.pocketnutrition.model.isQuickAddRow
 import org.pocketnutrition.model.rescaleGroup
-import org.pocketnutrition.model.updatableGroup
 import org.pocketnutrition.model.withoutRow
 
 /**
@@ -49,6 +31,9 @@ class MealBuilderDishes(private val items: SnapshotStateList<MealIngredient>) {
     val entries: List<BuilderEntry> get() = builderEntries(items, groups, expanded.toSet())
 
     fun isExpanded(group: DishGroup): Boolean = group.id in expanded
+
+    /** Whether [dishId] is applied to the meal: its "+" shows as a tick. */
+    fun isApplied(dishId: String): Boolean = groups.any { it.dishId == dishId }
 
     fun toggle(group: DishGroup) {
         if (!expanded.remove(group.id)) expanded.add(group.id)
@@ -87,22 +72,7 @@ class MealBuilderDishes(private val items: SnapshotStateList<MealIngredient>) {
         groups.removeAll { it.id == group.id }
         expanded.remove(group.id)
     }
-
-    /** The applied dish that no longer matches what is saved, offered as "Update “name”". */
-    fun updatable(store: MealShortcutsStore): DishGroup? = updatableGroup(items, groups, store.dishes)
-
-    /** Writes the group's rows back to its dish, scaled to the dish's full batch. */
-    fun writeBack(group: DishGroup, store: MealShortcutsStore) {
-        store.updateItems(group.dishId, batchItems(items, group))
-    }
 }
-
-/** How many past foods the empty meal offers, and how many are searched while typing. */
-internal const val RECENTS_EMPTY_LIMIT = 8
-internal const val RECENTS_SEARCH_LIMIT = 50
-
-/** When the analysed meal was eaten and its part of the day, handed from the builder to the save. */
-data class AnalysedMeal(val atEpochMs: Long, val slot: MealSlot)
 
 /**
  * The server's answers for the real rows, with each quick-add row's own energy put back in place, so the
@@ -138,40 +108,5 @@ internal suspend fun reportMissingBarcode(code: String) {
         throw cancellation
     } catch (_: Exception) {
         // Best effort, see above.
-    }
-}
-
-/** The builder's overflow menu: save the meal as a dish, and update an applied dish that was changed. */
-@Composable
-internal fun DishMenu(canSave: Boolean, updatable: DishGroup?, onSave: () -> Unit, onUpdate: (DishGroup) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Text(
-                "⋯",
-                color = PnColor.InkSoft,
-                fontSize = 20.sp,
-                modifier = Modifier.semantics { contentDescription = Strings.active.DISH_MENU_A11Y },
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(Strings.active.SAVE_AS_DISH) },
-                enabled = canSave,
-                onClick = {
-                    expanded = false
-                    onSave()
-                },
-            )
-            updatable?.let { group ->
-                DropdownMenuItem(
-                    text = { Text(Strings.active.dishUpdate(group.name)) },
-                    onClick = {
-                        expanded = false
-                        onUpdate(group)
-                    },
-                )
-            }
-        }
     }
 }

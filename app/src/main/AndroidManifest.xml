@@ -2,7 +2,7 @@
 <!--
   SPDX-License-Identifier: MPL-2.0
 
-  INTERNET, CAMERA and RECORD_AUDIO, each added in the same change as the code that needs it — as this comment's
+  INTERNET, CAMERA, RECORD_AUDIO and USE_BIOMETRIC, each added in the same change as the code that needs it — as this comment's
   previous revision required, and the same rule this revision follows.
 
   INTERNET justification: the app calls GET /ingredients/search, GET /ingredients/barcode/{ean13} and
@@ -28,6 +28,11 @@
   only until the result has been received (7 days at most) and is never shared otherwise. Nothing is
   recorded unless the user taps the microphone, and recording stops when the screen is left.
 
+  USE_BIOMETRIC justification: the cloud vault's optional lock (Cloud vault > Session expiration, off by
+  default) and the passphrase change ask the device owner to confirm through the system BiometricPrompt:
+  fingerprint or face, with the screen lock as fallback. The app never sees a fingerprint or a face, only
+  whether the system said yes. A normal permission, granted at install, with no prompt of its own.
+
   Not requested, and each absence is deliberate: ACCESS_NETWORK_STATE (a failed request already tells
   us we are offline, and the copy for it exists; the voice outbox retries on that same signal), and any storage permission (the journal lives in the
   app's own filesDir; the camera preview is never persisted to disk).
@@ -37,6 +42,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <!-- Declared but not required: scanning is one input method among several (typed search still
          works), so a camera-less device should still see this app in its Play Store listing rather
@@ -52,8 +58,8 @@
       Backup is enabled but the journal is excluded, and that combination is deliberate.
 
       allowBackup="true" with no rules uploaded journal.json — which lives in filesDir — to the
-      user's Google Drive, while JournalScreen rendered "Vos repas sont enregistrés uniquement sur
-      cet appareil." (Strings.JOURNAL_PRIVACY). The sentence was false on Android and true on iOS.
+      user's Google Drive, while JournalScreen said the meals are stored on this device
+      (Strings.JOURNAL_PRIVACY). The sentence was false on Android and true on iOS.
       The fix belongs in the manifest rather than in the copy: on-device-only is the promise the app
       should be keeping, and it is also what makes the Play Data safety declaration "no data
       collected" accurate.
@@ -72,7 +78,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PocketNutrition">
 
-        <!-- Lets the system camera write a meal photo into the app's cache (meal-photo/ only). -->
+        <!-- Lets the system camera write a meal photo into the app's cache (meal-photo/), and the share sheet read
+             an exported dish file (dish-file/). Nothing else of the app is reachable through it. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.camera"
@@ -85,15 +92,44 @@
 
         <!-- configChanges: Compose re-lays the screen out itself, and recreating the activity on rotation
              would discard the in-progress screen state (a meal being composed from a voice capture, a
-             recording in progress). -->
+             recording in progress).
+             singleTask: a dish file opened from Files or Drive reaches the running app (onNewIntent) instead
+             of a second copy of it, whose stores would overwrite each other's files. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale"
             android:theme="@style/Theme.PocketNutrition">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- The shared dish file (meal-logging step 7): a .pndishes file opened from Files, Drive or a mail,
+                 or sent to the app from the share sheet, opens Mes plats' import sheet. Matched by its media
+                 type, and by its extension where the sender lost the type (Drive often says octet-stream). The
+                 file is read once and checked; nothing is written unless the person confirms. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.pocketnutrition.dishes+json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.pocketnutrition.dishes+json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.pndishes" />
+                <data android:pathPattern=".*\\..*\\.pndishes" />
+                <data android:pathPattern=".*\\..*\\..*\\.pndishes" />
             </intent-filter>
         </activity>
     </application>

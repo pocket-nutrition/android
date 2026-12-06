@@ -30,7 +30,7 @@ import org.pocketnutrition.recognition.RecognitionSettings
 import org.pocketnutrition.recognition.hostOf
 
 /**
- * The voice-recognition server: a URL (https only) and an API key. Entirely separate from the
+ * The recognition server, for meal photos and voice: a URL (https only) and an API key. Entirely separate from the
  * nutrition-API override in [SettingsScreen]. The key field is masked and never prefilled; a stored
  * key is signalled by the placeholder, and leaving the field blank keeps it.
  */
@@ -47,6 +47,7 @@ internal fun VoiceSettingsSection() {
 
     Section(Strings.active.VOICE_SETTINGS_TITLE) {
         Paragraph(Strings.active.VOICE_SETTINGS_BODY)
+        Paragraph(Strings.active.RECOGNITION_NOTICE_BODY)
 
         OutlinedTextField(
             value = url,

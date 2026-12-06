@@ -85,7 +85,7 @@ private val COOKING_METHOD_OPTIONS = listOf(
 )
 
 private val SERVING_MODE_OPTIONS = listOf(
-    FeedbackOption("item", "à l'unité"),
+    FeedbackOption("item", "à l’unité"),
     FeedbackOption("weight", "au poids"),
     FeedbackOption("volume", "au volume"),
     FeedbackOption("measure", "à la mesure"),
@@ -123,7 +123,7 @@ val FEEDBACK_CATEGORIES: List<FeedbackCategory> = listOf(
             FeedbackErrorDef(
                 "other_nutrient",
                 "Autre nutriment",
-                FeedbackInput.Text("ex : vitamine C ~ 12 mg"),
+                FeedbackInput.Text("ex\u00A0: vitamine C ~ 12 mg"),
             ),
         ),
     ),
@@ -152,7 +152,7 @@ val FEEDBACK_CATEGORIES: List<FeedbackCategory> = listOf(
             FeedbackErrorDef(
                 "aliases",
                 "Noms alternatifs / synonymes",
-                FeedbackInput.Text("ex : poivre, poivre moulu"),
+                FeedbackInput.Text("ex\u00A0: poivre, poivre moulu"),
             ),
             FeedbackErrorDef(
                 "wrong_ingredient",
@@ -173,13 +173,13 @@ val FEEDBACK_CATEGORIES: List<FeedbackCategory> = listOf(
             ),
             FeedbackErrorDef(
                 code = "serving_unit",
-                fr = "Unité de mesure manquante (ex : pincée)",
+                fr = "Unité de mesure manquante (ex\u00A0: pincée)",
                 input = FeedbackInput.Select(SERVING_UNIT_OPTIONS),
                 hint = "serving_units",
             ),
             FeedbackErrorDef(
                 code = "display_unit",
-                fr = "Unité d'affichage",
+                fr = "Unité d’affichage",
                 input = FeedbackInput.Select(DISPLAY_UNIT_OPTIONS),
                 hint = "display_unit",
             ),
@@ -252,3 +252,88 @@ fun feedbackCurrentValue(hint: String?, item: MealIngredient, detail: Ingredient
         "food_group" -> detail?.foodGroup
         else -> null
     }
+
+/**
+ * The deck's `en` and `placeholderEn` for every French label and placeholder of the catalog, keyed by
+ * the French text. Codes are what the server receives; these only change what is shown.
+ */
+val FEEDBACK_ENGLISH: Map<String, String> = mapOf(
+    "Valeurs nutritionnelles" to "Nutrition values",
+    "Énergie" to "Energy",
+    "Protéines" to "Protein",
+    "Lipides" to "Fat",
+    "Glucides" to "Carbohydrates",
+    "Fibres" to "Fibre",
+    "Autre nutriment" to "Other nutrient",
+    "ex\u00A0: vitamine C ~ 12 mg" to "e.g. vitamin C ~ 12 mg",
+    "Identité" to "Identity",
+    "Nom (français)" to "Name (French)",
+    "nom correct en français" to "correct French name",
+    "Nom (anglais)" to "Name (English)",
+    "correct English name" to "correct English name",
+    "Groupe alimentaire" to "Food group",
+    "Noms alternatifs / synonymes" to "Other names / synonyms",
+    "ex\u00A0: poivre, poivre moulu" to "e.g. pepper, ground pepper",
+    "Mauvais ingrédient reconnu" to "Wrong food recognised",
+    "le bon ingrédient serait…" to "the right food would be…",
+    "Mesures & portions" to "Measures & portions",
+    "Poids de référence" to "Reference weight",
+    "Unité de mesure manquante (ex\u00A0: pincée)" to "Missing measure (e.g. pinch)",
+    "Unité d’affichage" to "Display unit",
+    "Mode de portion" to "Portion mode",
+    "Densité" to "Density",
+    "Cuisson" to "Cooking",
+    "Rendement après cuisson" to "Weight after cooking",
+    "Méthode de cuisson manquante" to "Missing cooking method",
+    "Se mange cru / cuit" to "Eaten raw / cooked",
+    "Autre / nouvelle information" to "Other / new information",
+    "Autre remarque" to "Other remark",
+    "décrivez le problème ou la nouvelle information" to "describe the problem or the new information",
+    "pincée" to "pinch",
+    "cuillère à café" to "teaspoon",
+    "cuillère à soupe" to "tablespoon",
+    "tasse" to "cup",
+    "poignée" to "handful",
+    "petite poignée" to "small handful",
+    "verre" to "glass",
+    "viande" to "meat",
+    "poisson" to "fish",
+    "fruits de mer" to "shellfish",
+    "légume" to "vegetable",
+    "céréale" to "cereal",
+    "produit laitier" to "dairy",
+    "boisson" to "drink",
+    "œuf" to "egg",
+    "matière grasse" to "fat",
+    "fruit" to "fruit",
+    "légumineuse" to "legume",
+    "fruit à coque / graine" to "nut / seed",
+    "épice / herbe" to "spice / herb",
+    "édulcorant" to "sweetener",
+    "produit de boulangerie" to "baked good",
+    "sauce" to "sauce",
+    "charcuterie" to "cured meat",
+    "plat préparé" to "prepared dish",
+    "algue" to "seaweed",
+    "alcool" to "alcohol",
+    "autre" to "other",
+    "cru" to "raw",
+    "bouilli" to "boiled",
+    "vapeur" to "steamed",
+    "grillé" to "grilled",
+    "rôti" to "roasted",
+    "frit" to "fried",
+    "cuit (générique)" to "cooked (generic)",
+    "à l’unité" to "by the piece",
+    "au poids" to "by weight",
+    "au volume" to "by volume",
+    "à la mesure" to "by the measure",
+    "grammes (g)" to "grams (g)",
+    "millilitres (ml)" to "millilitres (ml)",
+    "cuit" to "cooked",
+    "les deux" to "both",
+)
+
+/** A catalog label or placeholder in the given language ("en" or "fr"). */
+fun feedbackText(french: String, language: String): String =
+    if (language == "en") FEEDBACK_ENGLISH[french] ?: french else french

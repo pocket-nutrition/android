@@ -34,6 +34,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
+import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.ProgressTarget
 import org.pocketnutrition.core.TargetUnit
@@ -43,6 +44,7 @@ import org.pocketnutrition.core.formatNumber
 import org.pocketnutrition.core.roundForUnit
 import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.model.saltGramsFromSodiumMg
+import org.pocketnutrition.ui.PnIcon
 
 // Formatting and small building blocks shared by the daily-targets screens. Every figure shown is rounded
 // with the platform's half-up rule before it is formatted.
@@ -65,13 +67,13 @@ internal fun formatAmount(key: String, unit: TargetUnit, value: Double, asSalt: 
 internal fun displayName(key: String, asSalt: Boolean = true): String =
     if (asSalt && key == SODIUM_KEY) TargetStrings.active.salt else TargetStrings.active.nutrientName(key)
 
-/** "goal", "range", "limit" or "maintenance", from the shape of the target. */
+/** "goal", "range" or "limit", from the shape of the target; energy (min = max) is a goal, as on iOS. */
 internal fun kindOf(target: ProgressTarget): String {
     val s = TargetStrings.active
     val min = target.min
     val max = target.max
     return when {
-        min != null && max != null && min == max -> s.kindEnergy
+        min != null && max != null && min == max -> s.kindGoal
         min != null && max != null -> s.kindRange
         min != null -> s.kindGoal
         else -> s.kindLimit
@@ -201,9 +203,11 @@ internal fun ChoiceRow(label: String, detail: String? = null, selected: Boolean,
 
 /** A text action in the brand colour. */
 @Composable
-internal fun LinkAction(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun LinkAction(text: String, modifier: Modifier = Modifier, leadsOn: Boolean = false, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = modifier) {
         Text(text, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        // A link that opens another screen ends on a chevron.
+        if (leadsOn) PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep, size = 16.dp)
     }
 }
 

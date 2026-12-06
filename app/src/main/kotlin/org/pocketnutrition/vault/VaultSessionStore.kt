@@ -77,8 +77,8 @@ class VaultSessionStore(private val secrets: SecretStore) {
 }
 
 /**
- * The app's vault wiring: the server address (a plain preference, not a secret) and the session (one
- * Keystore-encrypted blob). Both live in the `vault_settings` prefs file, which is excluded from backup:
+ * The app's vault wiring: the server address and the session-expiry settings (plain preferences, not
+ * secrets) and the session (one Keystore-encrypted blob). Both live in the `vault_settings` prefs file, which is excluded from backup:
  * a restored blob could not be decrypted elsewhere anyway, since the Keystore key never leaves the phone.
  *
  * Unlike iOS there is no "fresh install" marker: on Android, uninstalling removes both the prefs file and
@@ -94,6 +94,7 @@ object VaultSettings {
 
     private var prefs: SharedPreferences? = null
     private var store: VaultSessionStore? = null
+    private var guard: VaultSessionGuard? = null
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -101,11 +102,15 @@ object VaultSettings {
         prefs = shared
         val secrets = KeystoreSecretStore(shared, keyAlias = KEY_ALIAS, blobKey = BLOB_KEY)
         store = VaultSessionStore(secrets)
+        guard = VaultSessionGuard(SharedVaultSessionPrefs(shared))
         // Warm the in-memory cache off the main thread, so composition never waits on the Keystore.
         Thread { secrets.read() }.apply { isDaemon = true }.start()
     }
 
     val sessions: VaultSessionStore get() = checkNotNull(store) { "VaultSettings.init was not called" }
+
+    /** Session expiry and the biometric lock; one per process, see [VaultSessionGuard]. */
+    val sessionGuard: VaultSessionGuard get() = checkNotNull(guard) { "VaultSettings.init was not called" }
 
     /** What the server field starts with: the last address checked, or the official vault. */
     val rawServerUrl: String get() = prefs?.getString(KEY_URL, null) ?: VaultProtocol.DEFAULT_SERVER_URL
@@ -122,3 +127,17 @@ object VaultSettings {
 
 /** The host of an address as typed, for display; the address itself when it has none. */
 fun vaultHostLabel(raw: String): String = runCatching { java.net.URI(raw.trim()).host }.getOrNull() ?: raw
+
+/**
+ * The server as the emergency kit writes it: the host with any port other than 443 and any path, so a
+ * self-hosted vault at `https://192.168.1.84:8444` reads "192.168.1.84:8444", not a host that leads
+ * nowhere. The scheme is left out, as for the official vault; the address itself when it has no host.
+ */
+fun vaultAddressLabel(raw: String): String {
+    val uri = runCatching { java.net.URI(raw.trim()) }.getOrNull() ?: return raw
+    val host = uri.host ?: return raw
+    val port = if (uri.port == -1 || uri.port == HTTPS_PORT) "" else ":${uri.port}"
+    return host + port + uri.rawPath.orEmpty().trimEnd('/')
+}
+
+private const val HTTPS_PORT = 443

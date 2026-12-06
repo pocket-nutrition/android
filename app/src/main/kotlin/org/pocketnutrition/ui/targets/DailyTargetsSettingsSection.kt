@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.DailyTargetsFlag
+import org.pocketnutrition.ui.PrimaryButton
 
 /** Settings → "Daily targets (preview)": the feature flag, and the way into the feature's own settings. */
 @Composable
@@ -22,6 +23,7 @@ fun DailyTargetsSettingsSection(onOpen: () -> Unit) {
             Switch(checked = DailyTargetsFlag.enabled, onCheckedChange = { DailyTargetsFlag.set(it) })
         }
         Note(s.flagBody)
-        if (DailyTargetsFlag.enabled) LinkAction(s.openTargets + " ›", onClick = onOpen)
+        // The design system's primary pill button, as the vault card's "Ouvrir" and iOS's entry (website#194).
+        if (DailyTargetsFlag.enabled) PrimaryButton(text = s.openTargets, onClick = onOpen)
     }
 }

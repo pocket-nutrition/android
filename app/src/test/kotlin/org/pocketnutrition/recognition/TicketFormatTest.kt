@@ -6,14 +6,6 @@ import org.junit.Test
 
 class TicketFormatTest {
     @Test
-    fun `elapsed timer renders m ss`() {
-        assertEquals("0:00", formatElapsed(0))
-        assertEquals("0:09", formatElapsed(9_999))
-        assertEquals("1:00", formatElapsed(60_000))
-        assertEquals("0:00", formatElapsed(-5))
-    }
-
-    @Test
     fun `compact durations pick the coarsest sensible unit`() {
         assertEquals("<1 min", compactDuration(59_999))
         assertEquals("5 min", compactDuration(5 * 60_000L))

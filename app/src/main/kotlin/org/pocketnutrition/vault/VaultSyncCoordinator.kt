@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.vault
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,12 +119,23 @@ class VaultSyncCoordinator<P>(
         unsupportedCount = 0
     }
 
-    fun syncNow() {
+    /**
+     * The app is going to the background: what waits for the pause after the last change is sent now, in
+     * [outliving], a scope that outlives the screen, so leaving the app right after a change does not hold it back
+     * until the next launch.
+     */
+    fun flush(outliving: CoroutineScope) {
+        if (pending?.isActive != true) return
+        pending?.cancel()
+        syncNow(outliving)
+    }
+
+    fun syncNow(runScope: CoroutineScope = scope) {
         if (running?.isActive == true) {
             runAgain = true
             return
         }
-        running = scope.launch {
+        running = runScope.launch {
             do {
                 runAgain = false
                 runOnce()
@@ -172,7 +183,11 @@ class VaultSyncCoordinator<P>(
     }
 
     private companion object {
-        const val DEBOUNCE_MS = 2_000L
+        /**
+         * Ten seconds after the last change: an add, an edit and its computed figures, or a delete undone within
+         * its 5 s, go up as one write rather than several (website#201 part C).
+         */
+        const val DEBOUNCE_MS = 10_000L
     }
 }
 

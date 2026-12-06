@@ -9,12 +9,19 @@
   The colour is repeated here as a literal because an XML theme cannot read a Kotlin constant. It is
   the one place a token value is duplicated, and ThemeResourceTest asserts the two agree so the
   duplication cannot drift.
+
+  The items sit on Base.Theme.PocketNutrition so that values-v31/themes.xml, which redefines the launch
+  theme on every Android 12+ device, inherits them instead of repeating them: an item missing from a
+  copy there would silently disappear on those devices only.
 -->
 <resources>
-    <style name="Theme.PocketNutrition" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Base.Theme.PocketNutrition" parent="android:Theme.Material.Light.NoActionBar">
         <!-- color.surface.paper -->
         <item name="android:windowBackground">#faf7f0</item>
         <item name="android:statusBarColor">#faf7f0</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <!-- The launch theme, set in the manifest. Android 12+ adds the system splash on top of it. -->
+    <style name="Theme.PocketNutrition" parent="Base.Theme.PocketNutrition" />
 </resources>

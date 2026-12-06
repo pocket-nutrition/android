@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import org.pocketnutrition.R
 import org.pocketnutrition.core.CalculationBasis
 import org.pocketnutrition.core.DayTarget
 import org.pocketnutrition.core.NUTRIENT_KEYS
@@ -52,7 +53,10 @@ import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.weightForDay
 import org.pocketnutrition.model.DailyTargetsController
 import org.pocketnutrition.model.DayTargetsState
+import org.pocketnutrition.model.saltGramsForEditing
+import org.pocketnutrition.model.sodiumMgFromSaltGrams
 import org.pocketnutrition.model.targets
+import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 
 // Settings → Daily targets: the hub, the Targets screen (presets, watch list, overrides), the explanation
@@ -86,7 +90,7 @@ private fun HubRow(label: String, onClick: () -> Unit) {
     TargetsCard(null) {
         Row(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            Text("›", color = PnColor.InkSoft, fontSize = 18.sp)
+            PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkSoft)
         }
     }
 }
@@ -118,7 +122,7 @@ fun TargetsEditorScreen(controller: DailyTargetsController, onBack: () -> Unit) 
                     modifier = Modifier.fillMaxWidth().background(PnColor.BrandCarrotSoft, RoundedCornerShape(PnRadius.Small)).padding(12.dp),
                 ) {
                     Text(s.medicalBanner, color = PnColor.InkDefault, fontSize = 13.sp)
-                    LinkAction(s.medicalBannerAction) { editing = watch.keys.firstOrNull() }
+                    LinkAction(s.medicalBannerAction) { editing = watch.preset.leadKey ?: watch.keys.firstOrNull() }
                 }
             }
         }
@@ -195,10 +199,10 @@ private fun WatchRow(
             }
             if (shown) {
                 IconButton(onClick = { onMove(-1) }, enabled = shownIndex > 0, modifier = Modifier.semantics { contentDescription = s.moveUp }) {
-                    Text("↑", color = PnColor.InkSoft)
+                    PnIcon(R.drawable.ic_arrow_upward, tint = PnColor.InkSoft)
                 }
                 IconButton(onClick = { onMove(1) }, enabled = shownIndex < shownCount - 1, modifier = Modifier.semantics { contentDescription = s.moveDown }) {
-                    Text("↓", color = PnColor.InkSoft)
+                    PnIcon(R.drawable.ic_arrow_downward, tint = PnColor.InkSoft)
                 }
             }
             ChoicePill(if (shown) s.shown else s.hidden, selected = shown) { onToggle(!shown) }
@@ -210,28 +214,39 @@ private fun WatchRow(
     }
 }
 
+/**
+ * Min and/or max for one nutrient, titled and labelled as on iOS: "Sel", "Minimum (g)". Sodium is edited as
+ * salt in grams, like every other place it is shown, and stored as sodium in mg under `sodiumMg`.
+ */
 @Composable
 private fun OverrideDialog(key: String, initial: DayTarget?, onSave: (TargetOverride) -> Unit, onDismiss: () -> Unit) {
     val s = TargetStrings.active
-    val unit = TargetUnit.ofKey(key)
-    var min by rememberSaveable(key) { mutableStateOf(initial?.min?.let { formatValue(it) }.orEmpty()) }
-    var max by rememberSaveable(key) { mutableStateOf(initial?.max?.let { formatValue(it) }.orEmpty()) }
+    val isSalt = key == SODIUM_KEY
+    val unitLabel = if (isSalt) "g" else TargetUnit.ofKey(key).symbol
+    fun shown(value: Double?): String = when {
+        value == null -> ""
+        isSalt -> formatValue(saltGramsForEditing(value))
+        else -> formatValue(value)
+    }
+    var min by rememberSaveable(key) { mutableStateOf(shown(initial?.min)) }
+    var max by rememberSaveable(key) { mutableStateOf(shown(initial?.max)) }
     fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
+    fun stored(value: Double?): Double? = if (value != null && isSalt) sodiumMgFromSaltGrams(value) else value
     val minValue = parse(min)
     val maxValue = parse(max)
     val valid = (min.isBlank() || minValue != null) && (max.isBlank() || maxValue != null) &&
         (minValue != null || maxValue != null) && (minValue == null || maxValue == null || minValue <= maxValue)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${s.editTitle} · ${s.nutrientName(key)} (${unit.symbol})", color = PnColor.InkDefault) },
+        title = { Text(displayName(key), color = PnColor.InkDefault) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(min, { min = it }, label = { Text(s.minLabel) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(max, { max = it }, label = { Text(s.maxLabel) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(min, { min = it }, label = { Text("${s.minLabel} ($unitLabel)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                OutlinedTextField(max, { max = it }, label = { Text("${s.maxLabel} ($unitLabel)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onSave(TargetOverride(minValue, maxValue)) }) { Text(s.save, color = PnColor.BrandLeafDeep) }
+            TextButton(enabled = valid, onClick = { onSave(TargetOverride(stored(minValue), stored(maxValue))) }) { Text(s.save, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(s.cancel, color = PnColor.InkSoft) } },
         containerColor = PnColor.SurfaceCard,
@@ -260,8 +275,9 @@ private fun situationLabel(profile: TargetProfile): String? {
 
 /**
  * The EFSA value kinds behind [target], for the explanation: AR for energy, RI for a range, PRI (else AI)
- * for a goal, and UL when an upper level is set. PRI versus AI is read from the rows of the person's age
- * band that the target cites, the same preference the calculation applies.
+ * for a goal, SSI for a limit alone (sodium's safe and sufficient intake), and UL when an upper level is
+ * set. PRI versus AI is read from the rows of the person's age band that the target cites, the same
+ * preference the calculation applies.
  */
 private fun efsaKinds(target: DayTarget, table: List<org.pocketnutrition.core.ReferenceRow>, profile: TargetProfile?): List<String> {
     val min = target.min
@@ -277,6 +293,7 @@ private fun efsaKinds(target: DayTarget, table: List<org.pocketnutrition.core.Re
             }
             if (cited.any { it.valueKind == "pri" }) "PRI" else "AI"
         }
+        max != null -> "SSI"
         else -> null
     }
     return listOfNotNull(main, if (target.upperLimit != null) "UL" else null)

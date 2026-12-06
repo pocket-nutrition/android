@@ -64,6 +64,10 @@ object ScaleStepDecoding {
                 emoji = nullableString(raw["emoji"]),
                 grams = requireNotNull(raw["grams"]).jsonPrimitive.int,
             )
+            "pack" -> Shortcut.Pack(
+                label = requireNotNull(raw["label"]).jsonPrimitive.content,
+                grams = requireNotNull(raw["grams"]).jsonPrimitive.int,
+            )
             else -> error("unknown shortcut kind '$kind' in the corpus")
         }
     }

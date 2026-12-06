@@ -62,7 +62,7 @@ class MealRecordTest {
     @Test
     fun `a newer version is unsupported, a swapped id or garbage is malformed`() {
         val text = MealRecords.encode(meal.toRecord())
-        assertEquals(RecordRead.UnsupportedVersion<MealRecordPayload>(3), MealRecords.decode(text.replace("\"v\":2", "\"v\":3"), id))
+        assertEquals(RecordRead.UnsupportedVersion<MealRecordPayload>(4), MealRecords.decode(text.replace("\"v\":2", "\"v\":4"), id))
         assertEquals(RecordRead.Malformed, MealRecords.decode(text, "22222222-2222-4222-8222-222222222222"))
         assertEquals(RecordRead.Malformed, MealRecords.decode("{", id))
         assertEquals(RecordRead.Malformed, MealRecords.decode(text.replace("\"v\":2", "\"v\":0"), id))

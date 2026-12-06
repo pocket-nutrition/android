@@ -4,16 +4,23 @@ package org.pocketnutrition.core
 // The nutrients a person watches on the journal rings (spec 05 §5). Presets list nutrient keys only, never a
 // value: a medical preset chooses *what* to watch and still uses EFSA's general-population targets.
 
-enum class WatchListPreset(val id: String, val keys: List<String>, val isMedical: Boolean = false) {
+/**
+ * [leadKey] is the nutrient a medical preset is about, which "Enter my values" opens first: the care team's own
+ * value for it is what the person came to type. The rings keep the preset's order, energy first.
+ */
+enum class WatchListPreset(val id: String, val keys: List<String>, val leadKey: String? = null) {
     STANDARD("standard", listOf("energyKcal", "proteinG", "carbohydratesG", "fatG", "fiberG", "sugarsG")),
     SPORT("sport", listOf("energyKcal", "proteinG", "carbohydratesG", "fatG", "fiberG", "waterG")),
-    KIDNEY("kidney", listOf("energyKcal", "proteinG", "potassiumMg", "phosphorusMg", "sodiumMg"), isMedical = true),
-    HYPERTENSION("hypertension", listOf("energyKcal", "sodiumMg", "potassiumMg", "saturatedFatG", "fiberG"), isMedical = true),
-    DIABETES("diabetes", listOf("energyKcal", "carbohydratesG", "sugarsG", "fiberG", "saturatedFatG"), isMedical = true),
+    KIDNEY("kidney", listOf("energyKcal", "proteinG", "potassiumMg", "phosphorusMg", "sodiumMg"), leadKey = "proteinG"),
+    HYPERTENSION("hypertension", listOf("energyKcal", "sodiumMg", "potassiumMg", "saturatedFatG", "fiberG"), leadKey = "sodiumMg"),
+    DIABETES("diabetes", listOf("energyKcal", "carbohydratesG", "sugarsG", "fiberG", "saturatedFatG"), leadKey = "carbohydratesG"),
     EVERYTHING("everything", NUTRIENT_KEYS),
 
     /** Keys picked one by one; has no list of its own. */
     CUSTOM("custom", emptyList());
+
+    /** General-population values only: the screen asks for the care team's own targets. */
+    val isMedical: Boolean get() = leadKey != null
 
     companion object {
         fun fromId(id: String): WatchListPreset? = entries.firstOrNull { it.id == id }

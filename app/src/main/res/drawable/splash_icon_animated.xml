@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: MPL-2.0
+
+  The launch animation, for Android 12's splash screen: the tile spins out of nothing, the notebook
+  opens from its binding, the lines are written in reading order, and the carrot lands whole.
+  Generated from the logo masters in pocket-nutrition-design (foundations/logo, masters.py with its
+  android-splash option), with the timing of its HyperFrames composition: regenerate rather than edit.
+
+  The 288 dp canvas is the splash icon drawn without an icon background; the 156 dp tile keeps
+  its rounded corners inside the 192 dp circle the system shows.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <group android:name="tile" android:pivotX="144.00" android:pivotY="144.00" android:scaleX="0" android:scaleY="0" android:rotation="-180">
+                <clip-path android:pathData="M100.89,66.00 H187.11 C206.38,66.00 222.00,81.62 222.00,100.89 V187.11 C222.00,206.38 206.38,222.00 187.11,222.00 H100.89 C81.62,222.00 66.00,206.38 66.00,187.11 V100.89 C66.00,81.62 81.62,66.00 100.89,66.00 Z" />
+                <path android:fillColor="@color/ic_launcher_background" android:pathData="M100.89,66.00 H187.11 C206.38,66.00 222.00,81.62 222.00,100.89 V187.11 C222.00,206.38 206.38,222.00 187.11,222.00 H100.89 C81.62,222.00 66.00,206.38 66.00,187.11 V100.89 C66.00,81.62 81.62,66.00 100.89,66.00 Z" />
+                <group android:name="left" android:pivotX="142.11" android:pivotY="150.44" android:scaleX="0">
+                    <path android:fillColor="@color/ic_launcher_leaf" android:strokeColor="@color/ic_launcher_leaf" android:strokeWidth="5.51" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M142.11,124.61 Q142.11,117.73 135.58,114.51 C122.17,108.86 102.87,105.73 79.36,105.37 Q76.97,105.33 76.97,107.74 L76.97,181.08 Q76.97,183.49 79.36,183.54 C102.96,184.19 122.33,187.40 135.74,193.51 Q142.11,196.92 142.11,190.03 Z" />
+                    <path android:fillColor="#D8CDB6" android:pathData="M142.11,121.86 Q142.11,114.97 135.58,111.75 C122.17,106.11 102.87,102.97 79.36,102.61 Q76.97,102.58 76.97,104.99 L76.97,178.32 Q76.97,180.73 79.36,180.78 C102.96,181.44 122.33,184.64 135.74,190.75 Q142.11,194.16 142.11,187.27 Z" />
+                    <path android:fillColor="@color/ic_launcher_paper" android:pathData="M142.11,117.73 Q142.11,110.84 135.58,107.62 C122.17,101.98 102.87,98.84 79.36,98.48 Q76.97,98.45 76.97,100.86 L76.97,174.19 Q76.97,176.60 79.36,176.65 C102.96,177.31 122.33,180.51 135.74,186.62 Q142.11,190.03 142.11,183.14 Z" />
+                </group>
+                <group android:name="right" android:pivotX="145.89" android:pivotY="150.44" android:scaleX="0">
+                    <path android:fillColor="@color/ic_launcher_leaf" android:strokeColor="@color/ic_launcher_leaf" android:strokeWidth="5.51" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M145.89,124.61 Q145.89,117.73 152.42,114.51 C165.83,108.86 185.13,105.73 208.64,105.37 Q211.03,105.33 211.03,107.74 L211.03,181.08 Q211.03,183.49 208.64,183.54 C185.04,184.19 165.67,187.40 152.26,193.51 Q145.89,196.92 145.89,190.03 Z" />
+                    <path android:fillColor="#D8CDB6" android:pathData="M145.89,121.86 Q145.89,114.97 152.42,111.75 C165.83,106.11 185.13,102.97 208.64,102.61 Q211.03,102.58 211.03,104.99 L211.03,178.32 Q211.03,180.73 208.64,180.78 C185.04,181.44 165.67,184.64 152.26,190.75 Q145.89,194.16 145.89,187.27 Z" />
+                    <path android:fillColor="@color/ic_launcher_paper" android:pathData="M145.89,117.73 Q145.89,110.84 152.42,107.62 C165.83,101.98 185.13,98.84 208.64,98.48 Q211.03,98.45 211.03,100.86 L211.03,174.19 Q211.03,176.60 208.64,176.65 C185.04,177.31 165.67,180.51 152.26,186.62 Q145.89,190.03 145.89,183.14 Z" />
+                </group>
+                <path android:name="line0" android:strokeColor="#4F8F5C" android:strokeWidth="6.89" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathStart="1" android:strokeAlpha="0" android:pathData="M126.61,128.38 C116.06,125.22 103.01,123.22 87.98,122.41" />
+                <path android:name="line1" android:strokeColor="#4F8F5C" android:strokeWidth="6.89" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathStart="1" android:strokeAlpha="0" android:pathData="M126.61,145.70 C116.06,142.48 103.01,140.47 87.98,139.62" />
+                <path android:name="line2" android:strokeColor="#4F8F5C" android:strokeWidth="6.89" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathStart="1" android:strokeAlpha="0" android:pathData="M112.70,159.78 C105.23,158.39 96.97,157.41 87.98,156.86" />
+                <path android:name="line3" android:strokeColor="#4F8F5C" android:strokeWidth="6.89" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="0" android:strokeAlpha="0" android:pathData="M180.27,141.69 C186.38,140.74 192.99,140.05 200.02,139.62" />
+                <path android:name="line4" android:strokeColor="#4F8F5C" android:strokeWidth="6.89" android:strokeLineCap="round" android:strokeLineJoin="round" android:trimPathEnd="0" android:strokeAlpha="0" android:pathData="M180.27,158.96 C184.40,158.32 188.76,157.79 193.30,157.39" />
+                <group android:name="carrot" android:pivotX="153.18" android:pivotY="138.19" android:translateX="25.82" android:translateY="-25.82" android:rotation="18">
+                    <path android:name="carrot0" android:fillColor="#E4D9C3" android:fillAlpha="0" android:pathData="M159.57,115.22 C159.93,114.18 160.88,113.55 162.20,113.22 C163.54,112.89 165.25,112.87 167.12,113.09 C168.99,113.28 171.03,113.73 173.01,114.38 C175,115.01 176.91,115.82 178.55,116.77 C180.18,117.72 181.53,118.81 182.37,119.94 C183.21,121.10 183.54,122.29 183.12,123.46 C181.41,128.21 179.21,133.03 176.71,137.81 C174.09,142.51 171.13,147.12 167.98,151.51 C164.74,155.81 161.34,159.86 157.93,163.57 C154.45,167.17 150.99,170.46 147.74,173.31 C144.44,176.09 141.37,178.49 138.71,180.45 C136.01,182.33 133.74,183.82 132.07,184.85 C132.93,183.10 134.13,180.69 135.57,177.79 C136.96,174.88 138.54,171.46 140.26,167.70 C141.90,163.92 143.63,159.80 145.40,155.47 C147.07,151.14 148.75,146.60 150.44,142.05 C152.02,137.45 153.58,132.82 155.15,128.32 C156.59,123.79 158.06,119.36 159.57,115.22 Z" />
+                    <path android:name="carrot1" android:fillColor="#6FB07C" android:fillAlpha="0" android:pathData="M167.16,114.87 C175.11,105.09 168.52,86.66 157.26,80.10 C151.14,91.62 155.25,110.74 167.16,114.87 Z" />
+                    <path android:name="carrot2" android:fillColor="#6FB07C" android:fillAlpha="0" android:pathData="M171.25,116.21 C183.30,119.91 197.91,106.90 199.78,94 C186.81,92.64 170.61,103.61 171.25,116.21 Z" />
+                    <path android:name="carrot3" android:fillColor="#8CC795" android:fillAlpha="0" android:pathData="M169.87,113.49 C182.86,108.68 188.78,86.17 183.24,72.58 C170.75,80.27 162.24,101.94 169.87,113.49 Z" />
+                    <path android:name="carrot4" android:fillColor="@color/ic_launcher_mark" android:fillAlpha="0" android:pathData="M156.82,113.15 C157.18,112.11 158.13,111.48 159.45,111.15 C160.78,110.83 162.49,110.81 164.36,111.02 C166.23,111.22 168.28,111.67 170.26,112.31 C172.24,112.94 174.15,113.75 175.80,114.70 C177.43,115.65 178.77,116.74 179.62,117.87 C180.45,119.03 180.78,120.23 180.37,121.40 C177.85,128.20 174.74,135.08 171.16,141.82 C167.33,148.43 163.06,154.84 158.55,160.88 C153.82,166.72 148.88,172.19 143.95,177.14 C138.88,181.87 133.88,186.11 129.17,189.76 C124.37,193.25 119.93,196.20 116.10,198.57 C112.22,200.85 108.97,202.59 106.58,203.79 C108.28,201.75 110.62,198.93 113.39,195.49 C116.07,192 119.14,187.86 122.45,183.24 C125.59,178.56 128.92,173.36 132.27,167.85 C135.43,162.25 138.60,156.32 141.68,150.26 C144.53,144.11 147.29,137.82 149.91,131.62 C152.32,125.32 154.60,119.10 156.82,113.15 Z" />
+                    <path android:name="carrot5" android:strokeColor="#F2A04E" android:strokeWidth="3.99" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0" android:pathData="M161.45,118.71 L160.54,121.16 L159.61,123.61 L158.66,126.03 L157.66,128.46 L156.65,130.89 L155.62,133.28 L154.56,135.69 L153.46,138.06 L152.36,140.44 L151.20,142.81 L150.01,145.16 L148.84,147.49 L147.59,149.82 L146.32,152.14 L145.04,154.44 L143.72,156.72 L142.38,159 L141.02,161.27 L139.60,163.51 L138.16,165.74 L136.72,167.95 L135.22,170.15 L133.69,172.32 L132.15,174.49" />
+                    <path android:name="carrot6" android:strokeColor="#B0561A" android:strokeWidth="2.43" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0" android:pathData="M149.80,135.80 Q151.96,138.21 155.17,138.53" />
+                    <path android:name="carrot7" android:strokeColor="#B0561A" android:strokeWidth="2.43" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0" android:pathData="M154.83,163.16 Q152.03,162.83 150.63,160.39" />
+                    <path android:name="carrot8" android:strokeColor="#B0561A" android:strokeWidth="2.43" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeAlpha="0" android:pathData="M131.27,172.32 Q131.87,174.36 133.99,174.59" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="tile">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="0" android:duration="420" android:interpolator="@interpolator/splash_tile" />
+                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="0" android:duration="420" android:interpolator="@interpolator/splash_tile" />
+                <objectAnimator android:propertyName="rotation" android:valueFrom="-180" android:valueTo="0" android:valueType="floatType" android:startOffset="0" android:duration="420" android:interpolator="@interpolator/splash_tile" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="left">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="280" android:duration="300" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="right">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="280" android:duration="300" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="translateX" android:valueFrom="25.82" android:valueTo="0" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_carrot" />
+                <objectAnimator android:propertyName="translateY" android:valueFrom="-25.82" android:valueTo="0" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_carrot" />
+                <objectAnimator android:propertyName="rotation" android:valueFrom="18" android:valueTo="0" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_carrot" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="line0">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="trimPathStart" android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:startOffset="500" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="500" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="line1">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="trimPathStart" android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:startOffset="545" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="545" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="line2">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="trimPathStart" android:valueFrom="1" android:valueTo="0" android:valueType="floatType" android:startOffset="590" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="590" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="line3">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="635" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="635" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="line4">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="680" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="680" android:duration="180" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot0">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot1">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot2">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot3">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot4">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot5">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot6">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot7">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="carrot8">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="580" android:duration="400" android:interpolator="@interpolator/splash_ease_out" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>

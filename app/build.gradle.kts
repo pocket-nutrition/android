@@ -137,6 +137,12 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        jniLibs {
+            // JNA ships its dispatcher for armeabi, mips and mips64 too. No device at minSdk 26 runs
+            // those ABIs, and libsodium has no library for them, so the app could not start there.
+            // F-Droid's APK check also reports ABI folders that do not hold the same libraries.
+            excludes += setOf("**/armeabi/**", "**/mips/**", "**/mips64/**")
+        }
     }
 
     lint {

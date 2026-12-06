@@ -2,6 +2,7 @@
 package org.pocketnutrition.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.pocketnutrition.core.CalculationBasis
 import org.pocketnutrition.core.NUTRIENT_KEYS
@@ -60,6 +61,18 @@ class TargetSettingsRulesTest {
         assertEquals(listOf("energyKcal", "proteinG", "potassiumMg", "phosphorusMg", "sodiumMg"), WatchListPreset.KIDNEY.keys)
         assertEquals(NUTRIENT_KEYS, WatchListPreset.EVERYTHING.keys)
         assertEquals(24, WatchListPreset.EVERYTHING.keys.size)
+    }
+
+    @Test
+    fun `a medical preset leads with the nutrient it is about, which its own list watches`() {
+        assertEquals("sodiumMg", WatchListPreset.HYPERTENSION.leadKey)
+        assertEquals("proteinG", WatchListPreset.KIDNEY.leadKey)
+        assertEquals("carbohydratesG", WatchListPreset.DIABETES.leadKey)
+        assertEquals(null, WatchListPreset.STANDARD.leadKey)
+        WatchListPreset.entries.forEach { preset ->
+            assertEquals(preset.isMedical, preset.leadKey != null)
+            preset.leadKey?.let { assertTrue(it in preset.keys) }
+        }
     }
 
     @Test

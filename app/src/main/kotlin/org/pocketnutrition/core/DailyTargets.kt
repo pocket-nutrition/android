@@ -109,7 +109,10 @@ data class NutrientTarget(
     override val unit: TargetUnit,
     /** Reach at least this (PRI, else AI); equal to max for energy, a point target. */
     override val min: Double?,
-    /** Upper end of a recommended range (RI) or of a point target (energy). Not a safety limit. */
+    /**
+     * Upper end of a recommended range (RI) or of a point target (energy), or a limit not to exceed (a safe
+     * and sufficient intake, SSI, such as sodium's) when it is the only value. Not EFSA's safety ceiling.
+     */
     override val max: Double?,
     /** EFSA tolerable upper intake level: a safety ceiling, shown apart from the target. */
     override val upperLimit: Double?,
@@ -137,12 +140,13 @@ private val ENERGY_DENSITY = mapOf("carbohydratesG" to 4.0, "proteinG" to 4.0, "
 
 private val TRIMESTER_LABEL = mapOf(1 to "1st trimester", 2 to "2nd trimester", 3 to "3rd trimester")
 
-private enum class TargetField { ENERGY, GOAL, RANGE, UPPER_LIMIT }
+private enum class TargetField { ENERGY, GOAL, RANGE, LIMIT, UPPER_LIMIT }
 
 private fun fieldOf(valueKind: String): TargetField? = when (valueKind) {
     "ar_kcal" -> TargetField.ENERGY
     "pri", "ai" -> TargetField.GOAL
     "ri" -> TargetField.RANGE
+    "ssi" -> TargetField.LIMIT
     "ul" -> TargetField.UPPER_LIMIT
     else -> null
 }
@@ -218,11 +222,12 @@ private class RawTarget(
     var goal: Double? = null,
     var rangeMin: Double? = null,
     var rangeMax: Double? = null,
+    var limit: Double? = null,
     var upperLimit: Double? = null,
     val sources: MutableSet<String> = linkedSetOf(),
 )
 
-private val KIND_ORDER = listOf("ar_kcal", "pri", "ai", "ri", "ul")
+private val KIND_ORDER = listOf("ar_kcal", "pri", "ai", "ri", "ssi", "ul")
 
 /** The first row of each target field for one nutrient key, in table order, after narrowing. PRI before AI. */
 private fun pickByField(rows: List<ReferenceRow>, profile: TargetProfile): Map<TargetField, ReferenceRow> {
@@ -320,12 +325,13 @@ private fun targetsForSex(table: List<ReferenceRow>, profile: TargetProfile, fem
                 TargetField.ENERGY -> raw.energy = final.min
                 TargetField.GOAL -> raw.goal = final.min
                 TargetField.RANGE -> { raw.rangeMin = final.min; raw.rangeMax = final.max }
+                TargetField.LIMIT -> raw.limit = final.min
                 TargetField.UPPER_LIMIT -> raw.upperLimit = final.min
             }
         }
 
         if (key == ENERGY_KEY) energyKcal = raw.energy
-        if (raw.energy != null || raw.goal != null || raw.rangeMin != null || raw.upperLimit != null) result[key] = raw
+        if (raw.energy != null || raw.goal != null || raw.rangeMin != null || raw.limit != null || raw.upperLimit != null) result[key] = raw
     }
     return result
 }
@@ -343,6 +349,8 @@ private fun toTarget(key: String, raw: RawTarget): NutrientTarget? {
         raw.rangeMin != null -> { min = raw.rangeMin; max = raw.rangeMax }
         raw.goal != null -> min = raw.goal
     }
+    // A safe and sufficient intake is a limit: it fills max when no energy or range target has set it.
+    if (raw.limit != null && max == null) max = raw.limit
     return NutrientTarget(
         nutrientKey = key,
         unit = unit,
@@ -367,6 +375,7 @@ private fun averageRaw(f: RawTarget?, m: RawTarget?): RawTarget {
         goal = mean(a.goal, b.goal),
         rangeMin = mean(a.rangeMin, b.rangeMin),
         rangeMax = mean(a.rangeMax, b.rangeMax),
+        limit = mean(a.limit, b.limit),
         upperLimit = mean(a.upperLimit, b.upperLimit),
         sources = (a.sources + b.sources).toMutableSet(),
     )

@@ -49,21 +49,13 @@ class UnavailableItemTest {
     }
 
     @Test
-    fun `analysis marks the matching saved items as unavailable`() {
-        val items = listOf("riz", "zorglub").map {
-            MealItem(ingredientId = it, label = it, quantityG = 100.0, cookingMethod = "raw", measuredState = "raw")
-        }
-        val marked = withAvailability(items, listOf(rice(), rice(available = false)))
-        assertEquals(listOf(true, false), marked.map { it.available })
-    }
-
-    @Test
     fun `the flag survives a journal round trip`() {
         val dir = Files.createTempDirectory("journal").toFile()
         val file = File(dir, "journal.json")
         val known = MealItem(ingredientId = "rice", label = "Rice", quantityG = 150.0, cookingMethod = "boiled", measuredState = "cooked")
         val unknown = known.copy(id = "u", ingredientId = null, label = "Zorglub", available = false)
-        JournalStore(file).save(listOf(known, unknown), Macros(195.0, 4.0, 42.0, 0.5), atEpochMs = 1_793_622_600_000L)
+        val meal = SavedMeal(savedAtEpochMs = 1_793_622_600_000L, items = listOf(known, unknown), totals = Macros(195.0, 4.0, 42.0, 0.5))
+        JournalStore(file).commit(listOf(meal), emptyList())
 
         val reloaded = JournalStore(file).meals.single()
         assertEquals(listOf(true, false), reloaded.items.map { it.available })

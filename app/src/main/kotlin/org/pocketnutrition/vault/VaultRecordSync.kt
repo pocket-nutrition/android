@@ -33,6 +33,11 @@ interface VaultRecordCodec<P> {
     fun updatedAt(payload: P): Double
     fun encode(payload: P): String
     fun decode(plaintext: String, type: String, expectedId: String): RecordRead<P>
+    /**
+     * Kept on the phone for now: not uploaded until it is ready. Its change stays marked, and goes up once it
+     * is no longer held (iOS `VaultSyncPayload.isHeld`).
+     */
+    fun isHeld(payload: P): Boolean = false
 }
 
 object MealRecordCodec : VaultRecordCodec<MealRecordPayload> {
@@ -42,6 +47,11 @@ object MealRecordCodec : VaultRecordCodec<MealRecordPayload> {
     override fun updatedAt(payload: MealRecordPayload) = payload.updatedAt
     override fun encode(payload: MealRecordPayload) = MealRecords.encode(payload)
     override fun decode(plaintext: String, type: String, expectedId: String) = MealRecords.decode(plaintext, expectedId)
+    /**
+     * A `pending` meal waits for its figures on this phone (website#201 part C): another device would show it
+     * without them, or compute it a second time.
+     */
+    override fun isHeld(payload: MealRecordPayload) = payload.pending == true
 }
 
 object TargetsRecordCodec : VaultRecordCodec<TargetsVaultRecord> {
@@ -247,7 +257,7 @@ class VaultRecordSync<P>(
 
         for (id in run.local.keys.sorted()) {
             val value = run.local.getValue(id)
-            if (id in run.unreadable || id in run.unsupported || !VaultProtocol.isValidRecordId(id)) continue
+            if (id in run.unreadable || id in run.unsupported || !VaultProtocol.isValidRecordId(id) || codec.isHeld(value)) continue
             if (id !in run.dirty && run.revisions[id] != null) continue
             val revision = (run.revisions[id] ?: 0) + 1
             try {
