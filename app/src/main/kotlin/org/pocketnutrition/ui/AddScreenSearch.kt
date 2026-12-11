@@ -66,7 +66,7 @@ import org.pocketnutrition.core.parseQuickAddKcal
 
 /**
  * "←" · "Déjeuner ⌄" · "⋮"; in dish mode "✕" ("Annuler") and the dish's title only. In meal mode every add is
- * already in the journal, so the arrow ("Fermer") closes and discards nothing (website#201 part C); dish mode
+ * already in the journal, so the arrow ("Fermer") closes and discards nothing; dish mode
  * still cancels a draft. The time is never shown (decision 13): the title switches the slot the screen shows.
  */
 @Composable
@@ -142,7 +142,7 @@ private fun ScreenMenu(canSaveDish: Boolean, onQuickAdd: () -> Unit, onSaveDish:
     }
 }
 
-/** Dish mode, leaving with foods not saved: "Abandonner ce plat ?" (website#197). */
+/** Dish mode, leaving with foods not saved: "Abandonner ce plat ?". */
 @Composable
 internal fun DishDiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     val strings = Strings.active
@@ -161,7 +161,7 @@ internal fun DishDiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 }
 
 /**
- * Puts the keyboard away and blurs the search field (website#210): a filter pill, a row's "+", a scroll of the
+ * Puts the keyboard away and blurs the search field: a filter pill, a row's "+", a scroll of the
  * results and the keyboard's search key all mean "let me see the list", and on a small phone the keyboard hides
  * most of it. The query stays; a tap in the field brings the keyboard back. As iOS `isQueryFocused = false`.
  */
@@ -184,7 +184,7 @@ internal fun rememberHideKeyboard(): () -> Unit {
  * mockup draws it.
  *
  * Inside it: a spinner while a search is in flight, and the clear button once something is typed. No
- * microphone (website#202): it did what the "Dicter" tile does and read as "dictate my search", which the
+ * microphone: it did what the "Dicter" tile does and read as "dictate my search", which the
  * keyboard's own dictation already does.
  *
  * STILL SHORT OF WCAG 1.4.11, recorded rather than papered over: the unfocused border is `ink.line`, 14%

@@ -75,6 +75,6 @@ private const val UNIT_SPACE = "\u00A0"
 
 /**
  * "1 215 kcal": a whole kcal figure, grouped, then a no-break space so the figure and its unit never wrap apart
- * (`kcal-text`, website#225).
+ * (`kcal-text`).
  */
 fun formatKcal(value: Int, lang: String): String = "${formatGroupedNumber(value.toDouble(), lang)}${UNIT_SPACE}kcal"

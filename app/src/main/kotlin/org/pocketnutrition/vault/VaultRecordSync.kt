@@ -20,6 +20,17 @@ enum class VaultSyncFailure {
     SERVER,
 }
 
+/** What a failed vault call means for a sync pass. */
+internal fun VaultException.syncFailure(): VaultSyncFailure = when (this) {
+    VaultException.Offline -> VaultSyncFailure.OFFLINE
+    is VaultException.Outcome -> when (outcome) {
+        VaultHttpOutcome.Unauthorized -> VaultSyncFailure.UNAUTHORIZED
+        VaultHttpOutcome.QuotaExceeded -> VaultSyncFailure.QUOTA_EXCEEDED
+        else -> VaultSyncFailure.SERVER
+    }
+    VaultException.Malformed -> VaultSyncFailure.SERVER
+}
+
 /**
  * How one kind of value travels as vault records, sealed under the user key. Meals and the daily-targets
  * records share the same sync rules through this (iOS `VaultSyncPayload`).
@@ -48,7 +59,7 @@ object MealRecordCodec : VaultRecordCodec<MealRecordPayload> {
     override fun encode(payload: MealRecordPayload) = MealRecords.encode(payload)
     override fun decode(plaintext: String, type: String, expectedId: String) = MealRecords.decode(plaintext, expectedId)
     /**
-     * A `pending` meal waits for its figures on this phone (website#201 part C): another device would show it
+     * A `pending` meal waits for its figures on this phone: another device would show it
      * without them, or compute it a second time.
      */
     override fun isHeld(payload: MealRecordPayload) = payload.pending == true
@@ -186,7 +197,7 @@ class VaultRecordSync<P>(
         } catch (e: CancellationException) {
             throw e
         } catch (e: VaultException) {
-            run.result(classify(e))
+            run.result(e.syncFailure())
         }
     }
 
@@ -306,16 +317,6 @@ class VaultRecordSync<P>(
         val aad = vaultRecordAad(session.accountId, id, type, null, revision, VaultProtocol.USER_KEY_ID)
         val ciphertext = crypto.encrypt(codec.encode(value).toByteArray(Charsets.UTF_8), session.userKey, aad)
         return VaultRecordWrite(type = type, revision = revision, keyId = VaultProtocol.USER_KEY_ID, ciphertext = ciphertext)
-    }
-
-    private fun classify(e: VaultException): VaultSyncFailure = when (e) {
-        VaultException.Offline -> VaultSyncFailure.OFFLINE
-        is VaultException.Outcome -> when (e.outcome) {
-            VaultHttpOutcome.Unauthorized -> VaultSyncFailure.UNAUTHORIZED
-            VaultHttpOutcome.QuotaExceeded -> VaultSyncFailure.QUOTA_EXCEEDED
-            else -> VaultSyncFailure.SERVER
-        }
-        VaultException.Malformed -> VaultSyncFailure.SERVER
     }
 
     private companion object {

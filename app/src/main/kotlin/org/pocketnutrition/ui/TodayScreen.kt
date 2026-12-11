@@ -54,9 +54,9 @@ import org.pocketnutrition.ui.targets.TargetStrings
  * The Aujourd'hui tab (meal-logging topic 1d, decision 14): the title and date, one line with the day's key
  * figure, the four slots, then "Bilan du jour". As iOS `TodayView`.
  *
- * Each slot is the Journal's ([SlotSection], website#201): header, P/G/L, one row per food, the same gestures.
+ * Each slot is the Journal's ([SlotSection]): header, P/G/L, one row per food, the same gestures.
  * Here only, an empty slot offers yesterday's foods: Petit-déjeuner and En-cas "J'ai mangé la même chose
- * qu'hier", Déjeuner and Dîner "Comme hier midi" and "Comme hier soir" (website#222).
+ * qu'hier", Déjeuner and Dîner "Comme hier midi" and "Comme hier soir".
  * Older days and the vault card are the Journal's. "Définir mes objectifs" and "Noter mon poids" live in
  * Paramètres → Objectifs. No meal time is shown (decision 13).
  */
@@ -201,7 +201,7 @@ private fun YesterdayOffers(offers: List<YesterdayOffer>, lang: String, onCopy: 
 }
 
 /**
- * One line of the offer (website#201 part B, website#222): "J'ai mangé la même chose qu'hier", or "Comme hier midi"
+ * One line of the offer: "J'ai mangé la même chose qu'hier", or "Comme hier midi"
  * / "Comme hier soir" when the slot offers both of yesterday's main meals. One tap copies yesterday's foods of that
  * slot into today's, then "N aliments ajoutés · Annuler". Under it, softer, what that is: yesterday's foods and
  * their kcal. As iOS `SameAsYesterdayButton`.

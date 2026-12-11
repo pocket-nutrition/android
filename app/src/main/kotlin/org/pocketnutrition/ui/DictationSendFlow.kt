@@ -16,7 +16,7 @@ import org.pocketnutrition.recognition.EntryStore
 import org.pocketnutrition.recognition.deleteCapture
 
 /**
- * "Dictée envoyée · Annuler" (website#202): a stopped dictation is stored on the phone at once, held by the
+ * "Dictée envoyée · Annuler": a stopped dictation is stored on the phone at once, held by the
  * [coordinator] so nothing sends it, and uploaded only once the 5 s snackbar closes without "Annuler". "Annuler"
  * deletes the clip: nothing left the phone. The rules are [DictationSendHold]'s, shared with iOS; this applies
  * their actions and keeps the snackbar shown exactly while a clip waits.

@@ -41,6 +41,9 @@ object RecognitionSettings {
     /** Whether a key is currently stored and decryptable. Only self-hosted servers need one. */
     val hasApiKey: Boolean get() = secrets?.read() != null
 
+    /** The server in use (saved, else the official one), without touching the Keystore: safe on the main thread. */
+    val baseUrl: String get() = recognitionConfig(rawUrl, null).baseUrl
+
     /** Always usable: the saved server (with its key, if one was saved for it), else the official one. */
     val config: RecognitionConfig get() = recognitionConfig(rawUrl, secrets?.read())
 

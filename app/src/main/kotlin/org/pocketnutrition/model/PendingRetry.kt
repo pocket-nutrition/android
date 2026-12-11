@@ -2,7 +2,7 @@
 package org.pocketnutrition.model
 
 /**
- * When the foods saved without their figures are asked for again (website#212): while the app is in front, one
+ * When the foods saved without their figures are asked for again: while the app is in front, one
  * attempt 30 s after the last failure, never two attempts at once. Pure: the clock is passed in, epoch
  * milliseconds. As iOS Core `PendingRetry`, with the same test cases.
  *

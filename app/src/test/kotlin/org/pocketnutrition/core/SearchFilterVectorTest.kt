@@ -98,7 +98,7 @@ class SearchFilterVectorTest {
     }
 
     @Test
-    fun `the pills read Tout, Aliments, Vendu en magasin, Mes plats (website#211)`() {
+    fun `the pills read Tout, Aliments, Vendu en magasin, Mes plats`() {
         assertEquals(listOf(SearchPill.ALL, SearchPill.FOODS, SearchPill.PRODUCTS, SearchPill.DISHES), SearchPill.entries)
     }
 

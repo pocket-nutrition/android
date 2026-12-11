@@ -54,7 +54,7 @@ import org.pocketnutrition.core.design.PnRadius
  *
  * 1. **MPL-2.0 §3.2.** The licence covers the *executable*, not only the repository. Someone who
  *    installed the app from a store is a recipient of covered software and must be told how to obtain
- *    its source. A LICENSE file in a Gitea repo reaches developers; it does not reach them.
+ *    its source. A LICENSE file in a source repository reaches developers; it does not reach them.
  * 2. **The data sources' attributions.** Each source asks for its own: the Open Database License a
  *    notice that the content comes from Open Food Facts and is available under that licence, with links
  *    (§4.3); CC BY-SA a credit and the licence link for the product photos; the Open Government Licence
@@ -159,7 +159,7 @@ private fun AboutContent(onClose: () -> Unit, onOpenApacheText: () -> Unit) {
 }
 
 /**
- * The support address (website#142). Play asks for a contact email on the listing; this is where someone
+ * The support address. Play asks for a contact email on the listing; this is where someone
  * who already has the app finds one without leaving it.
  */
 @Composable

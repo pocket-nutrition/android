@@ -10,7 +10,8 @@
   false — and it is a sentence about health data, which is the worst kind to be wrong about.
 
   The voice-capture entries (transcripts), the recordings kept in recognition_audio/ and the
-  recognition_settings prefs (server URL + Keystore-encrypted API key) are excluded for the same reason,
+  recognition_settings prefs (server URL + Keystore-encrypted API key) and server_notices.json (the
+  recognition server's address with its cached messages) are excluded for the same reason,
   and so are daily_targets.json (profile, overrides and weight log: health data) and nutrients_shown.json
   (which nutrients the day card shows, which can say as much as the targets' watch list). The
   vault_settings prefs (server URL + Keystore-encrypted vault session, which holds the vault keys) and the vault sync bookkeeping
@@ -30,6 +31,8 @@
     <exclude domain="file" path="meal_shortcuts.json.tmp" />
     <exclude domain="file" path="recognition_entries.json" />
     <exclude domain="file" path="recognition_entries.json.tmp" />
+    <exclude domain="file" path="server_notices.json" />
+    <exclude domain="file" path="server_notices.json.tmp" />
     <exclude domain="file" path="recognition_audio" />
     <exclude domain="sharedpref" path="recognition_settings.xml" />
     <exclude domain="sharedpref" path="vault_settings.xml" />
@@ -37,4 +40,6 @@
     <exclude domain="file" path="journal_vault_sync.json.tmp" />
     <exclude domain="file" path="targets_vault_sync.json" />
     <exclude domain="file" path="targets_vault_sync.json.tmp" />
+    <exclude domain="file" path="captures_vault_sync.json" />
+    <exclude domain="file" path="captures_vault_sync.json.tmp" />
 </full-backup-content>

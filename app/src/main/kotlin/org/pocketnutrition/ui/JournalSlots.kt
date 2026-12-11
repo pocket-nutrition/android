@@ -102,7 +102,7 @@ internal class DayMeals(day: LocalDate, allMeals: List<SavedMeal>, allCaptures: 
 
     /**
      * Whether the day line prints P/G/L ([showsMacros] over every slot): typed calorie figures and foods still
-     * awaiting theirs have no macros to show, never "P 0 g" (website#207).
+     * awaiting theirs have no macros to show, never "P 0 g".
      */
     val showsDayMacros: Boolean get() = showsMacros(MealSlot.inDayOrder.flatMap(::foodsIn))
 }
@@ -171,12 +171,12 @@ internal fun SlotCaptureRow(entry: Entry, actions: CaptureActions) {
 internal fun MealItem.journalLabel(): String =
     if (available) label else Strings.active.unrecognisedLabel(label)
 
-// ── One slot, the same on Aujourd'hui and in the Journal (website#201) ─────────────────────────────────────
+// ── One slot, the same on Aujourd'hui and in the Journal ───────────────────────────────────────────────────
 
 /** What a slot's header, menu and food rows do; both screens hand in the same. */
 internal class SlotCallbacks(
     /** A tap on a food, or TalkBack's "Modifier": its sheet. */
-    val openFood: (itemId: String) -> Unit,
+    val editSlotFood: (itemId: String) -> Unit,
     /** A swipe on a food, or TalkBack's "Supprimer": deleted at once, with "Annuler". */
     val deleteFood: (itemId: String) -> Unit,
     /** The slot menu's "Enregistrer comme plat", with every food of the slot. */
@@ -185,17 +185,17 @@ internal class SlotCallbacks(
     val deleteMeals: (List<SavedMeal>) -> Unit,
     /** Where a food's figures stand: its kcal, "calcul…" or "à calculer". */
     val figuresOf: (SlotFood) -> FoodFigures,
-    /** The retries of foods saved without their figures, for the line under the card (website#212). */
+    /** The retries of foods saved without their figures, for the line under the card. */
     val pending: PendingFigures,
 )
 
 /**
- * One slot (website#201, topic 1): the header (name, kcal, "+", and "⋮" once something is logged), the P/G/L
+ * One slot (topic 1): the header (name, kcal, "+", and "⋮" once something is logged), the P/G/L
  * line, then one card with one row per food, whatever saved meal each came from (no meal level on screen), or
  * "Pas encore noté". Captures still being analysed follow the card. The header is a heading, not a button.
  *
- * [emptyExtra] goes inside the empty card, under "Pas encore noté": Aujourd'hui's offer of yesterday's foods
- * (website#222). As iOS `SlotSection`.
+ * [emptyExtra] goes inside the empty card, under "Pas encore noté": Aujourd'hui's offer of yesterday's foods.
+ * As iOS `SlotSection`.
  */
 @Composable
 internal fun SlotSection(
@@ -229,7 +229,7 @@ internal fun SlotSection(
                 Spacer(Modifier.width(48.dp))
             }
         }
-        // No P/G/L for typed calorie figures or foods still "en calcul…": never "P 0 g" (website#207).
+        // No P/G/L for typed calorie figures or foods still "en calcul…": never "P 0 g".
         if (sums.meals > 0 && showsMacros(foods)) {
             // Tucked under the header, as on iOS: the header row's touch height is not a visual gap.
             Box(Modifier.pullUp(8.dp)) { MacroLine(sums, lang) }
@@ -276,8 +276,8 @@ private fun Modifier.slotCard(): Modifier {
 
 /**
  * A slot's foods on one card, one row each: the same rows on Aujourd'hui, in the Journal and in the add screen's
- * tray (website#201). A food saved without its figures adds the retry line under the card: why it waits, the
- * countdown to the next attempt and "Réessayer" (website#212).
+ * tray. A food saved without its figures adds the retry line under the card: why it waits, the
+ * countdown to the next attempt and "Réessayer".
  */
 @Composable
 internal fun SlotFoodCard(foods: List<SlotFood>, lang: String, callbacks: SlotCallbacks) {
@@ -395,12 +395,12 @@ private fun FoodRow(food: SlotFood, lang: String, callbacks: SlotCallbacks) {
         modifier = Modifier
             .fillMaxWidth()
             .background(PnColor.SurfaceCard)
-            .clickable(role = Role.Button, onClickLabel = strings.SLOT_FOOD_EDIT_A11Y) { callbacks.openFood(item.id) }
+            .clickable(role = Role.Button, onClickLabel = strings.SLOT_FOOD_EDIT_A11Y) { callbacks.editSlotFood(item.id) }
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) {
                 customActions = listOf(
                     CustomAccessibilityAction(strings.SLOT_FOOD_EDIT_A11Y) {
-                        callbacks.openFood(item.id)
+                        callbacks.editSlotFood(item.id)
                         true
                     },
                     CustomAccessibilityAction(strings.JOURNAL_DELETE) {

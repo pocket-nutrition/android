@@ -55,8 +55,10 @@ import org.pocketnutrition.ui.PocketNutritionTheme
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryState
 import org.pocketnutrition.recognition.EntryStore
+import org.pocketnutrition.recognition.captureRecordIdsAwaitingImport
 import org.pocketnutrition.recognition.RecognitionApi
 import org.pocketnutrition.recognition.RecognitionSettings
+import org.pocketnutrition.recognition.ServerNotices
 import org.pocketnutrition.recognition.refreshOnce
 import org.pocketnutrition.recognition.settleReadyTicket
 import org.pocketnutrition.recognition.CaptureCoordinator
@@ -95,6 +97,8 @@ import org.pocketnutrition.ui.targets.TrendsScreen
 import org.pocketnutrition.ui.targets.WeekScreen
 import org.pocketnutrition.ui.targets.WeightScreen
 import org.pocketnutrition.ui.vault.VaultScreen
+import org.pocketnutrition.vault.CaptureCleanupStateFile
+import org.pocketnutrition.vault.CaptureRecordCleaner
 import org.pocketnutrition.vault.JournalSyncLocal
 import org.pocketnutrition.vault.MealRecordCodec
 import org.pocketnutrition.vault.TargetsRecordCodec
@@ -139,6 +143,9 @@ class MainActivity : ComponentActivity() {
         ApiSettings.init(applicationContext)
         LanguageSettings.init(applicationContext)
         RecognitionSettings.init(applicationContext)
+        // Nothing is asked here: the server's messages are read only when a server is turned on or the add
+        // screen opens, never at launch.
+        ServerNotices.init(filesDir)
         DailyTargetsFlag.init(applicationContext)
         VaultSettings.init(applicationContext)
         // Constructed once here rather than per-composable: the store reads its file in init, so this
@@ -166,6 +173,7 @@ class MainActivity : ComponentActivity() {
         val syncFiles = VaultSyncFiles(
             journal = VaultSyncStateFile(File(filesDir, "journal_vault_sync.json")),
             targets = VaultSyncStateFile(File(filesDir, "targets_vault_sync.json")),
+            captures = CaptureCleanupStateFile(File(filesDir, "captures_vault_sync.json")),
         )
         setContent {
             PocketNutritionTheme {
@@ -183,7 +191,7 @@ internal sealed interface Screen {
     @Serializable data object Tabs : Screen
 
     /**
-     * The add screen, a live view of one slot of one day (website#201 part C): the "+"'s day (today from the tab
+     * The add screen, a live view of one slot of one day: the "+"'s day (today from the tab
      * bar), as an epoch day, and its slot. What is added goes into that day's slot at once.
      */
     @Serializable data class Building(val epochDay: Long, val slot: MealSlot) : Screen {
@@ -257,7 +265,7 @@ private val ScreenSaver = Saver<Screen, String>(
     restore = { runCatching { screenJson.decodeFromString(Screen.serializer(), it) }.getOrNull() },
 )
 
-private class VaultSyncFiles(val journal: VaultSyncStateFile, val targets: VaultSyncStateFile)
+private class VaultSyncFiles(val journal: VaultSyncStateFile, val targets: VaultSyncStateFile, val captures: CaptureCleanupStateFile)
 
 @Composable
 private fun PocketNutritionApp(
@@ -286,7 +294,7 @@ private fun PocketNutritionApp(
     }
     var journalEpochDay by rememberSaveable { mutableLongStateOf(LocalDate.now(ZoneId.systemDefault()).toEpochDay()) }
 
-    // A slot's foods on Aujourd'hui, in the Journal and in the add screen (website#201). One instance, with the
+    // A slot's foods on Aujourd'hui, in the Journal and in the add screen. One instance, with the
     // app's scope, so a food's answer is written even once its screen is gone, and its snackbars show wherever.
     val snackbar = remember { SnackbarHostState() }
     val slotFoods = remember { SlotFoodActions(store, scope, snackbar) }
@@ -294,9 +302,30 @@ private fun PocketNutritionApp(
     // The cloud vault: the account, and one sync per kind of record. With no linked account the syncs do
     // nothing. Daily-targets records sync only while that feature's preview switch is on, as on iOS.
     val vault = remember { VaultAccountModel(VaultSettings.deviceLabel, ::VaultClient, { VaultCrypto() }, VaultSettings.sessions, VaultSettings::rememberServerUrl) }
+    // The capture records whose result has been imported (or whose capture is gone) are deleted from the vault
+    // after each journal sync. Not while the captures file is not fully read: an entry missing
+    // from the list would make its record look unawaited.
+    val captureCleaner = remember {
+        CaptureRecordCleaner(
+            stateFile = syncFiles.captures,
+            loadSession = VaultSettings.sessions::load,
+            awaitingImport = { if (voiceStore.isIntact) captureRecordIdsAwaitingImport(voiceStore.entries) else null },
+        )
+    }
     val journalSync = remember {
-        VaultSyncCoordinator(MealRecordCodec, JournalSyncLocal(store), syncFiles.journal, VaultSettings.sessions::load, ::VaultClient, { VaultCrypto() }, scope)
-            .also { sync -> store.onChange = sync::noteChange }
+        VaultSyncCoordinator(
+            MealRecordCodec, JournalSyncLocal(store), syncFiles.journal, VaultSettings.sessions::load, ::VaultClient, { VaultCrypto() }, scope,
+            follower = captureCleaner,
+        ).also { sync ->
+            store.onChange = sync::noteChange
+            // A capture imported, deleted or dismissed here: its record goes at the next (debounced) sync.
+            voiceStore.onRemove = { entry ->
+                entry.vaultRecordId?.let { recordId ->
+                    captureCleaner.discard(recordId)
+                    sync.syncSoon()
+                }
+            }
+        }
     }
     val targetsSync = remember {
         VaultSyncCoordinator(TargetsRecordCodec, TargetsSyncLocal(targetsStore), syncFiles.targets, VaultSettings.sessions::load, ::VaultClient, { VaultCrypto() }, scope)
@@ -354,7 +383,7 @@ private fun PocketNutritionApp(
                         syncAll()
                     }
                     // Foods saved while the server was out of reach: asked again at start, on every return, and
-                    // every 30 s while one still fails (website#212).
+                    // every 30 s while one still fails.
                     slotFoods.pending.start()
                 }
                 Lifecycle.Event.ON_STOP -> {
@@ -417,7 +446,14 @@ private fun PocketNutritionApp(
             unsupportedCount = journalSync.unsupportedCount + targetsSync.unsupportedCount,
             mealCount = journalMealCount(store.meals),
             onSyncNow = syncAll,
-            onLinked = syncAll,
+            onLinked = {
+                syncAll()
+                // Linking the vault turns photo and voice recognition on: ask its server for its card and messages.
+                scope.launch {
+                    val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
+                    ServerNotices.store?.refresh(config, force = true)
+                }
+            },
             onUnlinked = {
                 journalSync.unlinked()
                 targetsSync.unlinked()

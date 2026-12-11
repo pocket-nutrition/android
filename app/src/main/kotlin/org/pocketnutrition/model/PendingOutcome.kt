@@ -3,7 +3,7 @@ package org.pocketnutrition.model
 
 import org.pocketnutrition.api.ApiException
 
-/** Why a food saved without its figures still waits for them (website#212): the line under its slot says which. */
+/** Why a food saved without its figures still waits for them: the line under its slot says which. */
 enum class PendingReason {
     /** The phone has no connection: "Hors ligne · nouvel essai dans 24 s". */
     OFFLINE,

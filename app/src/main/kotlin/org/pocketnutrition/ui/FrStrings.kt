@@ -405,15 +405,21 @@ object FrStrings : AppStrings {
             "retrouve les aliments. Ils restent sur le téléphone jusqu’à la réception du résultat (7 jours au " +
             "maximum), puis ils sont supprimés. N’indiquez qu’un serveur de confiance."
     override val RECOGNITION_NOTICE_TITLE = "Reconnaissance photo et voix"
-    override val RECOGNITION_NOTICE_BODY =
-        "La reconnaissance photo et voix est un service expérimental, fourni gratuitement par le projet avec une " +
-            "capacité limitée. Il peut être ralenti ou interrompu. Vous pouvez utiliser un autre serveur compatible " +
-            "dans Paramètres › Serveur de reconnaissance."
-    override val RECOGNITION_NOTICE_SHORT = "Service expérimental et gratuit, à capacité limitée."
     override val RECOGNITION_CLOSED_BODY =
         "La reconnaissance photo et voix n’est pas encore ouverte. Vous pouvez utiliser votre propre serveur dans " +
             "Paramètres\u00A0› Serveur de reconnaissance."
-    override val RECOGNITION_NOTICE_MORE_A11Y = "En savoir plus sur ce service"
+    override val RECOGNITION_SERVER_ABOUT_TITLE = "À propos de ce serveur"
+    override val RECOGNITION_SERVER_PRIVACY_POLICY = "Politique de confidentialité"
+    override fun recognitionServerVersion(version: String) = "Version $version"
+    override fun serverNoticeFrom(server: String) = "Message de $server"
+    override val SERVER_NOTICE_READ_MORE = "Lire la suite"
+    override val SERVER_NOTICE_SHOW_LESS = "Réduire"
+    override val SERVER_NOTICE_DISMISS = "J’ai compris"
+    override val SERVER_NOTICE_LEARN_MORE = "En savoir plus"
+    override val OPEN_LINK_TITLE = "Ouvrir une page web\u00A0?"
+    override fun openLinkBody(server: String) = "Ce lien vient du serveur $server et s’ouvre dans votre navigateur\u00A0:"
+    override val OPEN_LINK_CANCEL = "Annuler"
+    override val OPEN_LINK_OPEN = "Ouvrir"
     override val VOICE_URL_LABEL = "Adresse du serveur"
     override val VOICE_KEY_LABEL = "Clé d’API (serveurs auto-hébergés uniquement)"
     override val VOICE_KEY_STORED = "Clé enregistrée — laissez vide pour la conserver"

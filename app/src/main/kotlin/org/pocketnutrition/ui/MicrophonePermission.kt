@@ -49,7 +49,7 @@ fun MicrophonePrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(Strings.active.MIC_EXPLAIN_TITLE, color = PnColor.InkDefault) },
-        text = { ExplainerWithNotice(Strings.active.MIC_EXPLAIN_BODY) },
+        text = { Text(Strings.active.MIC_EXPLAIN_BODY, color = PnColor.InkSoft) },
         confirmButton = {
             TextButton(onClick = onContinue) { Text(Strings.active.MIC_EXPLAIN_CONTINUE, color = PnColor.BrandLeafDeep) }
         },

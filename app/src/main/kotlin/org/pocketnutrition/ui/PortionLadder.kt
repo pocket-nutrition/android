@@ -132,7 +132,7 @@ fun PortionLadder(
     /** The weight field has the keyboard up, or no longer: the builder hides its total meanwhile. */
     onEditingWeightChange: (Boolean) -> Unit = {},
     /**
-     * The add screen's strip (website#211) has no "OK" under it: with this, an "OK" sits right of the field while
+     * The add screen's strip has no "OK" under it: with this, an "OK" sits right of the field while
      * the weight is typed, and ends the typing. False in the food sheet and the dish rows, whose own "OK" is below.
      */
     showsDoneWhileTyping: Boolean = false,
@@ -176,7 +176,7 @@ fun PortionLadder(
                                 )
                             }
                         is Shortcut.Pack ->
-                            // The whole pack is a portion like the others, a multiple of "1 Part" (website#215):
+                            // The whole pack is a portion like the others, a multiple of "1 Part":
                             // same tap and same lit state as a multiplier, at the pack's own factor.
                             if (row.basePortionG > 0) {
                                 val factor = shortcut.grams / row.basePortionG

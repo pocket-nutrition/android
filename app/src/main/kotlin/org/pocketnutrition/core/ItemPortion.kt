@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  * What a meal builder row needs to reopen as it was entered: its unit, its place on the portion ladder (base
  * portion, factor, serving unit and count), and the yield factors that convert its weight when its cooking
  * method changes. Saved on each item of a journal meal, so editing the meal later shows "2 filets" rather
- * than "1 portion" and still converts the weight (website#133).
+ * than "1 portion" and still converts the weight.
  *
  * Every value here came from the API when the row was built; the app stores it with the meal, as it stores
  * the meal's nutrients, and never makes one up. Optional on the item: a meal saved before the field existed

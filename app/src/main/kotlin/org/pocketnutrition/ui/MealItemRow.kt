@@ -229,7 +229,7 @@ internal fun MealItemRow(
 }
 
 /**
- * The cooking pill and the method sheet it opens: the tray's open row and a slot food's sheet (website#201)
+ * The cooking pill and the method sheet it opens: the tray's open row and a slot food's sheet
  * both use it.
  */
 @OptIn(ExperimentalMaterial3Api::class)

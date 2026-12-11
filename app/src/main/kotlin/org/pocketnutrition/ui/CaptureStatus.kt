@@ -100,7 +100,7 @@ internal fun captureNoticeFor(localId: String, addedRows: Int, skippedNames: Lis
     else -> CaptureNotice.Partly(addedRows, skippedNames)
 }
 
-/** A failure for good says why only when the server refused the account (website#232); others keep the short line. */
+/** A failure for good says why only when the server refused the account; others keep the short line. */
 internal fun failedBannerText(entry: Entry, strings: AppStrings): String =
     if (entry.issue == EntryIssue.NOT_ALLOWED) strings.RECOGNITION_CLOSED_BODY else strings.DICTATION_FAILED
 

@@ -9,7 +9,7 @@ import org.junit.Test
 import org.pocketnutrition.model.DictationHoldAction.Erase
 import org.pocketnutrition.model.DictationHoldAction.Send
 
-/** The dictation panel's clock and the 5 s send hold (website#202). iOS: DictationTests, the same cases. */
+/** The dictation panel's clock and the 5 s send hold. iOS: DictationTests, the same cases. */
 class DictationTest {
 
     @Test

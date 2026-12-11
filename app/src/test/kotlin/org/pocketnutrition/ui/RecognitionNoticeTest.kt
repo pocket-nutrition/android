@@ -10,9 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The recognition notice (website#229) is the deck's words, and its last sentence names a real place in the app:
+ * The recognition strings are the deck's words. The closed notice's last sentence names a real place in the app:
  * the settings tab, then the recognition server section, joined by a no-break space and "›". Renaming either label
- * without changing the notice would send people to a place that does not exist.
+ * without changing it would send people to a place that does not exist.
  */
 class RecognitionNoticeTest {
     private val root: JsonObject by lazy {
@@ -24,27 +24,6 @@ class RecognitionNoticeTest {
 
     private fun deckValue(key: String, language: String): String =
         deck.getValue(key).jsonObject.getValue(language).jsonPrimitive.content
-
-    private fun deckAndroidBody(language: String): String =
-        deck.getValue("body").jsonObject.getValue("platforms").jsonObject.getValue("android").jsonObject
-            .getValue(language).jsonPrimitive.content
-
-    @Test
-    fun `the body ends with the path to the app's own recognition server setting`() {
-        for (strings in listOf(FrStrings, EnStrings)) {
-            val path = "${strings.TAB_SETTINGS} › ${strings.VOICE_SETTINGS_TITLE}."
-            assertTrue(
-                "\"${strings.RECOGNITION_NOTICE_BODY}\" does not end with \"$path\"",
-                strings.RECOGNITION_NOTICE_BODY.endsWith(path),
-            )
-        }
-    }
-
-    @Test
-    fun `the body is the deck's Android value`() {
-        assertEquals(deckAndroidBody("fr"), FrStrings.RECOGNITION_NOTICE_BODY)
-        assertEquals(deckAndroidBody("en"), EnStrings.RECOGNITION_NOTICE_BODY)
-    }
 
     @Test
     fun `the recognition server section is the deck's, since photos and recordings both go there`() {
@@ -67,11 +46,30 @@ class RecognitionNoticeTest {
     }
 
     @Test
-    fun `the title, the short line and the button's label are the deck's`() {
+    fun `the title of the closed dialog is the deck's`() {
         for ((language, strings) in listOf("fr" to FrStrings, "en" to EnStrings)) {
             assertEquals(deckValue("title", language), strings.RECOGNITION_NOTICE_TITLE)
-            assertEquals(deckValue("short", language), strings.RECOGNITION_NOTICE_SHORT)
-            assertEquals(deckValue("moreA11y", language), strings.RECOGNITION_NOTICE_MORE_A11Y)
+        }
+    }
+
+    @Test
+    fun `the server card, the server message and the link confirmation are the deck's`() {
+        fun entry(group: String, key: String, language: String) =
+            root.getValue(group).jsonObject.getValue(key).jsonObject.getValue(language).jsonPrimitive.content
+        for ((language, strings) in listOf("fr" to FrStrings, "en" to EnStrings)) {
+            val value = { group: String, key: String -> entry(group, key, language) }
+            assertEquals(value("recognitionServer", "aboutTitle"), strings.RECOGNITION_SERVER_ABOUT_TITLE)
+            assertEquals(value("recognitionServer", "privacyPolicy"), strings.RECOGNITION_SERVER_PRIVACY_POLICY)
+            assertEquals(value("recognitionServer", "version").replace("{version}", "2026.12.3"), strings.recognitionServerVersion("2026.12.3"))
+            assertEquals(value("serverNotice", "from").replace("{server}", "reco.example.org"), strings.serverNoticeFrom("reco.example.org"))
+            assertEquals(value("serverNotice", "readMore"), strings.SERVER_NOTICE_READ_MORE)
+            assertEquals(value("serverNotice", "showLess"), strings.SERVER_NOTICE_SHOW_LESS)
+            assertEquals(value("serverNotice", "dismiss"), strings.SERVER_NOTICE_DISMISS)
+            assertEquals(value("serverNotice", "learnMore"), strings.SERVER_NOTICE_LEARN_MORE)
+            assertEquals(value("openLink", "title"), strings.OPEN_LINK_TITLE)
+            assertEquals(value("openLink", "body").replace("{server}", "reco.example.org"), strings.openLinkBody("reco.example.org"))
+            assertEquals(value("openLink", "cancel"), strings.OPEN_LINK_CANCEL)
+            assertEquals(value("openLink", "open"), strings.OPEN_LINK_OPEN)
         }
     }
 }

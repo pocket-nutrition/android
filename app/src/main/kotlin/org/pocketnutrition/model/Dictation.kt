@@ -4,7 +4,7 @@ package org.pocketnutrition.model
 import kotlin.math.floor
 
 /**
- * The dictation panel's clock (website#202): the seconds it shows, when it warns, and when "Effacer" asks first.
+ * The dictation panel's clock: the seconds it shows, when it warns, and when "Effacer" asks first.
  * iOS's `DictationClock` is the same rules, tested with the same cases.
  */
 object DictationClock {
@@ -52,7 +52,7 @@ sealed interface DictationHoldAction {
 data class DictationHoldStep(val next: DictationSendHold, val actions: List<DictationHoldAction>)
 
 /**
- * "Dictée envoyée · Annuler" (website#202): a stopped clip waits [WINDOW_SECONDS] on the phone before it is
+ * "Dictée envoyée · Annuler": a stopped clip waits [WINDOW_SECONDS] on the phone before it is
  * uploaded, so "Annuler" can still delete it with nothing sent. At most one clip waits; the snackbar is visible
  * exactly while [held] is not null. Times are seconds on any monotonic clock. iOS's `DictationSendHold` is the
  * same rules, tested with the same cases.

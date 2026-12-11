@@ -87,7 +87,7 @@ class VaultInbox(
     suspend fun prepareDrop(): VaultDropGrant = mintDrop(DROP_TTL_SECONDS, DROP_MAX_WRITES)
 
     /**
-     * A drop for asking the recognition server whether it takes this account's captures (website#232), and for
+     * A drop for asking the recognition server whether it takes this account's captures, and for
      * nothing else: never used for an upload, it expires by itself a minute later.
      */
     suspend fun prepareAccessCheckDrop(): VaultDropGrant = mintDrop(ACCESS_CHECK_DROP_TTL_SECONDS, ACCESS_CHECK_DROP_MAX_WRITES)

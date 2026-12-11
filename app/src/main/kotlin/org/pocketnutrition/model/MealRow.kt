@@ -28,7 +28,7 @@ import org.pocketnutrition.core.stepRawWeight
 // WHY THE BUILDER USES MealIngredient AND THE JOURNAL DOES NOT
 // MealIngredient carries the whole portion model — base portion, serving units, serving mode, yield
 // factors — because buildAnchors, shortcutProfile and describeQuantity all need it. A *saved* meal is a
-// record of what was eaten, but editing it later has to reopen each row as it was entered (website#133),
+// record of what was eaten, but editing it later has to reopen each row as it was entered,
 // so the item keeps the portion part of the row as an ItemPortion: unit, ladder position, serving units
 // and yield factors. The builder works in MealIngredient and converts once, at the save boundary; the
 // on-disk schema stays at version 1, the field being optional.
@@ -82,7 +82,7 @@ fun MealIngredient.asMealItem(): MealItem = if (isQuickAddRow) {
     portion = ItemPortion.of(this),
 )
 
-/** The food a row puts into a slot (website#201 part C), keeping the row's id so the add screen's ticks follow it. */
+/** The food a row puts into a slot, keeping the row's id so the add screen's ticks follow it. */
 fun MealIngredient.asSlotItem(): MealItem = asMealItem().copy(id = id)
 
 /**

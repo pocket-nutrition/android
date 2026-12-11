@@ -62,8 +62,8 @@ import org.pocketnutrition.model.MealItem
 
 /**
  * The meals kept on this device. Two tabs show it ([AppTabs]): Aujourd'hui ([todayOnly]), today's slots then
- * "Bilan du jour" ([TodayScreen], step 3 of website#191), and Journal, one day at a time ([JournalDayList],
- * step 4). Both share this screen's dialogs. The add action is the tab bar's FAB.
+ * "Bilan du jour" ([TodayScreen]), and Journal, one day at a time ([JournalDayList]).
+ * Both share this screen's dialogs. The add action is the tab bar's FAB.
  *
  * No counterpart in the sandbox — the prototype persists nothing. It exists because a food diary that
  * forgets is not a diary, and it is why the app needs its own privacy copy rather than the sandbox's
@@ -115,7 +115,7 @@ internal fun JournalScreen(
 
     val captureActions = CaptureActions(onOpenCapture, onSendCapture, onResendCapture) { captureToDelete = it }
     val slotCallbacks = SlotCallbacks(
-        openFood = slotFoods::open,
+        editSlotFood = slotFoods::open,
         deleteFood = slotFoods::delete,
         saveDish = { dishItems = it },
         deleteMeals = { meals -> meals.forEach(store::delete) },

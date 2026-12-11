@@ -130,7 +130,7 @@ interface AppStrings {
     /** contract: today.notLoggedYet — an empty slot: never "0 kcal". */
     val TODAY_NOT_LOGGED_YET: String
 
-    // contract: slotFoods.* (2.12.0), website#201. A slot on Aujourd'hui and in the Journal is one list of
+    // contract: slotFoods.* (2.12.0). A slot on Aujourd'hui and in the Journal is one list of
     // foods: a food's sheet, its swipe delete with "Annuler", and what an empty slot offers from yesterday.
 
     /** contract: slotFoods.editA11y — TalkBack action on a food row: opens its sheet. */
@@ -149,23 +149,23 @@ interface AppStrings {
     val SLOT_SAME_AS_YESTERDAY: String
     /**
      * contract: slotFoods.sameAsYesterdayLunch / sameAsLastNight (2.19.0) — the two lines of an empty Déjeuner or
-     * Dîner on Aujourd'hui, copying yesterday's Déjeuner or yesterday's Dîner (website#222).
+     * Dîner on Aujourd'hui, copying yesterday's Déjeuner or yesterday's Dîner.
      */
     val SLOT_SAME_AS_YESTERDAY_LUNCH: String
     val SLOT_SAME_AS_LAST_NIGHT: String
     /**
      * contract: slotFoods.added.one / many — the undo snackbar after that copy and after a dish is added from its
-     * detail; on the add screen, the strip's first line when several foods were added at once (website#211).
+     * detail; on the add screen, the strip's first line when several foods were added at once.
      */
     fun slotFoodsAdded(count: Int): String
 
-    // contract: slotFoods.* (2.13.0), website#201 part C. Every food is saved at once as its own record; one whose
+    // contract: slotFoods.* (2.13.0). Every food is saved at once as its own record; one whose
     // figures are still to come from POST /nutrition says so.
 
     /** contract: slotFoods.toCompute — a food saved offline: in place of its kcal, after a cloud icon. */
     val SLOT_FOOD_TO_COMPUTE: String
 
-    // contract: slotFoods.retry* (2.17.0), website#212. The one line under a slot holding a food to compute, in its
+    // contract: slotFoods.retry* (2.17.0). The one line under a slot holding a food to compute, in its
     // sheet and in the add screen's strip: why it waits and when the next attempt comes, with "Réessayer".
 
     /** contract: slotFoods.retryOffline — the last request found no connection; [seconds] counts down from 30. */
@@ -178,7 +178,7 @@ interface AppStrings {
     val SLOT_FOOD_RETRY_UNREACHABLE_A11Y: String
     /**
      * contract: slotFoods.addedFood — the undo snackbar after one food is added outside the add screen (a dish of
-     * one food from its detail); the add screen shows its strip instead (website#211).
+     * one food from its detail); the add screen shows its strip instead.
      */
     fun slotFoodAdded(food: String): String
     /** contract: slotFoods.trayComputing — after the add screen's slot total, foods the server is computing. */
@@ -285,7 +285,7 @@ interface AppStrings {
     val ABOUT_PRIVACY_VAULT: String
     val ABOUT_PRIVACY_LINK: String
     /**
-     * Client-authored (website#142): the card that gives the support address, after Privacy. The address
+     * Client-authored: the card that gives the support address, after Privacy. The address
      * itself is not copy and lives in [AboutScreen]. Same words as iOS's `aboutContact*`.
      */
     val ABOUT_CONTACT_TITLE: String
@@ -410,11 +410,11 @@ interface AppStrings {
     val ADD_TAB_DISHES: String
     val ADD_PILL_ALL: String
     val ADD_PILL_DISHES: String
-    /** contract: addScreen.pillFoods — also the header of Tout's first section (website#211). */
+    /** contract: addScreen.pillFoods — also the header of Tout's first section. */
     val ADD_PILL_FOODS: String
     /**
      * contract: addScreen.pillProducts (2.16.0: "Vendu en magasin", was "Produits") — also the header of Tout's
-     * second section (website#211).
+     * second section.
      */
     val ADD_PILL_PRODUCTS: String
     /** contract: addScreen.seeAllProducts (2.16.0) — the last row of Tout's products, before a chevron ›. */
@@ -443,18 +443,18 @@ interface AppStrings {
     /** contract: addScreen.close — the back arrow's description: every add is saved at once, nothing to discard. */
     val ADD_CLOSE: String
     /**
-     * contract: addScreen.done (2.15.0) — the filled button at the right of the collapsed tray (website#204). It
+     * contract: addScreen.done (2.15.0) — the filled button at the right of the collapsed tray. It
      * closes the add screen like [ADD_CLOSE]; not shown in dish mode, nor on the pulled-up tray.
      */
     val ADD_DONE: String
     /**
      * contract: addScreen.lastAdded (2.16.0) — what a screen reader calls the strip of the last add at the top of
-     * the collapsed slot bar (website#211).
+     * the collapsed slot bar.
      */
     val ADD_LAST_ADDED: String
     /**
      * contract: addScreen.dishDiscardTitle / Body / Confirm / Keep — dish mode, when leaving would drop a new
-     * dish holding foods or unsaved changes to a dish (website#197).
+     * dish holding foods or unsaved changes to a dish.
      */
     val DISH_DISCARD_TITLE: String
     val DISH_DISCARD_BODY: String
@@ -534,7 +534,7 @@ interface AppStrings {
     // pinned contract.
     /**
      * A capture row's title: what was captured and where its analysis stands, with the time it was taken
-     * ("Dictée en cours d’analyse · 12:40"). The row is about the processing, not a meal (website#195).
+     * ("Dictée en cours d’analyse · 12:40"). The row is about the processing, not a meal.
      */
     fun journalCaptureTitle(isPhoto: Boolean, stage: CaptureRowStage, time: String): String
     val PHOTO_START: String
@@ -556,29 +556,39 @@ interface AppStrings {
     val DICTATION_REVIEW: String
     fun dictationSkipped(added: Int, names: String): String
     val VOICE_DISMISS: String
-    /** contract: recognitionServer.title (2.23.0, website#231) — the section takes photos and voice alike. */
+    /** contract: recognitionServer.title (2.23.0) — the section takes photos and voice alike. */
     val VOICE_SETTINGS_TITLE: String
     /** contract: recognitionServer.body. */
     val VOICE_SETTINGS_BODY: String
-    // contract: recognitionNotice.* (2.22.0, website#229). What photo and voice recognition is, said wherever it is
-    // turned on or used: in full in the recognition server section, the vault's signed-out hero, the photo and
-    // microphone explainers and the dialog; [RECOGNITION_NOTICE_SHORT] plus an info button under the add screen's
-    // tiles and in the dictation panel. The body is the deck's `platforms.android` value: its path ends with
-    // [TAB_SETTINGS] and [VOICE_SETTINGS_TITLE] (RecognitionNoticeTest keeps them in step). Same words as iOS.
-    /** contract: recognitionNotice.title — the dialog's title. */
-    val RECOGNITION_NOTICE_TITLE: String
-    /** contract: recognitionNotice.body (platforms.android). */
-    val RECOGNITION_NOTICE_BODY: String
-    /** contract: recognitionNotice.short — where the body does not fit, always followed by the info button. */
-    val RECOGNITION_NOTICE_SHORT: String
-    /** contract: recognitionNotice.moreA11y — what a screen reader says for the info button. */
-    val RECOGNITION_NOTICE_MORE_A11Y: String
     /**
-     * contract: recognitionClosed.body (2.24.0, website#232), platforms.android. The recognition server does not
+     * contract: recognitionNotice.title (2.22.0) — the title of [RECOGNITION_CLOSED_BODY]'s dialog. The rest of
+     * recognitionNotice is deprecated since 2.25.0: the server now describes itself in its own card.
+     */
+    val RECOGNITION_NOTICE_TITLE: String
+    /**
+     * contract: recognitionClosed.body (2.24.0), platforms.android. The recognition server does not
      * take this account's captures: said in a dialog titled [RECOGNITION_NOTICE_TITLE] in place of recording or
-     * photographing, and as the status line of a capture it refused at upload. Same path as the notice's body.
+     * photographing, and as the status line of a capture it refused at upload.
      */
     val RECOGNITION_CLOSED_BODY: String
+    // contract: recognitionServer.aboutTitle, .privacyPolicy, .version (2.25.0). The "About this server" card
+    // under the address; its other lines are the server's own words.
+    val RECOGNITION_SERVER_ABOUT_TITLE: String
+    val RECOGNITION_SERVER_PRIVACY_POLICY: String
+    fun recognitionServerVersion(version: String): String
+    // contract: serverNotice.* (2.25.0). The card under the capture tiles that shows a recognition server's
+    // newest unseen message. {server} is always the host of the configured address, never a name the server
+    // gives itself, so one server cannot pass for another.
+    fun serverNoticeFrom(server: String): String
+    val SERVER_NOTICE_READ_MORE: String
+    val SERVER_NOTICE_SHOW_LESS: String
+    val SERVER_NOTICE_DISMISS: String
+    val SERVER_NOTICE_LEARN_MORE: String
+    // contract: openLink.* (2.25.0). Asked before any address a server gave is opened in the browser.
+    val OPEN_LINK_TITLE: String
+    fun openLinkBody(server: String): String
+    val OPEN_LINK_CANCEL: String
+    val OPEN_LINK_OPEN: String
     val VOICE_URL_LABEL: String
     val VOICE_KEY_LABEL: String
     val VOICE_KEY_STORED: String
@@ -634,7 +644,7 @@ interface AppStrings {
     val VOICE_CONTINUE: String
     val VOICE_NOTHING_ADDED: String
 
-    // contract: dictation.* (2.14.0), website#202. The dictation panel the "Dicter" tile opens (variant B): a modal
+    // contract: dictation.* (2.14.0). The dictation panel the "Dicter" tile opens (variant B): a modal
     // bottom sheet with the seconds out of 60, "Arrêter et envoyer" and "Effacer", then a 5 s "Dictée envoyée · Annuler".
 
     /** contract: dictation.panelTitle — the panel's title after the red dot; [slot] is the slot's name. */

@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The recognition server's allow-list (website#232): the advisory `GET /access` closes only on an explicit "no",
+ * The recognition server's allow-list: the advisory `GET /access` closes only on an explicit "no",
  * and a capture refused at upload with 403 `account_not_allowed` ends for good, its file released.
  */
 class RecognitionAccessTest {

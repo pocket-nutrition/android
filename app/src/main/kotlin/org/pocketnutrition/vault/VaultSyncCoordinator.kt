@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import org.pocketnutrition.model.JournalStore
 import org.pocketnutrition.model.MealRecordPayload
 import org.pocketnutrition.model.RecordChange
@@ -22,18 +23,17 @@ import org.pocketnutrition.model.toRecord
 import org.pocketnutrition.model.toSavedMeal
 
 /**
- * Where the sync bookkeeping lives: one small file per kind of record. Not a secret (record ids and
- * revision numbers), excluded from backup with the data it describes.
+ * Where sync bookkeeping lives: one small file per kind of record. Not a secret (record ids and revision
+ * numbers), excluded from backup with the data it describes.
  */
-class VaultSyncStateFile(private val file: File) {
-    fun load(): VaultSyncState? =
-        runCatching { vaultJson.decodeFromString(VaultSyncState.serializer(), file.readText()) }.getOrNull()
+open class VaultStateFile<T>(private val file: File, private val serializer: KSerializer<T>) {
+    fun load(): T? = runCatching { vaultJson.decodeFromString(serializer, file.readText()) }.getOrNull()
 
-    fun save(state: VaultSyncState) {
+    fun save(state: T) {
         runCatching {
             file.parentFile?.mkdirs()
             val temporary = File(file.parentFile, "${file.name}.tmp")
-            temporary.writeText(vaultJson.encodeToString(VaultSyncState.serializer(), state))
+            temporary.writeText(vaultJson.encodeToString(serializer, state))
             temporary.renameTo(file)
         }
     }
@@ -41,6 +41,18 @@ class VaultSyncStateFile(private val file: File) {
     fun clear() {
         file.delete()
     }
+}
+
+class VaultSyncStateFile(file: File) : VaultStateFile<VaultSyncState>(file, VaultSyncState.serializer())
+
+/**
+ * Vault work that rides on a coordinator's passes, after its own records' sync, and is forgotten with them
+ * when the phone is unlinked (the journal's sync deletes spent capture records).
+ */
+interface VaultSyncFollower {
+    /** Runs on the coordinator's scope, after a pass that reached the server. */
+    suspend fun afterSync(session: VaultStoredSession, server: VaultServer)
+    fun unlinked()
 }
 
 /** What a coordinator shows on the vault screen. */
@@ -73,6 +85,7 @@ class VaultSyncCoordinator<P>(
     private val scope: CoroutineScope,
     /** Called when the server says this device is no longer linked. */
     private val onUnauthorized: () -> Unit = {},
+    private val follower: VaultSyncFollower? = null,
 ) {
     var status: VaultSyncStatus by mutableStateOf(VaultSyncStatus.OFF)
         private set
@@ -115,6 +128,7 @@ class VaultSyncCoordinator<P>(
         pending?.cancel()
         state = null
         stateFile.clear()
+        follower?.unlinked()
         status = VaultSyncStatus.OFF
         unsupportedCount = 0
     }
@@ -154,8 +168,9 @@ class VaultSyncCoordinator<P>(
         val snapshot = boundState(session)
         if (state != snapshot) store(snapshot)
         val values = local.snapshot()
+        val server = makeServer(session.serverUrl)
         val result = withContext(Dispatchers.Default) {
-            VaultRecordSync(session, makeServer(session.serverUrl), codec, crypto()).run(values, snapshot)
+            VaultRecordSync(session, server, codec, crypto()).run(values, snapshot)
         }
         // Back on the scope's thread: the person may have edited meanwhile, so merge into the CURRENT state.
         val current = state ?: return
@@ -164,6 +179,10 @@ class VaultSyncCoordinator<P>(
         local.apply(applicable, result.deletes)
         store(current.merging(result, applicable, edited, codec))
         unsupportedCount = result.unsupported.size
+        // Offline or no longer linked: the follower's calls would fail the same way, its work waits for the next pass.
+        if (result.failure != VaultSyncFailure.OFFLINE && result.failure != VaultSyncFailure.UNAUTHORIZED) {
+            follower?.afterSync(session, server)
+        }
         status = when (result.failure) {
             null -> VaultSyncStatus.IDLE
             VaultSyncFailure.OFFLINE -> VaultSyncStatus.OFFLINE
@@ -185,7 +204,7 @@ class VaultSyncCoordinator<P>(
     private companion object {
         /**
          * Ten seconds after the last change: an add, an edit and its computed figures, or a delete undone within
-         * its 5 s, go up as one write rather than several (website#201 part C).
+         * its 5 s, go up as one write rather than several.
          */
         const val DEBOUNCE_MS = 10_000L
     }

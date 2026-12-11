@@ -30,9 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -58,7 +56,7 @@ import org.pocketnutrition.model.DictationClock
 import org.pocketnutrition.model.DictationPhase
 
 /**
- * The dictation panel (website#202, variant B): a modal bottom sheet over the add screen while recording, with a
+ * The dictation panel (variant B): a modal bottom sheet over the add screen while recording, with a
  * red dot and "Dictée · Dîner", one hint line, a ring with the seconds out of 60, a level meter, "Arrêter et
  * envoyer" and "Effacer". From 50 s the ring and "encore N s" turn amber and the hint says what happens at 60 s.
  *
@@ -70,7 +68,6 @@ import org.pocketnutrition.model.DictationPhase
 internal fun DictationPanel(host: CaptureHost, slotName: String) {
     if (!host.isRecording) return
     val strings = Strings.active
-    var showsNotice by remember { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = host::sendRecording,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -93,13 +90,6 @@ internal fun DictationPanel(host: CaptureHost, slotName: String) {
             val title = strings.dictationPanelTitle(slotName)
             PanelTitle(title)
             PanelHint(nearLimit)
-            // website#229. The dialog opens over the panel; the recording goes on underneath, as with "Effacer".
-            RecognitionShortLine(
-                onOpen = { showsNotice = true },
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                textAlign = TextAlign.Center,
-            )
             TimeRing(elapsed, phase, label = title, modifier = Modifier.padding(top = 22.dp))
             LevelMeter(host.levels, Modifier.padding(top = 18.dp))
             Button(
@@ -122,7 +112,6 @@ internal fun DictationPanel(host: CaptureHost, slotName: String) {
         }
     }
     if (host.confirmingErase) EraseConfirmDialog(host)
-    if (showsNotice) RecognitionNoticeDialog(onDismiss = { showsNotice = false })
 }
 
 /** The red dot and "Dictée · Dîner", read as the panel's heading. */

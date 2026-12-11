@@ -11,7 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * A transport failure tells "Hors ligne" from "Serveur injoignable" without a network permission (website#212):
+ * A transport failure tells "Hors ligne" from "Serveur injoignable" without a network permission:
  * the phone has no connection when the name does not resolve or no route exists; it is online when the host
  * refuses or does not answer in time. The messages are Android's own.
  */
@@ -28,7 +28,7 @@ class TransportFailureTest {
             ConnectException("failed to connect to /10.0.2.2 (port 9): connect failed: ECONNREFUSED (Connection refused)")
                 to ApiException.Unreachable,
             ConnectException() to ApiException.Unreachable,
-            SocketTimeoutException("failed to connect to /10.255.255.1 (port 80) after 15000ms") to ApiException.TimedOut,
+            SocketTimeoutException("failed to connect to /192.0.2.1 (port 80) after 15000ms") to ApiException.TimedOut,
             EOFException() to ApiException.Offline,
             IOException("unexpected end of stream") to ApiException.Offline,
         )

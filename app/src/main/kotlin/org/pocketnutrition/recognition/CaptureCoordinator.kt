@@ -22,7 +22,7 @@ val Entry.needsNetwork: Boolean get() = state == EntryState.PENDING_UPLOAD || st
  * [Uploads] (one upload per entry, process-wide). So cancelling a loop here ([stop], or [sendNow]
  * restarting one) never loses a ticket nor sends a recording twice.
  *
- * A dictation just stopped is [hold]: stored, but not sent while "Dictée envoyée · Annuler" shows (website#202).
+ * A dictation just stopped is [hold]: stored, but not sent while "Dictée envoyée · Annuler" shows.
  * Nothing here sends a held entry, not even [start] on a return to the foreground, until it is [release]d (or
  * deleted). The hold lives in memory only: after the app is killed, the stored entry is sent at the next start,
  * like any other.

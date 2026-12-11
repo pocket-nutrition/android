@@ -151,8 +151,8 @@ suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (B
 }
 
 /**
- * Asks the recognition server, before a recording or photo starts, whether it takes this account's captures
- * (website#232). Only an explicit "no" is [RecognitionAccess.CLOSED]; everything else goes ahead as before: a
+ * Asks the recognition server, before a recording or photo starts, whether it takes this account's captures.
+ * Only an explicit "no" is [RecognitionAccess.CLOSED]; everything else goes ahead as before: a
  * server with a shared key (never subject to the allow-list), no linked vault, a drop that could not be minted, a
  * server without the route, any error or no answer at all. The upload's 403 stays the real gate.
  *

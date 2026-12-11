@@ -25,7 +25,7 @@ import org.pocketnutrition.model.pendingOutcome
 import org.pocketnutrition.model.requestedFoods
 
 /**
- * The `pending` records' figures, asked from `POST /nutrition` (website#201 part C, website#212): right after an
+ * The `pending` records' figures, asked from `POST /nutrition`: right after an
  * add or an edit ([compute]), and again in attempts ([retryNow]) every 30 s while the app is in front ([start],
  * [stop]), at its return to the front, after any answer, and on "Réessayer". [PendingRetry] holds the rules; this
  * runs them. Nothing runs in the background and no network permission is needed: the error says whether the phone

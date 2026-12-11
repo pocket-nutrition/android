@@ -92,6 +92,8 @@ data class VaultRecord(
     val ciphertext: String,
     val deleted: Boolean,
     val seq: Long,
+    /** The server's last write to the record, ISO 8601 (see `vaultTimestampMs`). Absent from older servers. */
+    @SerialName("updated_at") val updatedAt: String? = null,
 )
 
 @Serializable

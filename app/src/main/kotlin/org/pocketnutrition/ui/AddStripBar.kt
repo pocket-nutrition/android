@@ -39,14 +39,14 @@ import org.pocketnutrition.model.SlotFood
 import org.pocketnutrition.model.asMealIngredient
 import org.pocketnutrition.model.foodFigures
 
-// The last add, at the top of the add screen's slot bar (website#211, variant D+1):
+// The last add, at the top of the add screen's slot bar (variant D+1):
 //
 //     Pizza margherita · 480 kcal          Annuler
 //     [ Demi ][ 1 Part ][ Double ]
 //     [ − ][        200 g ✏️        ][ + ]
 //     [              OK              ]
 //
-// While it is open it replaces the bar's summary and "Terminé"; its "OK" folds it and they come back (website#223).
+// While it is open it replaces the bar's summary and "Terminé"; its "OK" folds it and they come back.
 // The ladder and the weight row are the food sheet's `PortionLadder`, and every change goes to the same writer
 // (`SlotFoodActions.edit`), so the two places cannot drift apart. As iOS `AddStripView`.
 
@@ -124,8 +124,8 @@ internal class LastAdd(private val live: LiveSlot?) {
  * portion ladder and weight row. Several foods added at once (a recipe, a dish, a dictation) show "3 aliments
  * ajoutés" and their summed kcal only: a ladder means nothing for several foods, whose sheets are a tap away in
  * the tray. So does a quick add, which has no portion. A food still waiting for its figures shows the retry line
- * under the first line (website#212). Last comes "OK", which only folds the strip: every change is already saved
- * (website#223). While the weight is typed, the ladder and that line fold to the field, "Annuler" and that "OK"
+ * under the first line. Last comes "OK", which only folds the strip: every change is already saved.
+ * While the weight is typed, the ladder and that line fold to the field, "Annuler" and that "OK"
  * hide, and the field's own "OK" sits right of it: never two on screen.
  */
 @Composable

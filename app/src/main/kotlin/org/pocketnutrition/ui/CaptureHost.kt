@@ -79,7 +79,7 @@ internal fun showsCaptureVaultLock(vaultLinked: Boolean?): Boolean = captureTap(
 
 /**
  * The add screen's dictation and meal photo, started from the Photo and Dicter tiles (meal-logging topic 3;
- * the search field's microphone went in website#202). As iOS's `DictationSession`.
+ * the search field's microphone is gone). As iOS's `DictationSession`.
  *
  * Every recording or photo becomes a stored `PENDING_UPLOAD` entry BEFORE any network call, then the
  * coordinator sends it, and `onCaptured` tells the screen so it can add the result when it is in. What
@@ -88,7 +88,7 @@ internal fun showsCaptureVaultLock(vaultLinked: Boolean?): Boolean = captureTap(
  *
  * Without a linked vault account a tap explains in one sentence that the vault is needed, with "Activer"
  * leading to the vault setup; never to a capture. With one, the recognition server is asked first whether it takes
- * this account (website#232): if not, [RecognitionClosedDialog] says so before any permission prompt, explainer,
+ * this account: if not, [RecognitionClosedDialog] says so before any permission prompt, explainer,
  * recording, camera or library, and nothing is captured. The first photo is preceded by [PhotoExplainerDialog], as
  * the first recording is by the microphone explainer.
  *
@@ -113,7 +113,7 @@ class CaptureHost internal constructor() {
     internal var photoExplainer by mutableStateOf(false)
     internal var cameraDenied by mutableStateOf(false)
     internal var explainVault by mutableStateOf(false)
-    /** The recognition server is being asked whether it takes this account (website#232): taps wait for it. */
+    /** The recognition server is being asked whether it takes this account: taps wait for it. */
     internal var checkingAccess by mutableStateOf(false)
     /** It said no: [RecognitionClosedDialog] shows, and nothing was recorded or opened. */
     internal var recognitionClosed by mutableStateOf(false)

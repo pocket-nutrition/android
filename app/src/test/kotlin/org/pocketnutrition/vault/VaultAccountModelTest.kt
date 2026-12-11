@@ -54,7 +54,7 @@ class VaultAccountModelTest {
     }
 
     @Test
-    fun `a logout from a screen opened signed in leaves the form ready for a server check (#174)`() = runBlocking {
+    fun `a logout from a screen opened signed in leaves the form ready for a server check`() = runBlocking {
         model().createAccount("alice")
         // The vault screen builds its model when it opens: from the stored session, with no server known.
         val reopened = model()

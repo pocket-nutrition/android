@@ -388,14 +388,20 @@ object EnStrings : AppStrings {
             "stay on the phone until the result has been received (7 days at most), then they are deleted. Only " +
             "use a server you trust."
     override val RECOGNITION_NOTICE_TITLE = "Photo and voice recognition"
-    override val RECOGNITION_NOTICE_BODY =
-        "Photo and voice recognition is an experimental service, provided free by the project with limited " +
-            "capacity. It may be slowed down or interrupted. You can use another compatible server in " +
-            "Settings › Recognition server."
-    override val RECOGNITION_NOTICE_SHORT = "Experimental, free service with limited capacity."
     override val RECOGNITION_CLOSED_BODY =
         "Photo and voice recognition is not open yet. You can use your own server in Settings\u00A0› Recognition server."
-    override val RECOGNITION_NOTICE_MORE_A11Y = "More about this service"
+    override val RECOGNITION_SERVER_ABOUT_TITLE = "About this server"
+    override val RECOGNITION_SERVER_PRIVACY_POLICY = "Privacy policy"
+    override fun recognitionServerVersion(version: String) = "Version $version"
+    override fun serverNoticeFrom(server: String) = "Message from $server"
+    override val SERVER_NOTICE_READ_MORE = "Read more"
+    override val SERVER_NOTICE_SHOW_LESS = "Show less"
+    override val SERVER_NOTICE_DISMISS = "Got it"
+    override val SERVER_NOTICE_LEARN_MORE = "Learn more"
+    override val OPEN_LINK_TITLE = "Open a web page?"
+    override fun openLinkBody(server: String) = "This link comes from the server $server and opens in your browser:"
+    override val OPEN_LINK_CANCEL = "Cancel"
+    override val OPEN_LINK_OPEN = "Open"
     override val VOICE_URL_LABEL = "Server address"
     override val VOICE_KEY_LABEL = "API key (self-hosted servers only)"
     override val VOICE_KEY_STORED = "Key saved — leave empty to keep it"

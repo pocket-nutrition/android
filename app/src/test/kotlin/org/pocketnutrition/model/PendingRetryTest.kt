@@ -12,7 +12,7 @@ import org.pocketnutrition.model.PendingRetry.Phase.Attempting
 import org.pocketnutrition.model.PendingRetry.Phase.Idle
 import org.pocketnutrition.model.PendingRetry.Phase.Waiting
 
-/** When pending foods are asked again (website#212). The same cases as iOS `PendingRetryTests`; times in ms. */
+/** When pending foods are asked again. The same cases as iOS `PendingRetryTests`; times in ms. */
 class PendingRetryTest {
 
     private val retry = PendingRetry()

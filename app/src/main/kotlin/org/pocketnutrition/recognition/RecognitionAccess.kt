@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 
-// Whether the recognition server takes this account's captures (website#232). The project's server only queues
+// Whether the recognition server takes this account's captures. The project's server only queues
 // captures from vault accounts on its allow-list: the app asks first (`GET /access`) so a person not on it is
 // told before recording or photographing, and a capture refused anyway at upload (403 `account_not_allowed`)
 // ends for good. Pure, so both answers are classified in unit tests. As iOS `RecognitionAccess`.

@@ -57,7 +57,7 @@ import org.pocketnutrition.model.Macros
 import org.pocketnutrition.model.isQuickAddRow
 
 // The dish in progress, in a tray at the bottom of the add screen in dish mode (meal-logging step 6). As iOS
-// `MealBuilderView+Tray`. Meal mode has no draft: its tray is the slot itself (`SlotTray`, website#201 part C).
+// `MealBuilderView+Tray`. Meal mode has no draft: its tray is the slot itself (`SlotTray`).
 //
 // Collapsed: "Gratin · 2 aliments ⌃", the live kcal and P/G/L, and "Enregistrer le plat". Pulled up (a tap on
 // the summary, or dragging it up): the dish's title, its rows with their kcal, one open at a time with its

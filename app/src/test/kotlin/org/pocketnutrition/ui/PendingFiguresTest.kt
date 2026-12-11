@@ -29,7 +29,7 @@ import org.pocketnutrition.model.isAwaitingFigures
 import org.pocketnutrition.model.slotFoods
 
 /**
- * Pending foods asked again every 30 s while the app is in front (website#212), against a real journal file, a
+ * Pending foods asked again every 30 s while the app is in front, against a real journal file, a
  * fake `POST /nutrition` and a fake clock whose timer fires only when the test says so: a food added offline is
  * computed when the timer fires once the network is back, without leaving the app; "Réessayer" never overlaps an
  * attempt; a 4xx writes the food unavailable; a 5xx waits as "Serveur injoignable".

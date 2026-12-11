@@ -49,8 +49,8 @@ import org.pocketnutrition.recognition.Entry
  * The Journal tab's content (meal-logging topic 2): one day at a time, picked from a week strip, then the
  * day's figures and its four slots, each with its foods. As iOS `JournalDayView`.
  *
- * The day's meals and sums and the slot itself ([SlotSection]) are in JournalSlots.kt, shared with Aujourd'hui
- * (website#201). The figures follow the `day-slot-totals` rule (each rounded once from its own sum) and print
+ * The day's meals and sums and the slot itself ([SlotSection]) are in JournalSlots.kt, shared with Aujourd'hui.
+ * The figures follow the `day-slot-totals` rule (each rounded once from its own sum) and print
  * through [formatGroupedNumber]. No time is shown (decision 13): a meal's time stays stored, for order and the
  * vault record, and a food moves to another slot from its sheet.
  */

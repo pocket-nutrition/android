@@ -68,7 +68,7 @@ internal sealed interface FoodSheetStatus {
 }
 
 /**
- * What the person does to the foods of a slot, on Aujourd'hui, in the Journal and in the add screen (website#201):
+ * What the person does to the foods of a slot, on Aujourd'hui, in the Journal and in the add screen:
  * add foods, open a food's sheet, change its portion or cooking, delete it with "Annuler", and copy a slot of
  * yesterday into an empty one. Each action goes through the rules of `SlotFoods.kt` (shared with iOS) and lands in
  * the journal at once; a record whose figures changed is written `pending` and computed by `POST /nutrition` right
@@ -88,7 +88,7 @@ internal class SlotFoodActions(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     wait: suspend (Long) -> Unit = { delay(it) },
 ) {
-    /** The pending records' figures and their retries: the line under a slot reads it (website#212). */
+    /** The pending records' figures and their retries: the line under a slot reads it. */
     val pending = PendingFigures(store, scope, analyse, now, wait)
 
     /** The food whose sheet is open, by its item id: the sheet follows it across a split out of an older meal. */
@@ -128,7 +128,7 @@ internal class SlotFoodActions(
      * Foods put into [slot] at once, one record each, dated from [savedAtEpochMs] (the add screen's day and slot,
      * a capture's time), their figures asked right after. Then "« Riz » ajouté · Annuler" or "N aliments ajoutés ·
      * Annuler" for 5 s, one undo for the whole action, unless [offersUndo] is false: the add screen carries its own
-     * "Annuler" in the slot bar's strip (website#211) and hands the returned patch back to [undoAdd].
+     * "Annuler" in the slot bar's strip and hands the returned patch back to [undoAdd].
      */
     fun add(items: List<MealItem>, slot: MealSlot, savedAtEpochMs: Long, offersUndo: Boolean = true): JournalPatch? {
         if (items.isEmpty()) return null
@@ -161,7 +161,7 @@ internal class SlotFoodActions(
     // ── The sheet ───────────────────────────────────────────────────────────
 
     /** The open food and the meal holding it, while both are still in the journal. */
-    fun openFood(): Pair<SavedMeal, MealItem>? {
+    fun editSlotFood(): Pair<SavedMeal, MealItem>? {
         val id = openItemId ?: return null
         val meal = mealHolding(id, store.meals) ?: return null
         return meal to (meal.items.firstOrNull { it.id == id } ?: return null)
@@ -199,7 +199,7 @@ internal class SlotFoodActions(
     }
 
     /**
-     * A portion change to the food [itemId], from its sheet or the add screen's strip (website#211): one writer for
+     * A portion change to the food [itemId], from its sheet or the add screen's strip: one writer for
      * both, written 400 ms after the last change, then computed.
      */
     fun edit(itemId: String, row: MealIngredient) {
@@ -341,7 +341,7 @@ internal class SlotFoodActions(
     /**
      * "« Haricots verts » supprimé · Annuler", for [windowMs] (null: until the returned job is cancelled); a newer
      * snackbar replaces it. [onClosed] runs when it goes without "Annuler": timed out, replaced or cancelled. The
-     * dictation's "Dictée envoyée" shares it, so one snackbar shows at a time (website#202).
+     * dictation's "Dictée envoyée" shares it, so one snackbar shows at a time.
      */
     fun offerUndo(message: String, windowMs: Long? = UNDO_WINDOW_MS, onClosed: () -> Unit = {}, undo: () -> Unit): Job {
         snackbarJob?.cancel()

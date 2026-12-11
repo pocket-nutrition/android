@@ -99,6 +99,18 @@ class EntryStore(
     private var unreadable = false
     private val deletedWhileUnreadable = mutableSetOf<String>()
 
+    /**
+     * Every entry on disk is in [entries]: the file parsed, and no entry was kept undecoded. Otherwise the list
+     * may miss entries, and nothing may be concluded from an entry being absent.
+     */
+    val isIntact: Boolean get() = !unreadable && preserved.isEmpty()
+
+    /**
+     * Called with each entry [remove] takes out: a capture deleted, dismissed, or imported here (all of which go
+     * through [deleteCapture]). Retention's purge at launch does not call it.
+     */
+    var onRemove: ((Entry) -> Unit)? = null
+
     init {
         File(file.parentFile, "${file.name}.tmp").delete() // a write interrupted by a kill
         audioDir.mkdirs()
@@ -157,6 +169,7 @@ class EntryStore(
         if (unreadable) deletedWhileUnreadable += localId
         val saved = persist()
         if (saved) entry.audioFile?.let { File(audioDir, it).delete() }
+        onRemove?.invoke(entry)
         return saved
     }
 

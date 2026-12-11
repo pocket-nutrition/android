@@ -50,10 +50,10 @@ import org.pocketnutrition.model.foodFigures
 import org.pocketnutrition.model.isAwaitingFigures
 
 /**
- * A food's sheet (website#201, topic 1), opened by a tap on its row on Aujourd'hui, in the Journal or in the add
+ * A food's sheet (topic 1), opened by a tap on its row on Aujourd'hui, in the Journal or in the add
  * screen's tray: its name and kcal, the cooking pill and the portion ladder, the P/G/L line with where the change
- * stands, "OK", "Signaler" (a secondary button, website#205) and "Supprimer l'aliment". No slot control: a food
- * stays in its slot (website#221).
+ * stands, "OK", "Signaler" (a secondary button) and "Supprimer l'aliment". No slot control: a food
+ * stays in its slot.
  *
  * Every change is saved at once by [SlotFoodActions] (written 400 ms after the last step, then computed by the
  * server, or later when it cannot be reached); "OK" only closes. A quick add has no portion or cooking: its sheet
@@ -64,7 +64,7 @@ import org.pocketnutrition.model.isAwaitingFigures
 @Composable
 internal fun SlotFoodSheet(actions: SlotFoodActions) {
     if (actions.openItemId == null) return
-    val open = actions.openFood()
+    val open = actions.editSlotFood()
     if (open == null) {
         // The food went meanwhile (its slot deleted, the vault's copy won): nothing left to edit.
         LaunchedEffect(Unit) { actions.close() }
@@ -171,7 +171,7 @@ private fun StatusLine(item: MealItem, status: FoodSheetStatus, lang: String) {
 
 /**
  * "Signaler", full width under "OK": the design system's ghost button (`.btn-ghost`, a leaf-deep label and 1.5 dp
- * outline on no fill), so it reads as the sheet's second action rather than a footnote (website#205).
+ * outline on no fill), so it reads as the sheet's second action rather than a footnote.
  */
 @Composable
 private fun ReportButton(onClick: () -> Unit) {
@@ -201,7 +201,7 @@ private fun ReportButton(onClick: () -> Unit) {
 }
 
 /**
- * "OK", full width and filled: closes the food sheet, or the add screen's strip (website#223). Nothing to save,
+ * "OK", full width and filled: closes the food sheet, or the add screen's strip. Nothing to save,
  * every change already is.
  */
 @Composable

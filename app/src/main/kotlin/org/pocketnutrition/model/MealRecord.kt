@@ -107,8 +107,8 @@ data class MealRecordPayload(
     /** v2: every nutrient the engine returned, keyed by API field name. */
     val nutrients: Map<String, Double>? = null,
     /**
-     * Written only as `true`: the meal's figures are still to be asked from `POST /nutrition` (website#201 part
-     * C). Local: the vault sync holds such a record back until it is computed, so it never reaches another
+     * Written only as `true`: the meal's figures are still to be asked from `POST /nutrition`.
+     * Local: the vault sync holds such a record back until it is computed, so it never reaches another
      * device. Additive, like the item fields: an older reader ignores it.
      */
     val pending: Boolean? = null,

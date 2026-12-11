@@ -26,6 +26,9 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +54,9 @@ import org.pocketnutrition.model.MealShortcutsStore
 import org.pocketnutrition.model.RecentFood
 import org.pocketnutrition.model.SavedMeal
 import org.pocketnutrition.model.asMealItem
+import org.pocketnutrition.recognition.NOTICES_REFRESH_INTERVAL_MS
+import org.pocketnutrition.recognition.RecognitionSettings
+import org.pocketnutrition.recognition.ServerNotices
 import org.pocketnutrition.model.favouriteOf
 import org.pocketnutrition.model.recentSections
 
@@ -62,6 +68,23 @@ import org.pocketnutrition.model.recentSections
 private const val RECENTS_LIMIT = 8
 
 // ── Field empty ─────────────────────────────────────────────────────────────
+
+/**
+ * The recognition server's message card, under the tiles. Opening the add screen is also when its messages are
+ * asked for again, at most once per [NOTICES_REFRESH_INTERVAL_MS]; the cached answer shows meanwhile.
+ */
+@Composable
+private fun RecognitionServerNotice() {
+    val baseUrl = remember { RecognitionSettings.baseUrl }
+    LaunchedEffect(baseUrl) {
+        val store = ServerNotices.store ?: return@LaunchedEffect
+        store.ensureLoaded()
+        // Off the main thread: reading the config may decrypt the key through the Keystore.
+        val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
+        store.refresh(config, force = false)
+    }
+    ServerNoticeCard(baseUrl, modifier = Modifier.padding(top = 6.dp))
+}
 
 /** The tiles, then the tabs and the selected tab's list. */
 @Composable
@@ -111,24 +134,20 @@ private fun CaptureTiles(capture: CaptureHost?, compact: Boolean, onBarcode: () 
                 CaptureTile(strings.ADD_TILE_DICTATE, R.drawable.ic_mic, locked = locked, onClick = capture::tapMic, modifier = Modifier.weight(1f))
             }
         }
-        // website#229: what photo and voice recognition is, one tap away: an "i" beside the vault line while
-        // locked, the short line once Photo and Dicter work. Nothing while the vault is still being read.
-        var showsNotice by remember { mutableStateOf(false) }
         if (locked) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(strings.ADD_VAULT_LINE, color = PnColor.InkSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                RecognitionInfoButton(onOpen = { showsNotice = true })
                 TextButton(onClick = capture::openVault, modifier = Modifier.heightIn(min = 40.dp)) {
                     Text(strings.ADD_VAULT_ACTIVATE, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         } else if (capture?.vaultLinked == true && !compact) {
-            RecognitionShortLine(onOpen = { showsNotice = true }, modifier = Modifier.padding(start = 4.dp))
+            // Photo and Dicter work, so a recognition server is in use: its newest unseen message, if it has one.
+            RecognitionServerNotice()
         }
-        if (showsNotice) RecognitionNoticeDialog(onDismiss = { showsNotice = false })
     }
 }
 

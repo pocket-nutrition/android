@@ -48,7 +48,7 @@ fun PhotoExplainerDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(Strings.active.PHOTO_EXPLAINER_TITLE, color = PnColor.InkDefault) },
-        text = { ExplainerWithNotice(Strings.active.PHOTO_EXPLAINER_BODY) },
+        text = { Text(Strings.active.PHOTO_EXPLAINER_BODY, color = PnColor.InkSoft) },
         confirmButton = {
             TextButton(onClick = onContinue) { Text(Strings.active.MIC_EXPLAIN_CONTINUE, color = PnColor.BrandLeafDeep) }
         },

@@ -7,13 +7,9 @@
 # compiles, and makes every build depend on dl.google.com staying up. Baking it in makes the pipeline
 # fast and hermetic.
 #
-# WHY IT LIVES HERE rather than in pocket-nutrition-ci-tools: that repo builds one image (Alpine +
-# kubectl) from a Dockerfile at its root, and its published path is already consumed by the api and
-# sandbox deploy jobs. Adding a second image there would mean restructuring it and risking those.
-# The Android build environment is also a detail of this repo, so it belongs to this repo.
+# The Android build environment is a detail of this repo, so its image lives in this repo.
 #
-# No CI pipeline is included in this fork — if you add one, build and push this image only when
-# this file changes, not on every commit.
+# Built by the CI image workflow, only when this file changes, not on every commit.
 
 FROM eclipse-temurin:21-jdk-noble
 
@@ -48,9 +44,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # NODE IS NOT OPTIONAL, even though nothing in this project is JavaScript.
 #
-# Most Actions-compatible CI runners (including GitHub Actions) run JavaScript actions —
-# actions/checkout@v4, actions/upload-artifact — *inside* the job container, using a `node` binary
-# they expect to find there. Without it every container job dies at checkout with:
+# Actions-compatible CI runners run JavaScript actions — actions/checkout@v4, actions/upload-artifact —
+# *inside* the job container, using a `node` binary they expect to find there. Without it every
+# container job dies at checkout with:
 #
 #     exec: "node": executable file not found in $PATH   (exit 127)
 #

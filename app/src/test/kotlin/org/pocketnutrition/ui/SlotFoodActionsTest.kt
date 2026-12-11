@@ -35,7 +35,7 @@ import org.pocketnutrition.model.slotFoods
 import org.pocketnutrition.model.slotTime
 
 /**
- * The app's one writer of slot foods (website#201 part C), against a real journal file and a fake
+ * The app's one writer of slot foods, against a real journal file and a fake
  * `POST /nutrition`: an add lands at once in the day and slot it was made for, `pending` until the server
  * answers; offline it stays "à calculer" and is computed on the next attempt; an answer to a record that
  * changed meanwhile is not written; and one record is never computed twice at once.

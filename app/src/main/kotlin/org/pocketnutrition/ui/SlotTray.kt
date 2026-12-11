@@ -58,7 +58,7 @@ import org.pocketnutrition.model.isAwaitingFigures
 import org.pocketnutrition.model.showsMacros
 import org.pocketnutrition.model.slotTime
 
-// The add screen's tray in meal mode (website#201 part C): the slot itself, live. Every add is already in the
+// The add screen's tray in meal mode: the slot itself, live. Every add is already in the
 // journal, so there is nothing to save: the collapsed bar sums up the slot ("Déjeuner · 3 aliments", its kcal and
 // P/G/L, "+ 1 en calcul…"), and pulled up it lists the slot's foods with the very rows of Aujourd'hui and the
 // Journal (a tap opens the food's sheet, a swipe deletes with "Annuler"). As iOS `MealBuilderView+Tray`.
@@ -74,7 +74,7 @@ internal fun liveSlot(actions: SlotFoodActions, meals: () -> List<SavedMeal>, da
         meals = { slot ->
             meals().filter { Instant.ofEpochMilli(it.savedAtEpochMs).atZone(zone).toLocalDate() == day && it.effectiveSlot(zone) == slot }
         },
-        // No snackbar: the slot bar's strip shows the add, with its own "Annuler" (website#211).
+        // No snackbar: the slot bar's strip shows the add, with its own "Annuler".
         add = { rows, slot ->
             actions.add(rows.map { it.asSlotItem() }, slot, slotTime(slot, day, System.currentTimeMillis(), zone), offersUndo = false)
         },
@@ -104,12 +104,12 @@ private fun AddScreenState.pendingNote(callbacks: SlotCallbacks): String? {
 
 /**
  * The collapsed slot bar: a tap on its summary or figure, or an upward drag, pulls it up. "Terminé" closes the add
- * screen like the back arrow (website#204): everything is saved already, the button only says "I'm done". As the
+ * screen like the back arrow: everything is saved already, the button only says "I'm done". As the
  * dish's [CollapsedTray], the summary line has the whole width, the figure and the button share the line under it,
  * and the figure gives way first.
  *
- * After an add, the strip of the last add ([AddStripView], website#211) takes the summary's place, "Terminé"
- * included, until its "OK" (website#223). While its weight is typed the bar keeps only the strip, which then sits
+ * After an add, the strip of the last add ([AddStripView]) takes the summary's place, "Terminé"
+ * included, until its "OK". While its weight is typed the bar keeps only the strip, which then sits
  * on the keyboard.
  */
 @Composable
@@ -291,7 +291,7 @@ private fun SlotFigure(state: AddScreenState, callbacks: SlotCallbacks) {
                 Text(it, color = PnColor.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             }
         }
-        // P/G/L once a counted food brings macros of its own: "P 0 g" would read as known (website#207).
+        // P/G/L once a counted food brings macros of its own: "P 0 g" would read as known.
         if (sums.meals > 0 && showsMacros(state.slotFoods)) {
             Text(
                 strings.journalDayMacroSummary(

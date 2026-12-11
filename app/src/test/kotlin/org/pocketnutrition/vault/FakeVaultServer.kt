@@ -30,6 +30,8 @@ class FakeVaultServer(
         val ciphertext: String,
         val deleted: Boolean,
         val seq: Long,
+        /** What sync reports as `updated_at`; null like an older server. */
+        val updatedAt: String? = null,
     )
 
     val accounts = mutableMapOf<String, Account>()
@@ -175,7 +177,7 @@ class FakeVaultServer(
         val rows = account.records.values.filter { it.seq > since }.sortedBy { it.seq }
         val page = rows.take(pageSize)
         return VaultSyncPage(
-            records = page.map { VaultRecord(it.id, it.type, null, it.revision, it.keyId, it.ciphertext, it.deleted, it.seq) },
+            records = page.map { VaultRecord(it.id, it.type, null, it.revision, it.keyId, it.ciphertext, it.deleted, it.seq, it.updatedAt) },
             cursor = page.lastOrNull()?.seq ?: since,
             hasMore = rows.size > pageSize,
         )
@@ -260,6 +262,17 @@ class FakeVaultServer(
         val ciphertext = testCrypto.encrypt(plaintext.toByteArray(), userKey, aad)
         account.seq += 1
         account.records[id] = StoredRecord(id, type, revision, VaultProtocol.USER_KEY_ID, ciphertext, false, account.seq)
+    }
+
+    /**
+     * A `capture` record as the worker leaves it ([keyId] inbox) or as a phone re-saves it ([keyId] user). The
+     * ciphertext is a placeholder: the cleanup never opens one.
+     */
+    fun writeCapture(accountId: String, id: String, keyId: String, updatedAt: String? = null) {
+        val account = accounts.values.first { it.id == accountId }
+        val revision = (account.records[id]?.revision ?: 0) + 1
+        account.seq += 1
+        account.records[id] = StoredRecord(id, VaultProtocol.CAPTURE_RECORD_TYPE, revision, keyId, "c2VhbGVk", false, account.seq, updatedAt)
     }
 
     fun deleteAsOtherDevice(accountId: String, id: String) {

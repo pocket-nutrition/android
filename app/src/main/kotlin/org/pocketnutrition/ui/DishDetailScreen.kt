@@ -101,7 +101,7 @@ private const val MAX_DISH_SERVINGS = 99
 internal fun DishDetailScreen(
     dishId: String,
     shortcuts: MealShortcutsStore,
-    /** "Ajouter au dîner": the dish's foods go into that slot of today, one record each (website#201 part C). */
+    /** "Ajouter au dîner": the dish's foods go into that slot of today, one record each. */
     slotFoods: SlotFoodActions,
     onBack: () -> Unit,
     /** Dish mode on one of the foods ([DishItem.id]), or on the search (null). */
@@ -570,8 +570,8 @@ private fun timeText(epochMs: Long, is24Hour: Boolean): String {
 }
 
 /**
- * One portion of the dish into [slot] of today, one record per food, saved at once and computed after (website#201
- * part C), with "N aliments ajoutés · Annuler"; then the dish counts one more use.
+ * One portion of the dish into [slot] of today, one record per food, saved at once and computed after,
+ * with "N aliments ajoutés · Annuler"; then the dish counts one more use.
  */
 private fun addToMeal(dish: Dish, slot: MealSlot, atEpochMs: Long, shortcuts: MealShortcutsStore, slotFoods: SlotFoodActions) {
     val rows = dish.portion().map { item -> item.row(UUID.randomUUID().toString()).resized(to = item.quantity) }

@@ -173,7 +173,7 @@ class BarcodeScanStateTest {
     }
 }
 
-/** #113: each outcome of a scan has wording of its own, in both languages. */
+/** Each outcome of a scan has wording of its own, in both languages. */
 class BarcodeScanWordingTest {
 
     @Test

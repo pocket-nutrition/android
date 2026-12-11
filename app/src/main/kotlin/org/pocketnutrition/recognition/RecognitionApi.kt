@@ -38,7 +38,7 @@ sealed class RecognitionException(message: String) : Exception(message) {
     object DropRefused : RecognitionException("drop refused")
 
     /**
-     * The server does not take captures from this vault account (403 `account_not_allowed`, website#232). Nothing
+     * The server does not take captures from this vault account (403 `account_not_allowed`). Nothing
      * was queued, and sending again cannot change that: the capture ends for good.
      */
     object AccountNotAllowed : RecognitionException("account not allowed")
@@ -70,7 +70,7 @@ object RecognitionApi {
     /** Server data is untrusted: a body past this size is refused rather than buffered. */
     const val MAX_RESPONSE_BYTES = 1024 * 1024
 
-    private class Response(val status: Int, val body: String)
+    private class Response(val status: Int, val body: String, val etag: String? = null)
 
     /**
      * `POST /captures`, always async. Returns the new ticket (HTTP 202) with its secret. [media] says whether
@@ -158,6 +158,28 @@ object RecognitionApi {
         return classifyAccessCheck(response.status, response.body)
     }
 
+    /**
+     * `GET /notices`: the server's card and messages, in [language], with no credential at all (the same answer for
+     * everyone). [etag] from the last answer turns an unchanged one into a 304. Never throws: an answer that is not
+     * a 200 with the expected JSON, or no answer at all, is [NoticesFetch.Nothing].
+     */
+    suspend fun fetchNotices(config: RecognitionConfig, language: String, etag: String?): NoticesFetch = try {
+        val headers = buildMap {
+            put("Accept-Language", language)
+            if (etag != null) put("If-None-Match", etag)
+        }
+        val response = call(
+            url = "${config.baseUrl}/notices",
+            method = "GET",
+            credential = null,
+            readTimeoutMs = PLAIN_READ_TIMEOUT_MS,
+            headers = headers,
+        )
+        classifyNoticesResponse(response.status, response.body, response.etag)
+    } catch (e: RecognitionException) {
+        NoticesFetch.Nothing
+    }
+
     /** `DELETE /captures/{id}`. 204, 404 and 410 all mean "nothing left to delete". */
     suspend fun delete(config: RecognitionConfig, id: String, ticketSecret: String? = null) {
         val response = call(
@@ -193,6 +215,7 @@ object RecognitionApi {
         readTimeoutMs: Int,
         contentType: String? = null,
         body: ByteArray? = null,
+        headers: Map<String, String> = emptyMap(),
     ): Response = suspendCancellableCoroutine { continuation ->
         val connection = AtomicReference<HttpURLConnection?>(null)
         // disconnect() does network work and can throw; never on the thread that cancelled us.
@@ -215,6 +238,7 @@ object RecognitionApi {
                 opened.setRequestProperty("Cache-Control", "no-store")
                 if (credential != null) opened.setRequestProperty("Authorization", "Bearer $credential")
                 opened.setRequestProperty("Accept", "application/json")
+                headers.forEach { (name, value) -> opened.setRequestProperty(name, value) }
                 if (body != null) {
                     opened.doOutput = true
                     opened.setFixedLengthStreamingMode(body.size)
@@ -225,7 +249,7 @@ object RecognitionApi {
                 if (opened.contentLengthLong > MAX_RESPONSE_BYTES) throw ResponseTooLargeException()
                 val stream = if (status in 200..299) opened.inputStream else opened.errorStream
                 val text = stream?.use { readCapped(it, MAX_RESPONSE_BYTES).toString(Charsets.UTF_8) } ?: ""
-                continuation.resume(Response(status, text))
+                continuation.resume(Response(status, text, opened.getHeaderField("ETag")))
             } catch (e: UnknownHostException) {
                 continuation.resumeWithException(RecognitionException.Offline)
             } catch (e: SocketTimeoutException) {

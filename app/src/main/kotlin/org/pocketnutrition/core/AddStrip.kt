@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.core
 
-// The strip at the top of the add screen's slot bar (website#211, variant D+1): the last add, with its name, its
+// The strip at the top of the add screen's slot bar (variant D+1): the last add, with its name, its
 // live kcal and "Annuler", and for one food its portion ladder and weight row. iOS has the same rules with the
 // same test cases (`AddStrip.swift`, `AddStripTests`).
 
@@ -39,7 +39,7 @@ data class AddStrip(
         return if (trimmed.isEmpty() || trimmed == from.trim()) this else AddStrip()
     }
 
-    /** "Annuler" or "OK" in the strip (website#223), or "Terminé". */
+    /** "Annuler" or "OK" in the strip, or "Terminé". */
     fun dismiss(): AddStrip = AddStrip()
 
     /**
@@ -66,7 +66,7 @@ data class AddStrip(
 }
 
 /**
- * The food a tap on a ticked result row opens (website#211): the slot's latest food with that ingredient, by
+ * The food a tap on a ticked result row opens: the slot's latest food with that ingredient, by
  * position in [slotIngredientIds] (the slot's foods in their order). Null when none matches.
  */
 fun foodToOpen(ingredientId: String, slotIngredientIds: List<String?>): Int? =

@@ -15,9 +15,9 @@ import org.junit.Test
 import org.pocketnutrition.core.MealSlot
 
 /**
- * One slot view (website#201): flattening a slot's meals into one list of foods, mapping an add (one record per
+ * One slot view: flattening a slot's meals into one list of foods, mapping an add (one record per
  * food, `pending` until computed), an edit and a delete of one food back to the meal records (older multi-food
- * meals and undo included), and what an empty slot offers from yesterday (website#222). The same cases as iOS
+ * meals and undo included), and what an empty slot offers from yesterday. The same cases as iOS
  * `SlotFoodsTests`, one for one, then the store's write.
  */
 class SlotFoodsTest {
@@ -102,7 +102,7 @@ class SlotFoodsTest {
         val quickMeal = meal("q", at(12), MealSlot.LUNCH, listOf(quick))
         val goneMeal = meal("g", at(12, 20), MealSlot.LUNCH, listOf(gone))
         fun lunch(meals: List<SavedMeal>) = slotFoods(meals, MealSlot.LUNCH, zone)
-        // website#207: a quick add and a food still "en calcul…": no "P 0 g · G 0 g · L 0 g".
+        // A quick add and a food still "en calcul…": no "P 0 g · G 0 g · L 0 g".
         assertFalse(showsMacros(lunch(listOf(quickMeal, pending))))
         assertFalse(showsMacros(lunch(listOf(pending))))
         assertFalse(showsMacros(lunch(listOf(quickMeal))))
@@ -404,7 +404,7 @@ class SlotFoodsTest {
     // ── The store (Android only: iOS writes through its own store) ──
 
     @Test
-    fun `the journal counts one meal per day and slot, whatever the number of food records (website#226)`() {
+    fun `the journal counts one meal per day and slot, whatever the number of food records`() {
         assertEquals(0, journalMealCount(emptyList(), zone))
         // The store screenshots' day: 4 foods at breakfast, 3 at lunch, 2 as a snack, each its own record.
         val day = listOf("pain", "beurre", "confiture", "yaourt").map { meal(it, at(8), MealSlot.BREAKFAST, listOf(food(it, 50.0))) } +

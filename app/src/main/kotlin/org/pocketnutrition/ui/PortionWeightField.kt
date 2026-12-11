@@ -48,8 +48,8 @@ private fun quantityText(quantity: Double): String =
 
 /**
  * The editable weight: a large bold number, the unit, and a pencil saying it is typed, not only stepped. A tap
- * brings the number keyboard with the value selected, so typing replaces it rather than adding digits to it
- * (website#211); the keyboard's ✓ ends the typing, every keystroke being saved already.
+ * brings the number keyboard with the value selected, so typing replaces it rather than adding digits to it;
+ * the keyboard's ✓ ends the typing, every keystroke being saved already.
  */
 @Composable
 internal fun WeightField(

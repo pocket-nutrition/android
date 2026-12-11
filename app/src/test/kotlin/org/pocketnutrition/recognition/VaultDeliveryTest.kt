@@ -17,7 +17,7 @@ import org.pocketnutrition.vault.VaultDropGrant
 import org.pocketnutrition.vault.VaultException
 
 /**
- * Voice and photo results always travel through the vault (website#78): the upload carries a drop, the
+ * Voice and photo results always travel through the vault: the upload carries a drop, the
  * ticket says `delivered` with no result, and the driver collects the result from the vault. Ports the
  * cases of iOS `RecognitionVaultDeliveryTests`.
  */

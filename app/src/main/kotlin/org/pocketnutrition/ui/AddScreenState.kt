@@ -43,7 +43,7 @@ import org.pocketnutrition.model.quickAddRow
 enum class EmptyTab { RECENTS, FAVOURITES, DISHES }
 
 /**
- * The slot the add screen writes into in meal mode (website#201 part C): every add lands in the journal at once,
+ * The slot the add screen writes into in meal mode: every add lands in the journal at once,
  * one record per food, so there is no draft to keep or to lose.
  */
 internal class LiveSlot(
@@ -54,9 +54,9 @@ internal class LiveSlot(
      * strip's "Annuler" takes back. Null when nothing was written.
      */
     val add: (List<MealIngredient>, MealSlot) -> JournalPatch?,
-    /** Takes back what [add] wrote: the strip's "Annuler" (website#211). */
+    /** Takes back what [add] wrote: the strip's "Annuler". */
     val undo: (JournalPatch) -> Unit = {},
-    /** Opens a food's sheet, by its item id: a tap on a ticked row (website#211). */
+    /** Opens a food's sheet, by its item id: a tap on a ticked row. */
     val open: (String) -> Unit = {},
 )
 
@@ -158,7 +158,7 @@ internal class AddScreenState(
     /** How many rows the tray holds: the slot's foods, or the dish's rows. */
     val trayCount: Int get() = if (live != null) slotFoods.size else items.size
 
-    /** Dish mode: leaving now would drop a new dish holding foods, or changes to a dish (website#197). */
+    /** Dish mode: leaving now would drop a new dish holding foods, or changes to a dish. */
     val hasUnsavedDish: Boolean get() = mode.isDish && !hasSaved && items.toList() != savedRows
 
     val dishes = MealBuilderDishes(items)
@@ -188,7 +188,7 @@ internal class AddScreenState(
         slot = candidate
     }
 
-    // ── The strip of the last add (website#211) ─────────────────────────────
+    // ── The strip of the last add ───────────────────────────────────────────
 
     /** Meal mode: the last add, at the top of the collapsed slot bar ([LastAdd]). */
     val lastAdd = LastAdd(live)
@@ -350,7 +350,7 @@ internal class AddScreenState(
     }
 
     /**
-     * A tap on a ticked row (website#211): in meal mode the slot's latest food with that ingredient opens in its
+     * A tap on a ticked row: in meal mode the slot's latest food with that ingredient opens in its
      * sheet; in dish mode the dish's latest row with it opens in the pulled-up tray.
      */
     fun openAdded(ingredientId: String) {

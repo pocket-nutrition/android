@@ -50,10 +50,10 @@ import org.pocketnutrition.core.searchFilterCounts
 import org.pocketnutrition.core.toutSections
 import org.pocketnutrition.model.MealShortcutsStore
 
-// What the add screen lists while typing (meal-logging decision 12, website#211): the pills Tout · Aliments ·
+// What the add screen lists while typing (meal-logging decision 12): the pills Tout · Aliments ·
 // Vendu en magasin · Mes plats, then the catalogue and the matching dishes. As iOS `MealBuilderView+Lists`.
 
-/** The fade over the pill row's right edge, saying it scrolls (website#211). */
+/** The fade over the pill row's right edge, saying it scrolls. */
 private val PILL_FADE_WIDTH = 24.dp
 
 /** A pill at 0 stays in place, dimmed, so the pills never move while typing. */
@@ -64,7 +64,7 @@ private const val DIMMED_ALPHA = 0.45f
 /**
  * The pills with their counts, a quick add when the text reads as kcal, then the pill's rows: under Tout,
  * "Sur ce téléphone" (matching dishes, then matching favourites), then "Aliments" and "Vendu en magasin" with two
- * products and "Voir les N produits ›" (T3, website#211); under Aliments and Vendu en magasin, "Catalogue".
+ * products and "Voir les N produits ›" (T3); under Aliments and Vendu en magasin, "Catalogue".
  */
 @Composable
 internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore) {
@@ -75,7 +75,7 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
     val favourites = shortcuts.starredFoods.filter { dishNameMatches(it.label, query) }
     val counts = searchFilterCounts(query, shown.map { it.productType }, shortcuts.dishes.map { it.name })
     val hideKeyboard = rememberHideKeyboard()
-    // A filter is chosen to look at the results: the keyboard goes, the query stays (website#210).
+    // A filter is chosen to look at the results: the keyboard goes, the query stays.
     val choosePill = { pill: SearchPill ->
         hideKeyboard()
         state.choosePill(pill)
@@ -92,7 +92,7 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
                 detail = strings.QUICK_ADD_NOTE,
                 isAdded = false,
                 onAdd = { state.addQuickAdd(quickAdd, fromQuery = true) },
-                // Its title already says "Ajouter 350 kcal": the "+" reads it as it is (website#208).
+                // Its title already says "Ajouter 350 kcal": the "+" reads it as it is.
                 addA11yLabel = strings.quickAddRow(quickAdd),
             )
         }))
@@ -143,7 +143,7 @@ private fun CatalogueSection(
 }
 
 /**
- * Tout's results (T3, website#211): "ALIMENTS" with the foods, then "VENDU EN MAGASIN" with the first two products
+ * Tout's results (T3): "ALIMENTS" with the foods, then "VENDU EN MAGASIN" with the first two products
  * and "Voir les N produits ›", which selects that pill. An empty section is hidden.
  */
 @Composable
@@ -169,7 +169,7 @@ private fun ToutSections(
     }
 }
 
-/** One catalogue result: its "+" adds it, its tick opens the food (website#211); a recipe's tick stays inert. */
+/** One catalogue result: its "+" adds it, its tick opens the food; a recipe's tick stays inert. */
 @Composable
 private fun CatalogueRow(
     suggestion: IngredientSuggestion,
@@ -209,7 +209,7 @@ private fun SeeAllProductsRow(count: Int, onClick: () -> Unit) {
 /**
  * Tout · Aliments · Vendu en magasin · Mes plats, each with its count, in the design system's filter-pill role.
  * TalkBack reads "Aliments, 8 résultats" and whether the pill is selected. The row's right edge fades into the
- * page, so a pill cut by the screen edge reads as "scroll for more" (website#211); the fade takes no tap.
+ * page, so a pill cut by the screen edge reads as "scroll for more"; the fade takes no tap.
  */
 @Composable
 private fun Pills(counts: SearchFilterCounts, selected: SearchPill, onSelect: (SearchPill) -> Unit) {
@@ -280,7 +280,7 @@ internal fun SuggestionRow(
     onAdd: () -> Unit,
     /** A ticked row's tap: the food's sheet; null for a recipe, whose tick keeps today's behaviour. */
     onOpen: (() -> Unit)? = null,
-    /** False under Tout's "Vendu en magasin" header, which already says it (website#211). */
+    /** False under Tout's "Vendu en magasin" header, which already says it. */
     showsProductBadge: Boolean = true,
 ) {
     val title = if (suggestion.isRecipe) Strings.active.SEARCH_RECIPE_PREFIX.format(suggestion.label) else suggestion.label
@@ -311,7 +311,7 @@ private fun suggestionDetail(suggestion: IngredientSuggestion): String? {
         val names = suggestion.recipeComponents.orEmpty().map { it.ingredient.label }
         return names.takeIf { it.isNotEmpty() }?.joinToString(", ")
     }
-    // The amount "+" adds, "1 Part": the API's servingG as is (website#215), in millilitres for a food shown in them.
+    // The amount "+" adds, "1 Part": the API's servingG as is, in millilitres for a food shown in them.
     val unit = if (suggestion.displayUnit == "ml") "mL" else "g"
     val grams = suggestion.servingG?.let { "${formatNumber(it, LanguageSettings.effective)} $unit" }
     return listOfNotNull(suggestion.brand, grams).takeIf { it.isNotEmpty() }?.joinToString(" · ")

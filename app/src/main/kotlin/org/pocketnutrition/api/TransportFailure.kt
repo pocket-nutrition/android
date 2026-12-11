@@ -8,7 +8,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
- * The [ApiException] for a request that failed in transport, before any status came back (website#212).
+ * The [ApiException] for a request that failed in transport, before any status came back.
  *
  * Without a network permission the app cannot ask the system whether it is online, so the exception says it:
  * a name that does not resolve, no route, or a network the system reports unreachable mean the phone has no

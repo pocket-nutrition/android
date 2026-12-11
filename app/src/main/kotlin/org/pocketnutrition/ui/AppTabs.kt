@@ -55,7 +55,7 @@ fun AppTabs(
     onAddMeal: () -> Unit,
     /** Mes plats' FAB, "Nouveau plat": dish mode. Null hides it (no dish yet: the empty state's button is the action). */
     onNewDish: (() -> Unit)? = null,
-    /** The meal tabs' "« Pomme » supprimé · Annuler" (website#201), above the FAB. */
+    /** The meal tabs' "« Pomme » supprimé · Annuler", above the FAB. */
     snackbar: SnackbarHostState? = null,
     content: @Composable (AppTab) -> Unit,
 ) {

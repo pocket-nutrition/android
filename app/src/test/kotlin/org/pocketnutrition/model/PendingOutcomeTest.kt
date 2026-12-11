@@ -9,7 +9,7 @@ import org.pocketnutrition.model.PendingOutcome.Unavailable
 import org.pocketnutrition.model.PendingReason.OFFLINE
 import org.pocketnutrition.model.PendingReason.UNREACHABLE
 
-/** What a failed request means for a pending record (website#212). The same table as iOS `PendingOutcomeTests`. */
+/** What a failed request means for a pending record. The same table as iOS `PendingOutcomeTests`. */
 class PendingOutcomeTest {
 
     @Test

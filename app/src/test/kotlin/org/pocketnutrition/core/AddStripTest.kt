@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The add screen's strip of the last add (website#211, variant D+1) and the food a ticked row opens. iOS's
+ * The add screen's strip of the last add (variant D+1) and the food a ticked row opens. iOS's
  * `AddStripTests` runs the same cases.
  */
 class AddStripTest {

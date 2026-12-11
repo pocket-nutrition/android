@@ -37,7 +37,7 @@ data class MealItem(
      */
     val available: Boolean = true,
     /**
-     * How the builder row was entered, so editing the meal reopens it as it was (website#133). Absent in
+     * How the builder row was entered, so editing the meal reopens it as it was. Absent in
      * meals saved before the field existed and on quick-add items: those reopen as one portion in grams.
      */
     val portion: ItemPortion? = null,
@@ -122,7 +122,7 @@ data class SavedMeal(
     /**
      * Written only as true: the meal's figures are still to be asked from `POST /nutrition` (a food just added
      * or edited, offline or while the server answers; a meal a food left, whose nutrients changed). The vault
-     * sync holds such a meal back until it is computed (website#201 part C).
+     * sync holds such a meal back until it is computed.
      */
     val pending: Boolean? = null,
 ) {

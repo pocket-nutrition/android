@@ -23,7 +23,7 @@ fun DailyTargetsSettingsSection(onOpen: () -> Unit) {
             Switch(checked = DailyTargetsFlag.enabled, onCheckedChange = { DailyTargetsFlag.set(it) })
         }
         Note(s.flagBody)
-        // The design system's primary pill button, as the vault card's "Ouvrir" and iOS's entry (website#194).
+        // The design system's primary pill button, as the vault card's "Ouvrir" and iOS's entry.
         if (DailyTargetsFlag.enabled) PrimaryButton(text = s.openTargets, onClick = onOpen)
     }
 }

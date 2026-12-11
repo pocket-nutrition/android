@@ -18,7 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,7 +30,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.R
 import org.pocketnutrition.recognition.RecognitionSettings
+import org.pocketnutrition.recognition.ServerCard
+import org.pocketnutrition.recognition.ServerNotices
 import org.pocketnutrition.recognition.hostOf
 
 /**
@@ -43,11 +50,13 @@ internal fun VoiceSettingsSection() {
     // The key lives behind the Keystore: never touched on the main thread.
     LaunchedEffect(Unit) { hasKey = withContext(Dispatchers.IO) { RecognitionSettings.hasApiKey } }
     var message by remember { mutableStateOf<String?>(null) }
+    // The server in use: the saved one, else the official one. Its card shows under the section.
+    var serverBase by remember { mutableStateOf(RecognitionSettings.baseUrl) }
+    LaunchedEffect(Unit) { ServerNotices.store?.ensureLoaded() }
     var isError by remember { mutableStateOf(false) }
 
     Section(Strings.active.VOICE_SETTINGS_TITLE) {
         Paragraph(Strings.active.VOICE_SETTINGS_BODY)
-        Paragraph(Strings.active.RECOGNITION_NOTICE_BODY)
 
         OutlinedTextField(
             value = url,
@@ -98,6 +107,10 @@ internal fun VoiceSettingsSection() {
                             hasKey = withContext(Dispatchers.IO) { RecognitionSettings.hasApiKey }
                             isError = false
                             message = Strings.active.voiceSaved(hostOf(urlToSave) ?: urlToSave)
+                            serverBase = RecognitionSettings.baseUrl
+                            // A server was just added: what it says about itself is asked at once.
+                            val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
+                            ServerNotices.store?.refresh(config, force = true)
                         }
                         RecognitionSettings.SaveResult.KEY_INVALID -> {
                             isError = true
@@ -129,10 +142,44 @@ internal fun VoiceSettingsSection() {
                     hasKey = false
                     isError = false
                     message = null
+                    serverBase = RecognitionSettings.baseUrl
                 }
             }) {
                 Text(Strings.active.VOICE_CLEAR, color = PnColor.InkSoft, fontSize = 14.sp)
             }
         }
     }
+    ServerNotices.store?.entryFor(serverBase)?.card?.let { card -> ServerAboutCard(card, serverBase) }
+}
+
+/**
+ * "About this server": what the server in use says about itself, in its own words (name, operator, description,
+ * privacy policy, version). Each line is dropped when the server gave no such field. The privacy link goes through
+ * [OpenLinkDialog], like a message's link.
+ */
+@Composable
+private fun ServerAboutCard(card: ServerCard, baseUrl: String) {
+    val strings = Strings.active
+    var confirming by remember { mutableStateOf<String?>(null) }
+    Section(strings.RECOGNITION_SERVER_ABOUT_TITLE) {
+        card.name?.let { Text(it, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        card.operator?.let { Text(it, color = PnColor.InkSoft, fontSize = 13.sp) }
+        card.description?.let { Paragraph(it) }
+        card.privacyUrl?.let { url ->
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { confirming = url },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(strings.RECOGNITION_SERVER_PRIVACY_POLICY, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                PnIcon(R.drawable.ic_open_in_new, tint = PnColor.BrandLeafDeep, size = 16.dp)
+            }
+        }
+        card.version?.let { Text(strings.recognitionServerVersion(it), color = PnColor.InkSoft, fontSize = 11.sp) }
+    }
+    val host = hostOf(baseUrl)
+    val url = confirming
+    if (url != null && host != null) OpenLinkDialog(host = host, url = url, onDismiss = { confirming = null })
 }

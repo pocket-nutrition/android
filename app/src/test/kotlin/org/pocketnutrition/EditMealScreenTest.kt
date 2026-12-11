@@ -20,8 +20,8 @@ import org.pocketnutrition.model.quickAddRow
 import org.pocketnutrition.model.summary
 
 /**
- * Pins how a saved food gets back into an editor: its sheet (website#201) rebuilds the row from the item, which
- * keeps its row's portion (website#133). And the add screen's place, the day and slot of the "+", survives a
+ * Pins how a saved food gets back into an editor: its sheet rebuilds the row from the item, which
+ * keeps its row's portion. And the add screen's place, the day and slot of the "+", survives a
  * saved-state round trip (a language change recreates the activity).
  */
 class EditMealScreenTest {

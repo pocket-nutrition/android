@@ -31,7 +31,7 @@ import org.pocketnutrition.model.PendingRetry
 import org.pocketnutrition.model.SlotFood
 import org.pocketnutrition.model.secondsLeft
 
-// The one line for foods saved without their figures (website#212), under a slot, in a food's sheet and in the
+// The one line for foods saved without their figures, under a slot, in a food's sheet and in the
 // add screen's strip:
 //
 //     ☁ Hors ligne · nouvel essai dans 24 s            Réessayer

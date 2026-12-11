@@ -3,14 +3,14 @@ package org.pocketnutrition.core
 
 import java.text.Normalizer
 
-// The add screen's filters while typing (meal-logging topic 3, decision 12; website#211): the pills Tout ·
+// The add screen's filters while typing (meal-logging topic 3, decision 12): the pills Tout ·
 // Aliments · Vendu en magasin · Mes plats. Mes plats filters the phone's dishes by name; Aliments and Vendu en
 // magasin filter the API results by their `productType`; Tout lists the foods, then two products (T3). The
 // `search-filter`, `dish-name-match`, `search-filter-counts` and `tout-sections` suites are the contract; iOS
 // `SearchFilter.swift` is the same rules.
 
 /**
- * The pills shown while the search field holds text, in their on-screen order (website#211): the products pill
+ * The pills shown while the search field holds text, in their on-screen order: the products pill
  * third, so its longer name is never cut by the screen edge.
  */
 enum class SearchPill(val id: String) { ALL("all"), FOODS("foods"), PRODUCTS("products"), DISHES("dishes") }
@@ -82,7 +82,7 @@ fun searchFilterCounts(query: String, productTypes: List<String?>, dishNames: Li
 const val TOUT_SHOWN_PRODUCTS = 2
 
 /**
- * Tout as two sections (T3, website#211): "Aliments" (every result that is not a product, curated foods and
+ * Tout as two sections (T3): "Aliments" (every result that is not a product, curated foods and
  * results in neither pill, in server order), then "Vendu en magasin" with the first two products, and the N of
  * "Voir les N produits ›", which selects the products pill. An empty section is hidden.
  */

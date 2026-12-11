@@ -76,7 +76,7 @@ private val THUMBNAIL_SHAPE = RoundedCornerShape(8.dp)
 /**
  * One row of the add screen's lists: a thumbnail, a name and a detail line, then a ★ favourite toggle and a
  * one-tap "+" that turns into a tick once the food is in the meal. A tap elsewhere on the row adds too, as
- * tapping a result always did; once ticked, a tap on the row or its tick opens the food ([onOpen], website#211).
+ * tapping a result always did; once ticked, a tap on the row or its tick opens the food ([onOpen]).
  * [onLongPress] (a dish's delete) is offered on a long press.
  *
  * TalkBack reads the row as its name and detail, then the ★ ("Ajouter aux favoris") and the "+" ("Ajouter
@@ -103,7 +103,7 @@ internal fun AddRow(
     /** The ★ and the "+" are labelled with this name, the visible title by default. */
     a11yName: String = title,
     /**
-     * The "+"'s whole label when the title already says "Ajouter" (the quick add, website#208); null reads
+     * The "+"'s whole label when the title already says "Ajouter" (the quick add); null reads
      * "Ajouter {name}".
      */
     addA11yLabel: String? = null,
@@ -111,7 +111,7 @@ internal fun AddRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val strings = Strings.active
-    // Adding puts the keyboard away (website#210): the "Annuler" snackbar and the slot bar show, the query stays.
+    // Adding puts the keyboard away: the "Annuler" snackbar and the slot bar show, the query stays.
     val hideKeyboard = rememberHideKeyboard()
     val add = {
         hideKeyboard()

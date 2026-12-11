@@ -56,7 +56,7 @@ class RowsForTest {
     }
 
     @Test
-    fun `a scanned product lands at its servingG, raw, as the barcode lookup answers it (website#211)`() {
+    fun `a scanned product lands at its servingG, raw, as the barcode lookup answers it`() {
         // `GET /ingredients/barcode/4001724027430`, trimmed: a 355 g pizza with its `package` unit.
         val payload = """
             {"ingredientId":"off:4001724027430","label":"Ristorante","servingG":355.0,"displayUnit":"g",
@@ -70,7 +70,7 @@ class RowsForTest {
     }
 
     @Test
-    fun `a product's 1 Part is the API's servingG as is, its pack being only the Le paquet chip (website#215)`() {
+    fun `a product's 1 Part is the API's servingG as is, its pack being only the Le paquet chip`() {
         val pack = ServingUnit(unit = "package", labels = emptyList(), volumeMl = 0.0, grams = 1000.0)
         val product = IngredientSuggestion(
             ingredientId = "off:1", label = "Lasagnes", servingG = 250.0, displayUnit = "g", typicalState = "raw",

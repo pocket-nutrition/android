@@ -39,7 +39,7 @@ interface VaultCopy {
     val generatedHint: String
     val ownPassphrase: String
     val generatePassphrase: String
-    /** contract: vault.transferHint / transferHintOne; [meals] is `journalMealCount`, never the record count (website#226). */
+    /** contract: vault.transferHint / transferHintOne; [meals] is `journalMealCount`, never the record count. */
     fun transferHint(meals: Int): String
     val createAccount: String
     val createVault: String

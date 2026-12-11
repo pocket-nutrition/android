@@ -37,7 +37,7 @@ enum class EntryIssue {
 
     /**
      * Refused for good: the recognition server does not take captures from this vault account (403
-     * `account_not_allowed`, website#232). The recording or photo is released and the entry is never sent again.
+     * `account_not_allowed`). The recording or photo is released and the entry is never sent again.
      * iOS calls this end reason `notAllowed`.
      */
     NOT_ALLOWED,
@@ -172,7 +172,7 @@ data class Entry(
     }
 
     /**
-     * The server refused this account (website#232): the entry ends for good. Its file is released (the store deletes
+     * The server refused this account: the entry ends for good. Its file is released (the store deletes
      * it once this version is saved), and nothing of a ticket or drop is kept, so no retry is possible: "Renvoyer"
      * only applies to [EntryState.NEEDS_RETRY] with a file, and nothing drives an unrecoverable entry.
      */

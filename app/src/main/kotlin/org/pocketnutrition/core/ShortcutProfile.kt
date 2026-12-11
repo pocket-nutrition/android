@@ -12,7 +12,7 @@ sealed interface Shortcut {
     data class Multiplier(val label: String, val factor: Double) : Shortcut
     data class Increment(val label: String, val emoji: String?, val grams: Int) : Shortcut
 
-    /** The product's whole pack, "Le paquet": sets the portion to [grams], in the display unit (website#215). */
+    /** The product's whole pack, "Le paquet": sets the portion to [grams], in the display unit. */
     data class Pack(val label: String, val grams: Int) : Shortcut
 }
 
@@ -125,7 +125,7 @@ private const val MAXIMUM_INCREMENTS = 3
  * Cosmetic icon per serving-unit type, hardcoded because this is a pure function over a closed
  * vocabulary — and pinned entry by entry by the `serving-unit-emoji` suite, so drift fails a test.
  *
- * Seven of the ten units in `pocket-nutrition-knowledge/serving_unit_types.yaml` carry a glyph.
+ * Seven of the ten units in `pocket-nutrition/knowledge/serving_unit_types.yaml` carry a glyph.
  * `shot`, `bowl` and `scoop` deliberately do not: none has an unambiguous glyph, 🥣 is already the cup,
  * and a wrong icon is worse than none. A unit outside the vocabulary is treated the same way, so
  * nothing here ever needs a placeholder.

@@ -100,23 +100,23 @@ private const val SEARCH_DEBOUNCE_MS = 300L
 private const val TOTALS_DEBOUNCE_MS = 400L
 
 /**
- * The add screen (meal-logging topic 3, step 5), a live view of one slot of one day (website#201 part C): every
+ * The add screen (meal-logging topic 3, step 5), a live view of one slot of one day: every
  * add is written into the journal at once, one record per food, and shows in the slot bar's strip with its portion
- * and "Annuler" (website#211). There is no draft and no "Enregistrer": the back arrow closes, and nothing is lost
+ * and "Annuler". There is no draft and no "Enregistrer": the back arrow closes, and nothing is lost
  * by leaving. iOS `MealBuilderView` is the
  * specification.
  *
  * DISH MODE (meal-logging step 6): the same screen composes a dish for Mes plats ([AddScreenMode]): its title
  * is the dish's name or "Nouveau plat", only the barcode tile stays, and the tray's "Enregistrer le plat"
  * names a new dish (the save-dish dialog) or gives an existing one its new foods. A dish is a draft until then,
- * so its "Annuler" asks before dropping foods (website#197).
+ * so its "Annuler" asks before dropping foods.
  *
  * Top to bottom: the back arrow, the title "Déjeuner ⌄" (which slot of the day) and "⋮", the search field (no
- * microphone: the "Dicter" tile is the one way to dictate, website#202), then
+ * microphone: the "Dicter" tile is the one way to dictate), then
  * - with the field empty, the three capture tiles (Code-barres · Photo · Dicter) and the tabs Récents ·
  *   Favoris · Mes plats, all data on the phone;
  * - while typing, the pills Tout · Aliments · Vendu en magasin · Mes plats with their counts, "Sur ce téléphone"
- *   on top under Tout, then the foods and two products (website#211).
+ *   on top under Tout, then the foods and two products.
  * Every row has a ★ and a "+" that adds the food at once with its usual portion; its tick says the food is in
  * the slot now, and a tap on it opens the food's sheet. The slot shows in a bar at the bottom: the strip of the
  * last add (its name, live kcal, "Annuler" and portion ladder), then its kcal and "Terminé", hidden while the
@@ -184,7 +184,7 @@ internal fun MealBuilderScreen(
     // The tray's rows are the slot's, with the same callbacks as on Aujourd'hui and in the Journal.
     val slotCallbacks = slotActions?.let { actions ->
         SlotCallbacks(
-            openFood = actions::open,
+            editSlotFood = actions::open,
             deleteFood = actions::delete,
             saveDish = {},
             deleteMeals = {},
@@ -240,7 +240,7 @@ internal fun MealBuilderScreen(
             .distinctUntilChanged()
             .collect { ids ->
                 state.tray = state.tray.rowsChanged(ids)
-                // One of the last add's foods left the slot (deleted, moved): its strip folds (website#211).
+                // One of the last add's foods left the slot (deleted, moved): its strip folds.
                 if (state.live != null) state.lastAdd.slotChanged(ids)
             }
     }
@@ -325,23 +325,23 @@ internal fun MealBuilderScreen(
     }
 
     // Typing, the keyboard up: the collapsed tray steps aside for the results, and comes back with the keyboard
-    // down (website#206). Read through derivedStateOf, so the keyboard's animation recomposes nothing frame by frame.
+    // down. Read through derivedStateOf, so the keyboard's animation recomposes nothing frame by frame.
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val isKeyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
-    // The strip's weight keeps the bar (only the strip, on the keyboard) until the keyboard is down (website#211).
+    // The strip's weight keeps the bar (only the strip, on the keyboard) until the keyboard is down.
     LaunchedEffect(isKeyboardUp) { if (!isKeyboardUp) state.lastAdd.ownsKeyboard = false }
     val keepsBar = !isKeyboardUp || state.lastAdd.ownsKeyboard
     val showsTrayBar = state.showsAnyTray && !state.tray.isExpanded && keepsBar
     // The bar's height, strip included, so a snackbar sits right above it.
     var barHeightPx by remember { mutableIntStateOf(0) }
-    // Scrolling or flinging the results puts the keyboard away (website#210), as iOS `scrollDismissesKeyboard`.
+    // Scrolling or flinging the results puts the keyboard away, as iOS `scrollDismissesKeyboard`.
     val resultsScroll = rememberScrollState()
     val hideKeyboard = rememberHideKeyboard()
     LaunchedEffect(resultsScroll) {
         snapshotFlow { resultsScroll.isScrollInProgress }.filter { it }.collect { hideKeyboard() }
     }
-    // Another pill lists other rows: they start from the top, "Voir les N produits ›" included (website#211).
+    // Another pill lists other rows: they start from the top, "Voir les N produits ›" included.
     LaunchedEffect(state.pill) { resultsScroll.scrollTo(0) }
     val animate = remember(context) { animationsEnabled(context) }
 
@@ -441,7 +441,7 @@ internal fun MealBuilderScreen(
             if (slotCallbacks != null) SlotTraySheet(state, slotCallbacks) else ExpandedTray(state, onSave = ::saveDish)
         }
         // The slot rows' "supprimé · Annuler" and failures, above the slot bar (whose height counts the bottom inset),
-        // or the keyboard. An add shows no snackbar here: the bar's strip has its own "Annuler" (website#211).
+        // or the keyboard. An add shows no snackbar here: the bar's strip has its own "Annuler".
         slotActions?.let { actions ->
             SnackbarHost(
                 actions.snackbar,

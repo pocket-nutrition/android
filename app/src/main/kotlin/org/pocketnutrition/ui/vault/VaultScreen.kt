@@ -67,7 +67,6 @@ import org.pocketnutrition.ui.Paragraph
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
-import org.pocketnutrition.ui.Strings
 import org.pocketnutrition.vault.VaultAccountError
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultCrypto
@@ -126,7 +125,7 @@ fun VaultScreen(
 
     // Opening the screen is enough to reach the vault the person last used (the official one by default).
     // Keyed on the phase so a logout from this screen (tapped, timed out, or the account deleted) checks
-    // the server again; otherwise the signed-out form waits forever on "Connexion au coffre…" (#174).
+    // the server again; otherwise the signed-out form waits forever on "Connexion au coffre…".
     LaunchedEffect(model.phase) {
         if (model.phase == VaultAccountModel.Phase.SignedOut && model.serverInfo == null) model.checkServer(serverUrl)
     }
@@ -265,8 +264,6 @@ private fun HeroSection() {
         IconLabel(R.drawable.ic_cloud, t.benefitSync, color = PnColor.InkSoft, lineHeight = 19.sp)
         IconLabel(R.drawable.ic_mic, t.benefitVoice, color = PnColor.InkSoft, lineHeight = 19.sp)
         IconLabel(R.drawable.ic_shield_lock, t.benefitPrivate, color = PnColor.InkSoft, lineHeight = 19.sp)
-        // website#229: what the recognition behind the voice benefit is, before an account is made.
-        Paragraph(Strings.active.RECOGNITION_NOTICE_BODY)
     }
 }
 
