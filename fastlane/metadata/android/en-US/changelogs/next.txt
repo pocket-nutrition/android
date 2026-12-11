@@ -1,7 +1,6 @@
-- New Today home, meal by meal; Journal, My dishes and Settings tabs
-- Each food you add is logged at once; "Done" closes the screen
+- Today home, meal by meal; Journal, My dishes and Settings tabs
 - "Same as yesterday lunch" and "Same as last night" for an empty meal
 - My dishes, shareable as a file; products: "1 Serving" and "Whole pack"
-- Vault: device list, two-factor login, lock with fingerprint or screen lock
-- Voice and photo progress banners; the barcode lookup shows its state
-- New app icon and launch animation
+- Vault: device list, two-factor login, fingerprint or screen lock
+- Voice and photo: progress banners, messages from the recognition server
+- "About this server" in Settings; links ask before opening

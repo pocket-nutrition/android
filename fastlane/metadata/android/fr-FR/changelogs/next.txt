@@ -1,7 +1,6 @@
-- Nouvel accueil Aujourd’hui, repas par repas ; onglets Journal, Mes plats, Paramètres
-- Chaque aliment ajouté est noté aussitôt ; « Terminé » ferme l’écran
+- Accueil Aujourd’hui, repas par repas ; onglets Journal, Mes plats, Paramètres
 - « Comme hier midi » et « Comme hier soir » pour un repas vide
 - Mes plats, à partager en fichier ; produits : « 1 Part » et « Le paquet »
-- Coffre-fort : appareils, double authentification, verrou par empreinte ou code
-- Voix et photo : bandeaux de progression ; suivi du code-barres
-- Nouvelle icône et animation au lancement
+- Coffre-fort : appareils, double authentification, verrou par empreinte
+- Voix et photo : progression, messages du serveur de reconnaissance
+- « À propos de ce serveur » dans Paramètres ; les liens demandent avant
