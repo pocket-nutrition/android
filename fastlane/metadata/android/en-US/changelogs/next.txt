@@ -1,0 +1,6 @@
+First release on F-Droid.
+- Log what you eat, store-bought or home-cooked: barcode scan, search, portions
+- Values adjusted to the cooking method; energy and 23 nutrients
+- My dishes, "Same as yesterday", a journal kept on the phone
+- Optional encrypted vault, with voice and photo logging
+- Settings: one "Servers" menu says what each server is for and whether it is the official one

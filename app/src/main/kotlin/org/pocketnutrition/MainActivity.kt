@@ -96,6 +96,9 @@ import org.pocketnutrition.ui.targets.TargetsHubScreen
 import org.pocketnutrition.ui.targets.TrendsScreen
 import org.pocketnutrition.ui.targets.WeekScreen
 import org.pocketnutrition.ui.targets.WeightScreen
+import org.pocketnutrition.ui.servers.NutritionServerScreen
+import org.pocketnutrition.ui.servers.RecognitionServerScreen
+import org.pocketnutrition.ui.servers.ServersScreen
 import org.pocketnutrition.ui.vault.VaultScreen
 import org.pocketnutrition.vault.CaptureCleanupStateFile
 import org.pocketnutrition.vault.CaptureRecordCleaner
@@ -228,6 +231,16 @@ internal sealed interface Screen {
 
     /** Paramètres → Nutriments affichés. */
     @Serializable data object NutrientsShown : Screen
+
+    // Paramètres → Serveurs (contract 2.26.0) and its screens.
+    @Serializable data object Servers : Screen
+    @Serializable data object ServersNutrition : Screen
+    @Serializable data object ServersRecognition : Screen
+    /**
+     * The vault screen opened from the Servers list, or from the recognition screen's "Activer le coffre-fort"
+     * ([fromRecognition]): back returns there rather than to the tabs.
+     */
+    @Serializable data class ServersVault(val fromRecognition: Boolean = false) : Screen
 }
 
 /**
@@ -243,6 +256,9 @@ private fun Screen.parent(): Screen = when (this) {
     is Screen.Trends -> Screen.DayDetail(day)
     // Dish mode returns to where it came from: the dish's detail, or Mes plats for a new dish.
     is Screen.DishBuilding -> dishId?.let { Screen.DishDetail(it) } ?: Screen.Tabs
+    Screen.ServersNutrition -> Screen.Servers
+    Screen.ServersRecognition -> Screen.Servers
+    is Screen.ServersVault -> if (fromRecognition) Screen.ServersRecognition else Screen.Servers
     else -> Screen.Tabs
 }
 
@@ -558,6 +574,7 @@ private fun PocketNutritionApp(
                     onOpenDailyTargets = { screen = Screen.TargetsHub },
                     onOpenNutrientsShown = { screen = Screen.NutrientsShown },
                     onOpenVault = { screen = Screen.Vault },
+                    onOpenServers = { screen = Screen.Servers },
                 )
             }
         }
@@ -616,6 +633,29 @@ private fun PocketNutritionApp(
         )
 
         Screen.Vault -> vaultScreen { screen = current.parent() }
+
+        Screen.Servers -> {
+            val linked = vault.phase as? VaultAccountModel.Phase.SignedIn
+            ServersScreen(
+                vaultLinked = linked != null,
+                vaultScreensLocked = VaultSettings.sessionGuard.isLocked,
+                vaultServerUrl = linked?.summary?.serverUrl,
+                onBack = { screen = current.parent() },
+                onOpenNutrition = { screen = Screen.ServersNutrition },
+                onOpenVault = { screen = Screen.ServersVault() },
+                onOpenRecognition = { screen = Screen.ServersRecognition },
+            )
+        }
+
+        Screen.ServersNutrition -> NutritionServerScreen(onBack = { screen = current.parent() })
+
+        Screen.ServersRecognition -> RecognitionServerScreen(
+            vaultLinkKey = vault.phase,
+            onBack = { screen = current.parent() },
+            onActivateVault = { screen = Screen.ServersVault(fromRecognition = true) },
+        )
+
+        is Screen.ServersVault -> vaultScreen { screen = current.parent() }
 
         Screen.TargetsHub -> TargetsHubScreen(
             controller = targets,

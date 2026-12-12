@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,25 +25,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
-import org.pocketnutrition.api.ApiSettings
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
+import org.pocketnutrition.ui.servers.ServersCard
 import org.pocketnutrition.ui.targets.DailyTargetsSettingsSection
 import org.pocketnutrition.ui.vault.VaultStrings
 
 /**
- * Language and the backend server — the two every-day-adjustable knobs, split out of [AboutScreen]
- * so that About and Settings are two distinct destinations instead of one screen that mixed
- * licence/attribution obligations with things a user actually comes back to change.
+ * Language, the vault, daily targets and the servers, split out of [AboutScreen] so that About and
+ * Settings are two distinct destinations instead of one screen that mixed licence/attribution
+ * obligations with things a user actually comes back to change. The servers are one card that opens
+ * Paramètres › Serveurs ([ServersCard], contract 2.26.0).
  *
  * The Paramètres tab ([AppTabs]). About is its last row, opened as its own screen: both used to be reached
  * from a menu in the journal's header. The iOS client mirrors this with its own `SettingsView`.
@@ -57,6 +51,7 @@ fun SettingsScreen(
     onOpenDailyTargets: () -> Unit = {},
     onOpenVault: () -> Unit = {},
     onOpenNutrientsShown: () -> Unit = {},
+    onOpenServers: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -77,8 +72,7 @@ fun SettingsScreen(
             NavigationRow(R.drawable.ic_check_box_fill, Strings.active.NUTRIENTS_SHOWN_TITLE, onClick = onOpenNutrientsShown)
             VaultSettingsSection(onOpen = onOpenVault)
             DailyTargetsSettingsSection(onOpen = onOpenDailyTargets)
-            ServerSection()
-            VoiceSettingsSection()
+            ServersCard(onOpen = onOpenServers)
             NavigationRow(R.drawable.ic_info, Strings.active.ABOUT_TITLE, onClick = onOpenAbout)
         }
     }
@@ -115,8 +109,7 @@ private fun NavigationRow(@DrawableRes icon: Int, title: String, onClick: () -> 
 }
 
 /**
- * Automatique/Français/English — an every-user setting, unlike [ServerSection]'s contributor-only
- * escape hatch, which is why this sits above it.
+ * Automatique/Français/English — an every-user setting, at the top of the screen.
  */
 @Composable
 private fun LanguageSection() {
@@ -156,67 +149,10 @@ private fun LanguageOption(label: String, selected: Boolean, onClick: () -> Unit
     )
 }
 
-/**
- * A contributor-facing escape hatch: point the app at a self-hosted server instead of the official
- * one. Not something the average user needs, which is why it is the last section on this screen.
- */
-@Composable
-private fun ServerSection() {
-    var urlInput by remember { mutableStateOf(ApiSettings.customRawValue ?: "") }
-    var invalid by remember { mutableStateOf(false) }
-
-    Section(Strings.active.ABOUT_SERVER_TITLE) {
-        Paragraph(Strings.active.ABOUT_SERVER_BODY)
-
-        OutlinedTextField(
-            value = urlInput,
-            onValueChange = {
-                urlInput = it
-                invalid = false
-            },
-            // The current server doubles as the placeholder: greyed out and gone the moment an
-            // override exists, rather than restated in a line of its own above the field.
-            placeholder = { Text(ApiSettings.baseUrl) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                keyboardType = KeyboardType.Uri,
-            ),
-            // An icon on the field it acts on, not a second full-width text button below — "reset"
-            // reads faster as a glyph beside the value it clears than as a sentence.
-            trailingIcon = {
-                IconButton(
-                    onClick = {
-                        ApiSettings.reset()
-                        urlInput = ""
-                        invalid = false
-                    },
-                    modifier = Modifier.semantics { contentDescription = Strings.active.ABOUT_SERVER_RESET },
-                ) {
-                    PnIcon(R.drawable.ic_undo, tint = PnColor.InkSoft)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        if (invalid) {
-            Text(text = Strings.active.ABOUT_SERVER_INVALID, color = PnColor.StatusBad, fontSize = 12.sp)
-        }
-
-        PrimaryButton(
-            text = Strings.active.ABOUT_SERVER_APPLY,
-            onClick = {
-                invalid = !ApiSettings.setCustomBaseUrl(urlInput)
-                if (!invalid) urlInput = urlInput.trim()
-            },
-        )
-    }
-}
-
 /** The cloud vault, one row: the screen itself holds the account. */
 @Composable
 private fun VaultSettingsSection(onOpen: () -> Unit) {
-    Section(VaultStrings.active.title) {
+    Section(Strings.active.VAULT_TITLE) {
         Paragraph(VaultStrings.active.settingsBody)
         PrimaryButton(text = VaultStrings.active.open, onClick = onOpen)
     }

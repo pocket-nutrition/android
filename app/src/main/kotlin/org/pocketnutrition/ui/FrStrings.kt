@@ -142,7 +142,8 @@ object FrStrings : AppStrings {
     override val JOURNAL_DELETE_TITLE = "Supprimer ce repas\u00A0?"
     override val JOURNAL_DELETE_BODY = "Cette action est définitive."
     override val JOURNAL_PRIVACY =
-        "Vos repas sont enregistrés sur cet appareil. Avec un compte coffre-fort, une copie chiffrée y est aussi conservée."
+        "Vos repas sont enregistrés sur cet appareil. Avec un compte coffre-fort, une copie chiffrée y est aussi " +
+            "conservée."
     override val JOURNAL_WAYS_TITLE = "Quatre façons d’ajouter un repas"
     override val JOURNAL_WAY_SEARCH = "Rechercher"
     override val JOURNAL_WAY_SEARCH_DETAIL = "Tapez un aliment, ou plusieurs d’un coup."
@@ -211,7 +212,8 @@ object FrStrings : AppStrings {
             "pouvez faire tourner les vôtres."
     override val ABOUT_THIRD_PARTY_TITLE = "Composants tiers"
     override val ABOUT_THIRD_PARTY_INTRO =
-        "Cette application inclut les composants ci-dessous. Leurs mentions sont reproduites comme leurs licences le demandent."
+        "Cette application inclut les composants ci-dessous. Leurs mentions sont reproduites comme leurs " +
+            "licences le demandent."
     override fun aboutThirdParty(names: List<String>, including: String?, partOf: String?, licence: String) =
         joinNames(names, " et ") + (including?.let { " (dont $it)" } ?: "") + (partOf?.let { " (dans $it)" } ?: "") +
             " — $licence"
@@ -233,12 +235,52 @@ object FrStrings : AppStrings {
     override val ABOUT_LANGUAGE_FR = "Français"
     override val ABOUT_LANGUAGE_EN = "English"
 
-    override val ABOUT_SERVER_TITLE = "Serveur"
-    override val ABOUT_SERVER_BODY = "Adresse du serveur utilisé par l’application. Laissez vide pour rester sur le serveur officiel."
-    override val ABOUT_SERVER_APPLY = "Utiliser cette adresse"
-    override val ABOUT_SERVER_RESET = "Revenir au serveur officiel"
-    override val ABOUT_SERVER_INVALID =
+    override val VAULT_TITLE = "Coffre-fort"
+    override val SERVERS_TITLE = "Serveurs"
+    override val SERVERS_SUMMARY_OFFICIAL = "Vous utilisez actuellement les serveurs officiels de Pocket Nutrition."
+    override val SERVERS_SUMMARY_CUSTOM = "Vous utilisez au moins un serveur personnalisé."
+    override val SERVERS_SUMMARY_WHAT =
+        "Ils permettent la recherche d’aliments, la reconnaissance photo et voix et la sauvegarde chiffrée de " +
+            "votre journal."
+    override val SERVERS_NUTRITION_TITLE = "Données nutritionnelles"
+    override val SERVERS_NUTRITION_SUBTITLE = "Recherche d’aliments et valeurs nutritionnelles"
+    override val SERVERS_NUTRITION_BODY =
+        "Sert à rechercher les aliments, lire les codes-barres et calculer les valeurs nutritionnelles de vos " +
+            "repas. Ce serveur ne reçoit ni vos photos ni votre voix."
+    override val SERVERS_RECOGNITION_TITLE = "Reconnaissance photo et voix"
+    override val SERVERS_RECOGNITION_SUBTITLE = "Analyse les aliments de vos photos ou d’un enregistrement audio"
+    override val SERVERS_VAULT_SUBTITLE = "Copie chiffrée de votre journal, entre vos appareils"
+    override val SERVERS_STATUS_OFFICIAL = "Officiel"
+    override val SERVERS_STATUS_CUSTOM = "Personnalisé"
+    override val SERVERS_STATUS_VAULT_OFF = "Non activé"
+    override val SERVERS_STATUS_VAULT_ON = "Activé"
+    override val SERVERS_STATUS_VAULT_LOCKED = "Verrouillé"
+    override val SERVERS_ACTIVATE_VAULT = "Activer le coffre-fort"
+    override val SERVERS_HOW_TITLE = "Comment ça marche"
+    override val SERVERS_HOW_STEP1 =
+        "Vos photos de repas et enregistrements audio sont envoyés au serveur de reconnaissance, qui en analyse " +
+            "les aliments."
+    override val SERVERS_HOW_STEP2 =
+        "Ils restent sur le téléphone jusqu’à la réception du résultat (7 jours au maximum), puis ils sont supprimés."
+    override val SERVERS_HOW_STEP3 =
+        "Le résultat est déposé dans votre coffre-fort, chiffré pour que seuls vos appareils puissent le lire."
+    override val SERVERS_OTHER_SERVER = "Utiliser un autre serveur"
+    override val SERVERS_OTHER_SERVER_HINT = "Adresse et clé d’API d’un autre serveur"
+    override val SERVERS_OTHER_SERVER_HINT_NUTRITION = "Adresse d’un autre serveur"
+    override val SERVERS_OWN_SERVER_TRUST_HINT =
+        "N’indiquez qu’un serveur de confiance\u00A0: vos photos et enregistrements y sont envoyés."
+    override val SERVERS_ADDRESS_LABEL = "Adresse du serveur"
+    override val SERVERS_API_KEY_LABEL = "Clé d’API, si nécessaire"
+    override val SERVERS_KEY_KEEP_HINT = "Clé enregistrée — laissez vide pour la garder"
+    override val SERVERS_SAVE = "Enregistrer"
+    override val SERVERS_USE_ADDRESS = "Utiliser cette adresse"
+    override val SERVERS_BACK_TO_OFFICIAL = "Revenir au serveur officiel"
+    override val SERVERS_ADDRESS_INVALID =
+        "Adresse invalide. Utilisez une URL https:// complète, par exemple https://exemple.org"
+    override val SERVERS_ADDRESS_INVALID_NUTRITION =
         "Adresse invalide. Utilisez une URL complète, par exemple https://exemple.org"
+    override val SERVERS_KEY_SAVE_FAILED = "Impossible de stocker la clé de façon sécurisée sur cet appareil."
+    override fun serversCardFrom(server: String) = "Présenté par $server"
 
     override val SEARCH_PLACEHOLDER = "Rechercher un aliment…"
     override val SEARCH_NO_RESULTS = "Aucun résultat"
@@ -399,15 +441,10 @@ object FrStrings : AppStrings {
     override fun yieldHint(display: String, heavier: Boolean) =
         "Cet aliment pèse ${display}x ${if (heavier) "plus" else "moins"} lourd une fois cuit"
 
-    override val VOICE_SETTINGS_TITLE = "Serveur de reconnaissance"
-    override val VOICE_SETTINGS_BODY =
-        "Les photos de repas et les enregistrements de votre voix sont envoyés au serveur indiqué ici, qui y " +
-            "retrouve les aliments. Ils restent sur le téléphone jusqu’à la réception du résultat (7 jours au " +
-            "maximum), puis ils sont supprimés. N’indiquez qu’un serveur de confiance."
     override val RECOGNITION_NOTICE_TITLE = "Reconnaissance photo et voix"
     override val RECOGNITION_CLOSED_BODY =
-        "La reconnaissance photo et voix n’est pas encore ouverte. Vous pouvez utiliser votre propre serveur dans " +
-            "Paramètres\u00A0› Serveur de reconnaissance."
+        "La reconnaissance photo et voix n’est pas encore ouverte. Vous pouvez utiliser votre propre serveur " +
+            "dans Paramètres\u00A0› Serveurs\u00A0› Reconnaissance photo et voix."
     override val RECOGNITION_SERVER_ABOUT_TITLE = "À propos de ce serveur"
     override val RECOGNITION_SERVER_PRIVACY_POLICY = "Politique de confidentialité"
     override fun recognitionServerVersion(version: String) = "Version $version"
@@ -420,17 +457,8 @@ object FrStrings : AppStrings {
     override fun openLinkBody(server: String) = "Ce lien vient du serveur $server et s’ouvre dans votre navigateur\u00A0:"
     override val OPEN_LINK_CANCEL = "Annuler"
     override val OPEN_LINK_OPEN = "Ouvrir"
-    override val VOICE_URL_LABEL = "Adresse du serveur"
-    override val VOICE_KEY_LABEL = "Clé d’API (serveurs auto-hébergés uniquement)"
-    override val VOICE_KEY_STORED = "Clé enregistrée — laissez vide pour la conserver"
-    override val VOICE_SAVE = "Enregistrer"
-    override val VOICE_CLEAR = "Effacer"
-    override val VOICE_URL_INVALID = "Adresse invalide. Utilisez une URL https:// complète, par exemple https://exemple.org"
-    override val VOICE_SAVE_FAILED = "Impossible de stocker la clé de façon sécurisée sur cet appareil."
-    override fun voiceSaved(host: String) = "Enregistré. La clé sera envoyée à $host."
+    override val SERVERS_SAVED = "Enregistré."
     override val VOICE_KEY_INVALID = "Clé invalide\u00A0: caractères ASCII visibles uniquement, sans espace ni retour à la ligne."
-    override val VOICE_KEY_REQUIRED_NEW_HOST =
-        "Le serveur a changé\u00A0: saisissez à nouveau la clé d’API pour ce serveur."
     override val VOICE_DELETE_TITLE = "Supprimer cette saisie\u00A0?"
     override fun voiceDeleteBody(hasAudio: Boolean, ready: Boolean) = when {
         ready -> "Le résultat sera supprimé de ce téléphone. Cette action est définitive."

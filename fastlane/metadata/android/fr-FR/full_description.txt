@@ -1,33 +1,41 @@
-Pocket Nutrition est un journal alimentaire. Vous composez un repas avec les aliments que vous avez mangés, leur poids et leur cuisson ; l’application affiche l’énergie, les protéines, les glucides et les lipides de ce repas et le conserve dans un journal enregistré sur le téléphone. L’interface existe en français et en anglais.
+Du produit acheté au plat fait maison, Pocket Nutrition fait le calcul. C’est un journal alimentaire qui suit ce que vous mangez vraiment : un produit scanné au magasin, ou un plat cuisiné vous-même, avec ce que la cuisson lui a fait.
 
-<b>Noter un repas</b>
+<b>Pourquoi l’utiliser</b>
 
-• Cherchez un aliment par son nom, ou plusieurs d’un coup (« riz poulet pomme »), ou scannez le code-barres d’un produit du commerce.
-• Indiquez chaque quantité en grammes ou en millilitres, ou en portions usuelles : une tranche, une cuillerée, la moitié, le double.
-• Précisez la cuisson de chaque aliment (cru, bouilli, à la vapeur, grillé, rôti ou frit) et s’il a été pesé avant ou après cuisson. Le poids est converti d’un état à l’autre.
-• Chaque aliment ajouté est noté aussitôt dans son repas, dont le total (kcal, protéines, glucides, lipides) s’affiche en bas de l’écran.
-• Aujourd’hui montre la journée repas par repas, avec son énergie totale ; le journal garde les jours passés. Un repas vide propose « Comme hier », et vos plats se réutilisent depuis « Mes plats ».
+• Vous cuisinez, et vous voulez les valeurs de votre assiette, pas celles des ingrédients crus. La viande perd de l’eau, le riz en absorbe, la chaleur détruit des vitamines : chaque aliment est ajusté à sa cuisson.
+• Vous voulez noter une journée en quelques secondes : scanner, chercher, reprendre le repas d’hier ou un de vos plats.
+• Vous surveillez un nutriment : protéines, fibres, sel, fer, vitamine D…
+• Vous voulez que votre journal reste à vous : aucun compte n’est nécessaire, rien ne vous identifie.
+
+<b>Ce que vous pouvez suivre</b>
+
+L’énergie et 23 nutriments : protéines, glucides, sucres, fibres, eau, lipides et leurs trois familles, cholestérol, et 13 vitamines et minéraux (fer, calcium, magnésium, zinc, vitamines A, C, D, B12…). Vous en choisissez six au plus pour Aujourd’hui, les autres sont dans le détail du jour. Des objectifs quotidiens, d’après les valeurs de référence de l’Autorité européenne de sécurité des aliments, existent en aperçu dans les paramètres.
 
 <b>D’où viennent les valeurs</b>
 
-Les valeurs sont des estimations calculées par un serveur de nutrition, et non sur le téléphone, d’après chaque aliment, son poids et sa cuisson. Il s’appuie sur les tables publiques de composition des aliments : Ciqual (ANSES), CoFID (McCance et Widdowson) et USDA FoodData Central. Les produits du commerce viennent d’Open Food Facts et gardent les valeurs de leur étiquette ; la cuisson ne s’y applique pas. Les sources et leurs licences sont citées dans l’application. La recherche et le calcul du total demandent une connexion Internet.
+Les valeurs sont des estimations calculées par un serveur de nutrition d’après chaque aliment, son poids et sa cuisson. Il s’appuie sur des tables publiques de composition : Ciqual (ANSES), CoFID (McCance et Widdowson) et USDA FoodData Central. Les produits du commerce viennent d’Open Food Facts, avec les valeurs de leur étiquette. La recherche et le calcul demandent une connexion Internet.
 
-<b>Facultatif : compte coffre-fort, voix et photo</b>
+<b>Fonctionnalités</b>
 
-Un compte coffre-fort (un identifiant et une phrase secrète, sans adresse e-mail) conserve une copie du journal chiffrée de bout en bout et la rend disponible sur vos autres appareils. L’écran du coffre-fort gère les appareils connectés, la double authentification et l’expiration de la session, avec un verrouillage facultatif par empreinte, visage ou code. Avec un compte, vous pouvez aussi dicter ou photographier un repas : les aliments reconnus y sont ajoutés, et vous pouvez les corriger.
+• Cherchez un aliment par son nom, ou plusieurs d’un coup (« riz poulet pomme »), ou scannez un code-barres.
+• Quantités en grammes, en millilitres ou en portions : une tranche, une cuillerée, la moitié, le double.
+• Cuisson (cru, bouilli, vapeur, grillé, rôti ou frit), pesé avant ou après cuisson.
+• Aujourd’hui montre la journée repas par repas ; le journal garde les jours passés. Vous avez mangé comme hier midi ou hier soir ? Dites-le à l’application, elle recopie ce repas.
+• Mes plats : enregistrez vos recettes et leurs portions, réutilisez-les, importez-les ou exportez-les en fichiers.
+• Coffre-fort facultatif (un identifiant et une phrase secrète, sans e-mail) : une copie du journal chiffrée de bout en bout sur tous vos appareils, avec double authentification et verrouillage facultatif par empreinte, visage ou code.
+• Avec un compte, dictez ou photographiez un repas : les aliments reconnus sont ajoutés, et vous les corrigez. Sur le serveur du projet, ce service n’est pas encore ouvert à tous, mais vous pouvez héberger le vôtre.
 
 <b>Ce qui quitte le téléphone</b>
 
-• Une recherche envoie le texte saisi. Un code-barres est lu sur le téléphone et seul son numéro est envoyé. Le calcul du total envoie les aliments, leur poids et leur cuisson à chaque ajout d’aliment ou changement de cuisson ; une quantité modifiée est recalculée sur le téléphone. Aucun compte ni identifiant n’accompagne ces requêtes.
-• Les photos de produits de la recherche sont téléchargées depuis Open Food Facts.
-• Un signalement sur un aliment ou un code-barres inconnu n’est envoyé que si vous le décidez.
-• Avec un compte coffre-fort, le journal est chiffré sur le téléphone avant son envoi. Le serveur du coffre-fort ne peut pas le lire, et la phrase secrète ne quitte jamais le téléphone.
-• Un enregistrement (60 secondes au plus) ou une photo (sans sa localisation ni ses autres métadonnées) est envoyé à un serveur de reconnaissance, qui ne le conserve que jusqu’à son traitement, 48 heures au plus. Le résultat revient par votre coffre-fort, chiffré pour vos appareils.
+• Une recherche envoie le texte saisi ; un code-barres, son seul numéro ; un total, les aliments, leur poids et leur cuisson. Aucun compte ni identifiant ne les accompagne.
+• Les photos de produits viennent d’Open Food Facts.
+• Le coffre-fort reçoit le journal, chiffré sur le téléphone, mais jamais la phrase secrète : son hébergeur ne peut pas lire vos données.
+• Un enregistrement (60 s au plus) ou une photo (sans localisation ni métadonnées) est analysé par un serveur de reconnaissance. Les serveurs officiels n’en gardent aucune copie et ne s’en servent pas pour s’entraîner.
 
-Le journal n’est pas inclus dans les sauvegardes d’Android. L’application n’a ni publicité ni traceur.
+Ni publicité ni traceur. Le journal n’est pas dans les sauvegardes d’Android.
 
 <b>Serveurs, licence et autorisations</b>
 
-Par défaut, l’application utilise les serveurs du projet sur pocketnutrition.org (nutrition, coffre-fort et reconnaissance). Les trois peuvent être auto-hébergés ; chaque adresse se modifie dans les paramètres. L’application est sous licence MPL-2.0.
+Par défaut, l’application utilise les serveurs du projet sur pocketnutrition.org. Les trois (nutrition, coffre-fort, reconnaissance) peuvent être auto-hébergés, et chaque adresse se modifie dans les paramètres. L’application est sous licence MPL-2.0.
 
-Autorisations : réseau ; appareil photo (codes-barres, photos de repas) et microphone (dictée), demandés à leur première utilisation ; biométrie (empreinte, visage ou code), pour confirmer un changement de phrase secrète du coffre-fort et pour son verrouillage facultatif.
+Autorisations : réseau ; appareil photo (codes-barres, photos) et microphone (dictée), demandés à la première utilisation ; biométrie (verrou facultatif du coffre-fort, changement de phrase secrète).

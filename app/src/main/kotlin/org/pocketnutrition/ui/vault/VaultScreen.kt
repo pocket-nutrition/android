@@ -67,6 +67,7 @@ import org.pocketnutrition.ui.Paragraph
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
+import org.pocketnutrition.ui.Strings
 import org.pocketnutrition.vault.VaultAccountError
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultCrypto
@@ -164,7 +165,7 @@ fun VaultScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = t.title,
+                text = Strings.active.VAULT_TITLE,
                 color = PnColor.InkDefault,
                 fontFamily = FontFamily.Serif,
                 fontSize = 24.sp,
@@ -229,7 +230,7 @@ fun VaultScreen(
                         if (info != null) {
                             AccountSection(model, info, mealCount, isOfficial = serverUrl.trim().trimEnd('/') == VaultProtocol.DEFAULT_SERVER_URL, onLinked)
                         } else {
-                            Section(t.title) {
+                            Section(Strings.active.VAULT_TITLE) {
                                 if (model.error == null) {
                                     IconLabel(R.drawable.ic_language, t.connecting, color = PnColor.InkSoft, lineHeight = 19.sp)
                                 } else {
@@ -534,7 +535,7 @@ private fun SignedInSections(
         }
     }
 
-    Section(t.title) {
+    Section(Strings.active.VAULT_TITLE) {
         IconLabel(R.drawable.ic_shield_lock, t.signedInAs(username, host), color = PnColor.BrandLeafDeep)
         Paragraph(
             when (syncStatus) {

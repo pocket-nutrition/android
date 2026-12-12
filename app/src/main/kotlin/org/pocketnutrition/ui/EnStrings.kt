@@ -217,12 +217,48 @@ object EnStrings : AppStrings {
     override val ABOUT_LANGUAGE_FR = "Français"
     override val ABOUT_LANGUAGE_EN = "English"
 
-    override val ABOUT_SERVER_TITLE = "Server"
-    override val ABOUT_SERVER_BODY = "Server address the app uses. Leave empty for the official server."
-    override val ABOUT_SERVER_APPLY = "Use this address"
-    override val ABOUT_SERVER_RESET = "Back to official server"
-    override val ABOUT_SERVER_INVALID =
-        "Invalid address. Use a full URL, for example https://example.org"
+    override val VAULT_TITLE = "Cloud vault"
+    override val SERVERS_TITLE = "Servers"
+    override val SERVERS_SUMMARY_OFFICIAL = "You’re using Pocket Nutrition’s official servers."
+    override val SERVERS_SUMMARY_CUSTOM = "You’re using at least one custom server."
+    override val SERVERS_SUMMARY_WHAT =
+        "They power food search, photo and voice recognition, and the encrypted backup of your journal."
+    override val SERVERS_NUTRITION_TITLE = "Nutrition data"
+    override val SERVERS_NUTRITION_SUBTITLE = "Food search and nutritional values"
+    override val SERVERS_NUTRITION_BODY =
+        "Used to search for foods, read barcodes and work out the nutritional values of your meals. This server " +
+            "never receives your photos or your voice."
+    override val SERVERS_RECOGNITION_TITLE = "Photo and voice recognition"
+    override val SERVERS_RECOGNITION_SUBTITLE = "Analyzes the foods in your photos or in an audio recording"
+    override val SERVERS_VAULT_SUBTITLE = "Encrypted copy of your journal, across your devices"
+    override val SERVERS_STATUS_OFFICIAL = "Official"
+    override val SERVERS_STATUS_CUSTOM = "Custom"
+    override val SERVERS_STATUS_VAULT_OFF = "Off"
+    override val SERVERS_STATUS_VAULT_ON = "On"
+    override val SERVERS_STATUS_VAULT_LOCKED = "Locked"
+    override val SERVERS_ACTIVATE_VAULT = "Turn on the vault"
+    override val SERVERS_HOW_TITLE = "How it works"
+    override val SERVERS_HOW_STEP1 =
+        "Your meal photos and audio recordings are sent to the recognition server, which analyzes the foods in them."
+    override val SERVERS_HOW_STEP2 =
+        "They stay on the phone until the result has been received (7 days at most), then they are deleted."
+    override val SERVERS_HOW_STEP3 =
+        "The result is placed in your vault, encrypted so that only your devices can read it."
+    override val SERVERS_OTHER_SERVER = "Use another server"
+    override val SERVERS_OTHER_SERVER_HINT = "Address and API key of another server"
+    override val SERVERS_OTHER_SERVER_HINT_NUTRITION = "Address of another server"
+    override val SERVERS_OWN_SERVER_TRUST_HINT =
+        "Only use a server you trust: your photos and recordings are sent to it."
+    override val SERVERS_ADDRESS_LABEL = "Server address"
+    override val SERVERS_API_KEY_LABEL = "API key, if needed"
+    override val SERVERS_KEY_KEEP_HINT = "Key saved — leave empty to keep it"
+    override val SERVERS_SAVE = "Save"
+    override val SERVERS_USE_ADDRESS = "Use this address"
+    override val SERVERS_BACK_TO_OFFICIAL = "Back to official server"
+    override val SERVERS_ADDRESS_INVALID = "Invalid address. Use a full https:// URL, for example https://example.org"
+    override val SERVERS_ADDRESS_INVALID_NUTRITION = "Invalid address. Use a full URL, for example https://example.org"
+    override val SERVERS_KEY_SAVE_FAILED = "Could not store the key securely on this device."
+    override fun serversCardFrom(server: String) = "Provided by $server"
 
     override val SEARCH_PLACEHOLDER = "Search for a food…"
     override val SEARCH_NO_RESULTS = "No results"
@@ -382,14 +418,10 @@ object EnStrings : AppStrings {
     override fun yieldHint(display: String, heavier: Boolean) =
         "This food weighs ${display}x ${if (heavier) "heavier" else "lighter"} once cooked"
 
-    override val VOICE_SETTINGS_TITLE = "Recognition server"
-    override val VOICE_SETTINGS_BODY =
-        "Meal photos and voice recordings are sent to the server set here, which finds the foods in them. They " +
-            "stay on the phone until the result has been received (7 days at most), then they are deleted. Only " +
-            "use a server you trust."
     override val RECOGNITION_NOTICE_TITLE = "Photo and voice recognition"
     override val RECOGNITION_CLOSED_BODY =
-        "Photo and voice recognition is not open yet. You can use your own server in Settings\u00A0› Recognition server."
+        "Photo and voice recognition is not open yet. You can use your own server in Settings\u00A0› Servers\u00A0› Photo " +
+            "and voice recognition."
     override val RECOGNITION_SERVER_ABOUT_TITLE = "About this server"
     override val RECOGNITION_SERVER_PRIVACY_POLICY = "Privacy policy"
     override fun recognitionServerVersion(version: String) = "Version $version"
@@ -402,17 +434,8 @@ object EnStrings : AppStrings {
     override fun openLinkBody(server: String) = "This link comes from the server $server and opens in your browser:"
     override val OPEN_LINK_CANCEL = "Cancel"
     override val OPEN_LINK_OPEN = "Open"
-    override val VOICE_URL_LABEL = "Server address"
-    override val VOICE_KEY_LABEL = "API key (self-hosted servers only)"
-    override val VOICE_KEY_STORED = "Key saved — leave empty to keep it"
-    override val VOICE_SAVE = "Save"
-    override val VOICE_CLEAR = "Remove"
-    override val VOICE_URL_INVALID = "Invalid address. Use a full https:// URL, for example https://example.org"
-    override val VOICE_SAVE_FAILED = "Could not store the key securely on this device."
-    override fun voiceSaved(host: String) = "Saved. The key will be sent to $host."
+    override val SERVERS_SAVED = "Saved."
     override val VOICE_KEY_INVALID = "Invalid key: visible ASCII characters only, no spaces or line breaks."
-    override val VOICE_KEY_REQUIRED_NEW_HOST =
-        "The server changed: enter the API key again for this server."
     override val VOICE_DELETE_TITLE = "Delete this capture?"
     override fun voiceDeleteBody(hasAudio: Boolean, ready: Boolean) = when {
         ready -> "The result will be removed from this phone. This cannot be undone."

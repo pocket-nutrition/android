@@ -58,10 +58,41 @@ class RecognitionUrlTest {
     }
 
     @Test
-    fun `origin compares scheme host and port case-insensitively`() {
-        assertEquals(originOf("https://Example.org"), originOf("https://example.org:443/other/path"))
-        assertTrue(originOf("https://example.org") != originOf("https://evil.example.org"))
-        assertTrue(originOf("https://example.org") != originOf("https://example.org:8443"))
-        assertEquals("example.org", hostOf("https://example.org/x"))
+    fun `the host compares case-insensitively, path and port ignored, as iOS`() {
+        assertFalse(recognitionHostChanged("https://Example.org", "https://example.org:8443/other/path", hasStoredKey = true))
+        assertTrue(recognitionHostChanged("https://example.org", "https://evil.example.org", hasStoredKey = true))
+        assertTrue(recognitionHostChanged("garbage", "https://example.org", hasStoredKey = false))
+        assertEquals("example.org", hostOf("https://example.org:8443/x"))
+    }
+
+    @Test
+    fun `a new host with a stored key and an empty key field drops the key, never sends it`() {
+        assertEquals(KeyOnSave.DROP, recognitionKeyOnSave("https://a.example.org", "https://b.example.org", "", hasStoredKey = true))
+        assertEquals(KeyOnSave.DROP, recognitionKeyOnSave("https://a.example.org", "https://b.example.org", "  ", hasStoredKey = true))
+        // A key with no address on record has no host it was typed for: not trusted for the one being saved.
+        assertEquals(KeyOnSave.DROP, recognitionKeyOnSave(null, "https://b.example.org", "", hasStoredKey = true))
+        // And once dropped, the new address carries no key.
+        assertNull(recognitionConfig("https://b.example.org", null).apiKey)
+    }
+
+    @Test
+    fun `a new host without a stored key saves without asking for one`() {
+        assertEquals(KeyOnSave.KEEP, recognitionKeyOnSave("https://a.example.org", "https://b.example.org", "", hasStoredKey = false))
+        assertEquals(KeyOnSave.KEEP, recognitionKeyOnSave(null, "https://b.example.org", "", hasStoredKey = false))
+    }
+
+    @Test
+    fun `the same host keeps the stored key when the field is left empty`() {
+        assertEquals(
+            KeyOnSave.KEEP,
+            recognitionKeyOnSave("https://a.example.org", "https://A.example.org:8443/v2", "", hasStoredKey = true),
+        )
+    }
+
+    @Test
+    fun `a typed key is stored for the address being saved, same host or not`() {
+        assertEquals(KeyOnSave.REPLACE, recognitionKeyOnSave("https://a.example.org", "https://b.example.org", "k-123", hasStoredKey = true))
+        assertEquals(KeyOnSave.REPLACE, recognitionKeyOnSave("https://a.example.org", "https://a.example.org", "k-123", hasStoredKey = true))
+        assertEquals(KeyOnSave.REPLACE, recognitionKeyOnSave(null, "https://b.example.org", "k-123", hasStoredKey = false))
     }
 }

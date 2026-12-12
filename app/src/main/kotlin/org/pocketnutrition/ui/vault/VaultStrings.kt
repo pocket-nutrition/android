@@ -14,7 +14,6 @@ import org.pocketnutrition.vault.VaultTimeoutAction
 // can only be replaced from a device that is still logged in ("Change passphrase").
 
 interface VaultCopy {
-    val title: String
     val settingsBody: String
     val open: String
     val close: String
@@ -166,7 +165,6 @@ object VaultStrings {
 }
 
 object VaultEn : VaultCopy {
-    override val title = "Cloud vault"
     override val settingsBody = "Keep an encrypted copy of your journal and targets, and use them on your other devices. Optional, no email."
     override val open = "Open"
     override val close = "Close"
@@ -361,7 +359,6 @@ object VaultEn : VaultCopy {
 }
 
 object VaultFr : VaultCopy {
-    override val title = "Coffre-fort"
     override val settingsBody = "Gardez une copie chiffrée de votre journal et de vos repères, et retrouvez-les sur vos autres appareils. Facultatif, sans e-mail."
     override val open = "Ouvrir"
     override val close = "Fermer"

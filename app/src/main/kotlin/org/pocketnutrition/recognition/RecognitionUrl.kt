@@ -46,16 +46,42 @@ fun isValidApiKey(raw: String): Boolean {
     return key.isNotEmpty() && key.length <= 512 && key.all { it.code in 0x21..0x7E }
 }
 
-/** scheme + host + port, case-insensitive: the thing a bearer token must never be replayed across. */
-fun originOf(raw: String): String? {
-    val uri = try { URI(raw.trim()) } catch (e: URISyntaxException) { return null }
-    val host = uri.host?.lowercase() ?: return null
-    val port = if (uri.port == -1) 443 else uri.port
-    return "${uri.scheme?.lowercase()}://$host:$port"
-}
-
 /** The host to show the user at save time ("the key will be sent to ..."). */
 fun hostOf(raw: String): String? = try { URI(raw.trim()).host } catch (e: URISyntaxException) { null }
+
+/** What saving the recognition server does with the API key. As iOS `RecognitionKeyOnSave`. */
+enum class KeyOnSave {
+    /** Leave the stored key as it is: the host is unchanged, or there is no key to protect. */
+    KEEP,
+
+    /** Store the key typed in, for the address being saved. */
+    REPLACE,
+
+    /** Delete the stored key: it was saved for another host and is never sent to this one. */
+    DROP,
+}
+
+/**
+ * True when the host differs (case-insensitive; path and port ignored), as iOS `recognitionHostChanged`. With no
+ * address on record, a stored key has no host it was typed for, so that counts as a change; an address that does
+ * not parse does too.
+ */
+fun recognitionHostChanged(previousUrl: String?, newUrl: String, hasStoredKey: Boolean): Boolean {
+    if (previousUrl == null) return hasStoredKey
+    val oldHost = hostOf(previousUrl)?.lowercase() ?: return true
+    return oldHost != hostOf(newUrl)?.lowercase()
+}
+
+/**
+ * The key rule on save, as iOS `recognitionKeyOnSave`. A key typed in is stored for the new address. Left empty,
+ * it keeps the stored key while the host stays the same and drops it when the host changes, so moving to a keyless
+ * server needs no key, and a key never follows the address to another host.
+ */
+fun recognitionKeyOnSave(previousUrl: String?, newUrl: String, typedKey: String, hasStoredKey: Boolean): KeyOnSave = when {
+    typedKey.isNotBlank() -> KeyOnSave.REPLACE
+    hasStoredKey && recognitionHostChanged(previousUrl, newUrl, hasStoredKey = true) -> KeyOnSave.DROP
+    else -> KeyOnSave.KEEP
+}
 
 /**
  * The saved server, or the official one when none is saved (or the saved text no longer validates). The

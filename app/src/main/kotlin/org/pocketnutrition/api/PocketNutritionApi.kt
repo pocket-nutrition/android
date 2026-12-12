@@ -213,7 +213,7 @@ object PocketNutritionApi {
 
     /**
      * The official Pocket Nutrition API, used unless a contributor points the app at their own
-     * server via [ApiSettings] (see `AboutScreen`'s "Serveur" section). No build flavour: the
+     * server via [ApiSettings] (Paramètres › Serveurs › Données nutritionnelles). No build flavour: the
      * override is entirely a runtime setting in the shipped app, which is what makes a separate
      * staging-pointed build unnecessary.
      */

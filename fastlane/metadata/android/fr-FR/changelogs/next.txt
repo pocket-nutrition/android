@@ -1,0 +1,6 @@
+Première version sur F-Droid.
+- Notez ce que vous mangez, acheté ou fait maison : code-barres, recherche, portions
+- Valeurs ajustées à la cuisson ; énergie et 23 nutriments
+- Mes plats, « Comme hier », un journal gardé sur le téléphone
+- Coffre-fort chiffré facultatif, avec saisie par la voix et en photo
+- Paramètres : un menu « Serveurs » dit à quoi sert chaque serveur et s’il est officiel

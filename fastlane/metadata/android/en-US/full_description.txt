@@ -1,33 +1,41 @@
-Pocket Nutrition is a food journal. You build a meal from the foods you ate, with their weights and the way each one was cooked; the app shows the energy, protein, carbohydrates and fat of that meal and keeps it in a journal stored on the phone. The interface is available in English and French.
+From store-bought to home-cooked, Pocket Nutrition does the math. It is a food journal that follows what you really eat: a packaged product scanned at the shop, or a dish you cooked yourself, with what cooking did to it.
 
-<b>Logging a meal</b>
+<b>Why use it</b>
 
-• Search for a food by name, or for several at once (“rice chicken apple”), or scan the barcode of a packaged product.
-• Set each quantity in grams or milliliters, or in everyday portions: a slice, a spoonful, half, double.
-• Say how each food was cooked (raw, boiled, steamed, grilled, roasted or fried) and whether it was weighed before or after cooking. The weight is converted when you switch between the two.
-• Each food you add is logged in its meal at once, and the meal total (kcal, protein, carbohydrates, fat) is shown at the bottom of the screen.
-• Today shows the day meal by meal, with its energy total; the journal keeps past days. An empty meal offers “Same as yesterday”, and your dishes can be reused from “My dishes”.
+• You cook, and you want the values of what is on your plate, not of the raw ingredients. Meat loses water, rice soaks it up, heat destroys some vitamins: each food is adjusted to how it was cooked.
+• You want to log a day in a few seconds: scan, search, reuse yesterday’s meal or one of your dishes.
+• You keep an eye on one nutrient: protein, fiber, salt, iron, vitamin D…
+• You want your journal to stay yours: no account is needed, and nothing identifies you.
+
+<b>What you can track</b>
+
+Energy and 23 nutrients: protein, carbohydrates, sugars, fiber, water, fat and its three kinds, cholesterol, and 13 vitamins and minerals (iron, calcium, magnesium, zinc, vitamins A, C, D, B12…). You choose up to six to show on Today; the others are in the day’s detail. Daily targets based on the reference values of the European Food Safety Authority are available as a preview in the settings.
 
 <b>Where the values come from</b>
 
-The values are estimates computed by a nutrition server, not on the phone, from each food, its weight and its cooking method. The server relies on public food composition tables: Ciqual (ANSES), CoFID (McCance and Widdowson) and USDA FoodData Central. Packaged products come from Open Food Facts and keep the values of their label; no cooking method applies to them. The sources and their licenses are credited in the app. Searching and computing the total need an internet connection.
+The values are estimates computed by a nutrition server from each food, its weight and its cooking method. It relies on public food composition tables: Ciqual (ANSES), CoFID (McCance and Widdowson) and USDA FoodData Central. Packaged products come from Open Food Facts and keep the values of their label. Searching and computing need an internet connection.
 
-<b>Optional: vault account, voice and photo</b>
+<b>Features</b>
 
-A cloud vault account (a username and a passphrase, no email address) keeps an end-to-end encrypted copy of the journal and makes it available on your other devices. The vault screen manages the devices logged in, two-factor login and session expiry, with an optional lock by fingerprint, face or screen lock. With an account you can also dictate or photograph a meal: the foods recognized are added to it, and you can correct them.
+• Search a food by name, or several at once (“rice chicken apple”), or scan a barcode.
+• Quantities in grams, milliliters or everyday portions: a slice, a spoonful, half, double.
+• Cooking method (raw, boiled, steamed, grilled, roasted or fried), weighed before or after cooking.
+• Today shows the day meal by meal; the journal keeps past days. Ate the same as yesterday, at lunch or last night? Tell the app, and it copies that meal.
+• My dishes: save your recipes with their portions, reuse them, import or export them as files.
+• Optional cloud vault (a username and a passphrase, no email): an end-to-end encrypted copy of the journal on all your devices, with two-factor login and an optional lock by fingerprint, face or screen lock.
+• With a vault account, dictate or photograph a meal: the foods recognized are added, and you can correct them. On the project’s server, this service is not open to everyone yet, but you can host your own.
 
 <b>What leaves the phone</b>
 
-• A search sends the text you typed. A barcode is read on the phone and only its number is sent. Computing the meal total sends the foods, their weights and their cooking methods each time a food is added or a cooking method changes; a changed quantity is recalculated on the phone. No account and no identifier go with these requests.
-• Product photos in search results are downloaded from Open Food Facts.
-• A report about a food or an unknown barcode is sent only when you choose to send it.
-• With a vault account, the journal is encrypted on the phone before it is sent. The vault server cannot read it, and the passphrase never leaves the phone.
-• A recording (60 seconds at most) or a photo (without its location or other metadata) is sent to a recognition server, which keeps it only until it is processed, 48 hours at most. The result comes back through your vault, encrypted for your devices.
+• A search sends the text typed; a barcode, only its number; a meal total, its foods, weights and cooking methods. No account or identifier goes with them.
+• Product photos are downloaded from Open Food Facts.
+• The vault receives the journal, encrypted on the phone, but never the passphrase: whoever hosts it cannot read your data.
+• A recording (60 s at most) or a photo (without location or metadata) is analyzed by a recognition server. The official servers keep no copy and do not use it for training.
 
-The journal is not included in Android’s backups. The app has no ads and no trackers.
+No ads, no trackers. The journal is not in Android’s backups.
 
 <b>Servers, license and permissions</b>
 
-By default the app uses the project’s servers at pocketnutrition.org (nutrition, vault and recognition). All three can be self-hosted; each address can be changed in the settings. The app is licensed under MPL-2.0.
+The app uses the project’s servers at pocketnutrition.org by default. All three (nutrition, vault, recognition) can be self-hosted, and each address can be changed in the settings. The app is under MPL-2.0.
 
-Permissions: network; camera (barcodes, meal photos) and microphone (dictation), each requested on first use; biometrics (fingerprint, face or screen lock), to confirm a vault passphrase change and for the optional vault lock.
+Permissions: network; camera (barcodes, photos) and microphone (dictation), asked on first use; biometrics (optional vault lock, passphrase change).

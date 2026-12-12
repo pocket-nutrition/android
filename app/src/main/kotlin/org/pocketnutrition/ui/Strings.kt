@@ -335,12 +335,48 @@ interface AppStrings {
     val ABOUT_LANGUAGE_FR: String
     val ABOUT_LANGUAGE_EN: String
 
-    // ── Server override (Settings screen) ────────────────────────────────────
-    val ABOUT_SERVER_TITLE: String
-    val ABOUT_SERVER_BODY: String
-    val ABOUT_SERVER_APPLY: String
-    val ABOUT_SERVER_RESET: String
-    val ABOUT_SERVER_INVALID: String
+    // ── Servers (Settings screen) ────────────────────────────────────────────
+    // contract: servers.* (2.26.0). The Paramètres tab's "Serveurs" card and its sub-menu: the nutrition data,
+    // vault and photo and voice recognition rows, and the two server screens. keySaveFailed is the deck's
+    // platforms.android value. Same names and words as iOS.
+    /** contract: vault.title (2.26.0) — the vault screen, its settings card and its row in the Servers list. */
+    val VAULT_TITLE: String
+    val SERVERS_TITLE: String
+    val SERVERS_SUMMARY_OFFICIAL: String
+    val SERVERS_SUMMARY_CUSTOM: String
+    val SERVERS_SUMMARY_WHAT: String
+    val SERVERS_NUTRITION_TITLE: String
+    val SERVERS_NUTRITION_SUBTITLE: String
+    val SERVERS_NUTRITION_BODY: String
+    val SERVERS_RECOGNITION_TITLE: String
+    val SERVERS_RECOGNITION_SUBTITLE: String
+    val SERVERS_VAULT_SUBTITLE: String
+    val SERVERS_STATUS_OFFICIAL: String
+    val SERVERS_STATUS_CUSTOM: String
+    val SERVERS_STATUS_VAULT_OFF: String
+    val SERVERS_STATUS_VAULT_ON: String
+    val SERVERS_STATUS_VAULT_LOCKED: String
+    val SERVERS_ACTIVATE_VAULT: String
+    val SERVERS_HOW_TITLE: String
+    val SERVERS_HOW_STEP1: String
+    val SERVERS_HOW_STEP2: String
+    val SERVERS_HOW_STEP3: String
+    val SERVERS_OTHER_SERVER: String
+    val SERVERS_OTHER_SERVER_HINT: String
+    val SERVERS_OTHER_SERVER_HINT_NUTRITION: String
+    val SERVERS_OWN_SERVER_TRUST_HINT: String
+    val SERVERS_ADDRESS_LABEL: String
+    val SERVERS_API_KEY_LABEL: String
+    val SERVERS_KEY_KEEP_HINT: String
+    val SERVERS_SAVE: String
+    val SERVERS_USE_ADDRESS: String
+    val SERVERS_BACK_TO_OFFICIAL: String
+    val SERVERS_ADDRESS_INVALID: String
+    val SERVERS_ADDRESS_INVALID_NUTRITION: String
+    // servers.keyRequiredForNewHost is not used since contract 2.26.1: a save to another host drops the stored key.
+    val SERVERS_KEY_SAVE_FAILED: String
+    /** contract: servers.cardFrom — {server} is the host of the recognition address, never a name it gives itself. */
+    fun serversCardFrom(server: String): String
 
     // ── Search ───────────────────────────────────────────────────────────────
     val SEARCH_PLACEHOLDER: String
@@ -556,10 +592,6 @@ interface AppStrings {
     val DICTATION_REVIEW: String
     fun dictationSkipped(added: Int, names: String): String
     val VOICE_DISMISS: String
-    /** contract: recognitionServer.title (2.23.0) — the section takes photos and voice alike. */
-    val VOICE_SETTINGS_TITLE: String
-    /** contract: recognitionServer.body. */
-    val VOICE_SETTINGS_BODY: String
     /**
      * contract: recognitionNotice.title (2.22.0) — the title of [RECOGNITION_CLOSED_BODY]'s dialog. The rest of
      * recognitionNotice is deprecated since 2.25.0: the server now describes itself in its own card.
@@ -589,16 +621,9 @@ interface AppStrings {
     fun openLinkBody(server: String): String
     val OPEN_LINK_CANCEL: String
     val OPEN_LINK_OPEN: String
-    val VOICE_URL_LABEL: String
-    val VOICE_KEY_LABEL: String
-    val VOICE_KEY_STORED: String
-    val VOICE_SAVE: String
-    val VOICE_CLEAR: String
-    val VOICE_URL_INVALID: String
-    val VOICE_SAVE_FAILED: String
-    fun voiceSaved(host: String): String
+    /** Client-authored: the line under "Enregistrer" once another recognition server is saved, as iOS. Not in the deck. */
+    val SERVERS_SAVED: String
     val VOICE_KEY_INVALID: String
-    val VOICE_KEY_REQUIRED_NEW_HOST: String
     val VOICE_DELETE_TITLE: String
     fun voiceDeleteBody(hasAudio: Boolean, ready: Boolean): String
     val VOICE_DELETE_CONFIRM: String

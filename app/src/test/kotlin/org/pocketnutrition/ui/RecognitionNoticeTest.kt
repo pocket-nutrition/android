@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * The recognition strings are the deck's words. The closed notice's last sentence names a real place in the app:
- * the settings tab, then the recognition server section, joined by a no-break space and "›". Renaming either label
+ * the settings tab, then Serveurs, then Reconnaissance photo et voix (contract 2.26.0), each after "›". Renaming either label
  * without changing it would send people to a place that does not exist.
  */
 class RecognitionNoticeTest {
@@ -20,19 +20,9 @@ class RecognitionNoticeTest {
         Json.parseToJsonElement(text).jsonObject
     }
     private val deck: JsonObject by lazy { root.getValue("recognitionNotice").jsonObject }
-    private val serverDeck: JsonObject by lazy { root.getValue("recognitionServer").jsonObject }
 
     private fun deckValue(key: String, language: String): String =
         deck.getValue(key).jsonObject.getValue(language).jsonPrimitive.content
-
-    @Test
-    fun `the recognition server section is the deck's, since photos and recordings both go there`() {
-        for ((language, strings) in listOf("fr" to FrStrings, "en" to EnStrings)) {
-            val entry = { key: String -> serverDeck.getValue(key).jsonObject.getValue(language).jsonPrimitive.content }
-            assertEquals(entry("title"), strings.VOICE_SETTINGS_TITLE)
-            assertEquals(entry("body"), strings.VOICE_SETTINGS_BODY)
-        }
-    }
 
     @Test
     fun `the closed notice is the deck's Android value and names the same setting`() {
@@ -40,7 +30,8 @@ class RecognitionNoticeTest {
             .getValue("platforms").jsonObject.getValue("android").jsonObject
         for ((language, strings) in listOf("fr" to FrStrings, "en" to EnStrings)) {
             assertEquals(closed.getValue(language).jsonPrimitive.content, strings.RECOGNITION_CLOSED_BODY)
-            val path = "${strings.TAB_SETTINGS}\u00A0› ${strings.VOICE_SETTINGS_TITLE}."
+            // A no-break space before each ›, in both languages (contract 2.26.1), so the path never breaks before one.
+            val path = "${strings.TAB_SETTINGS}\u00A0› ${strings.SERVERS_TITLE}\u00A0› ${strings.SERVERS_RECOGNITION_TITLE}."
             assertTrue(strings.RECOGNITION_CLOSED_BODY.endsWith(path))
         }
     }

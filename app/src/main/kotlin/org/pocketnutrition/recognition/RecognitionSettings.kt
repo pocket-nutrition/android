@@ -23,7 +23,7 @@ object RecognitionSettings {
     private var prefs: SharedPreferences? = null
     private var secrets: SecretStore? = null
 
-    enum class SaveResult { SAVED, URL_INVALID, KEY_INVALID, KEY_REQUIRED_FOR_NEW_HOST, STORAGE_FAILED }
+    enum class SaveResult { SAVED, URL_INVALID, KEY_INVALID, STORAGE_FAILED }
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -48,20 +48,20 @@ object RecognitionSettings {
     val config: RecognitionConfig get() = recognitionConfig(rawUrl, secrets?.read())
 
     /**
-     * Saves [url] (must be https) and, when [apiKey] is non-blank, the key. A blank key leaves any
-     * stored key untouched, so the URL can be edited without retyping a secret the screen never shows —
-     * EXCEPT when the origin changes: a stored token is never replayed to a different host, so a new
-     * origin requires the key to be entered again.
+     * Saves [url] (must be https) and the key, by [recognitionKeyOnSave]: a non-blank [apiKey] is stored for it; a
+     * blank one keeps the stored key while the host stays the same (the URL can be edited without retyping a secret
+     * the screen never shows) and deletes it when the host changes, before the new URL is written, so a stored token
+     * is never replayed to another host and a keyless server needs no key. As iOS.
      */
     fun save(url: String, apiKey: String): SaveResult {
         if (!isValidRecognitionUrl(url)) return SaveResult.URL_INVALID
         val key = apiKey.trim()
         if (key.isNotEmpty() && !isValidApiKey(key)) return SaveResult.KEY_INVALID
-        val previous = rawUrl
-        if (key.isEmpty() && previous != null && originOf(previous) != originOf(url)) {
-            return SaveResult.KEY_REQUIRED_FOR_NEW_HOST
+        when (recognitionKeyOnSave(rawUrl, url, key, hasStoredKey = hasApiKey)) {
+            KeyOnSave.KEEP -> Unit
+            KeyOnSave.REPLACE -> if (secrets?.write(key) != true) return SaveResult.STORAGE_FAILED
+            KeyOnSave.DROP -> secrets?.clear()
         }
-        if (key.isNotEmpty() && secrets?.write(key) != true) return SaveResult.STORAGE_FAILED
         prefs?.edit { putString(KEY_URL, normalizeRecognitionUrl(url)) }
         return SaveResult.SAVED
     }
