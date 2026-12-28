@@ -48,13 +48,13 @@ fun currentMicrophoneAccess(activity: Activity): CameraAccess {
 fun MicrophonePrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.MIC_EXPLAIN_TITLE, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.MIC_EXPLAIN_BODY, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.microphoneExplainerTitle, color = PnColor.InkDefault) },
+        text = { Text(Strings.active.microphoneExplainerBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onContinue) { Text(Strings.active.MIC_EXPLAIN_CONTINUE, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.MIC_EXPLAIN_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.openLinkCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )
@@ -62,13 +62,13 @@ fun MicrophonePrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit)
 
 @Composable
 fun MicrophoneSettingsDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
-    SettingsDialog(Strings.active.MIC_SETTINGS_TITLE, Strings.active.MIC_SETTINGS_BODY, onOpenSettings, onDismiss)
+    SettingsDialog(Strings.active.microphoneDeniedTitle, Strings.active.microphoneDeniedBody, onOpenSettings, onDismiss)
 }
 
 /** The camera refused for meal photos, as iOS's alert: open the app's settings, or cancel. */
 @Composable
 fun PhotoCameraSettingsDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
-    SettingsDialog(Strings.active.PHOTO_CAMERA_DENIED_TITLE, Strings.active.PHOTO_CAMERA_DENIED_BODY, onOpenSettings, onDismiss)
+    SettingsDialog(Strings.active.photoCameraDeniedTitle, Strings.active.photoCameraDeniedBody, onOpenSettings, onDismiss)
 }
 
 @Composable
@@ -78,10 +78,10 @@ private fun SettingsDialog(title: String, body: String, onOpenSettings: () -> Un
         title = { Text(title, color = PnColor.InkDefault) },
         text = { Text(body, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onOpenSettings) { Text(Strings.active.MIC_SETTINGS_OPEN, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onOpenSettings) { Text(Strings.active.scanSettingsOpenSettings, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.MIC_SETTINGS_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.targetsCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

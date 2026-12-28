@@ -27,7 +27,6 @@ import androidx.core.content.edit
 import org.pocketnutrition.R
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
-import org.pocketnutrition.ui.vault.VaultStrings
 
 // The card at the top of the journal that offers the vault, as iOS `JournalView.vaultCard`: shown once
 // the journal has something in it, which is when a vault starts to mean something, and while no account
@@ -50,7 +49,7 @@ fun dismissVaultCard(context: Context) {
 
 @Composable
 internal fun JournalVaultCard(onActivate: () -> Unit, onLater: () -> Unit) {
-    val copy = VaultStrings.active
+    val copy = Strings.active
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
@@ -61,8 +60,8 @@ internal fun JournalVaultCard(onActivate: () -> Unit, onLater: () -> Unit) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconLabel(R.drawable.ic_shield_lock, copy.journalCardTitle, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(text = copy.journalCardBody, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_shield_lock, copy.journalVaultCardTitle, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = copy.journalVaultCardBody, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val buttonShape = RoundedCornerShape(PnRadius.Default)
             Box(
@@ -74,10 +73,10 @@ internal fun JournalVaultCard(onActivate: () -> Unit, onLater: () -> Unit) {
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(copy.journalCardAction, color = PnColor.InkOnInverse, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(copy.journalVaultCardAction, color = PnColor.InkOnInverse, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             TextButton(onClick = onLater) {
-                Text(copy.journalCardLater, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(copy.journalVaultCardLater, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

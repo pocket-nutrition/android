@@ -63,7 +63,7 @@ internal fun ServersCard(onOpen: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconDisc(R.drawable.ic_dns)
             Text(
-                strings.SERVERS_TITLE,
+                strings.serversTitle,
                 color = PnColor.InkDefault,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -72,13 +72,13 @@ internal fun ServersCard(onOpen: () -> Unit) {
             PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault)
         }
         Text(
-            if (official) strings.SERVERS_SUMMARY_OFFICIAL else strings.SERVERS_SUMMARY_CUSTOM,
+            if (official) strings.serversSummaryOfficial else strings.serversSummaryCustom,
             color = PnColor.InkDefault,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(top = 4.dp),
         )
-        Text(strings.SERVERS_SUMMARY_WHAT, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
+        Text(strings.serversSummaryWhat, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
@@ -104,33 +104,33 @@ internal fun ServersScreen(
     val sessionRead = rememberVaultLinked(vaultLinked)
     val nutritionBase = ApiSettings.baseUrl
     val recognitionBase = RecognitionSettings.baseUrl
-    ServersSubScreen(strings.SERVERS_TITLE, onBack) {
+    ServersSubScreen(strings.serversTitle, onBack) {
         Column(modifier = Modifier.serversCard()) {
             ServerRow(
                 icon = R.drawable.ic_search,
-                title = strings.SERVERS_NUTRITION_TITLE,
-                subtitle = strings.SERVERS_NUTRITION_SUBTITLE,
+                title = strings.serversNutritionTitle,
+                subtitle = strings.serversNutritionSubtitle,
                 host = displayHost(nutritionBase),
                 onClick = onOpenNutrition,
             ) { ServerStatusChip(nutritionStatus(nutritionBase)) }
             HorizontalDivider(color = PnColor.InkLine)
             ServerRow(
                 icon = R.drawable.ic_lock,
-                title = strings.VAULT_TITLE,
-                subtitle = strings.SERVERS_VAULT_SUBTITLE,
+                title = strings.vaultTitle,
+                subtitle = strings.serversVaultSubtitle,
                 host = vaultRowHost(vaultServerUrl),
                 onClick = onOpenVault,
             ) { VaultChip(vaultRowStatus(vaultLinked, vaultScreensLocked)) }
             HorizontalDivider(color = PnColor.InkLine)
             ServerRow(
                 icon = R.drawable.ic_photo_camera,
-                title = strings.SERVERS_RECOGNITION_TITLE,
-                subtitle = strings.SERVERS_RECOGNITION_SUBTITLE,
+                title = strings.serversRecognitionTitle,
+                subtitle = strings.serversRecognitionSubtitle,
                 host = displayHost(recognitionBase),
                 onClick = onOpenRecognition,
             ) {
                 when (val status = recognitionRowStatus(showsCaptureVaultLock(sessionRead), recognitionBase)) {
-                    RecognitionRowStatus.NeedsVault -> StatusChip(strings.ADD_LOCKED_A11Y, ChipTone.WARN, locked = true)
+                    RecognitionRowStatus.NeedsVault -> StatusChip(strings.addScreenLockedA11y, ChipTone.WARN, locked = true)
                     is RecognitionRowStatus.Address -> ServerStatusChip(status.status)
                 }
             }
@@ -142,9 +142,9 @@ internal fun ServersScreen(
 private fun VaultChip(status: VaultRowStatus) {
     val strings = Strings.active
     when (status) {
-        VaultRowStatus.OFF -> StatusChip(strings.SERVERS_STATUS_VAULT_OFF, ChipTone.NEUTRAL)
-        VaultRowStatus.ON -> StatusChip(strings.SERVERS_STATUS_VAULT_ON, ChipTone.OK)
-        VaultRowStatus.LOCKED -> StatusChip(strings.SERVERS_STATUS_VAULT_LOCKED, ChipTone.NEUTRAL, locked = true)
+        VaultRowStatus.OFF -> StatusChip(strings.serversStatusVaultOff, ChipTone.NEUTRAL)
+        VaultRowStatus.ON -> StatusChip(strings.serversStatusVaultOn, ChipTone.OK)
+        VaultRowStatus.LOCKED -> StatusChip(strings.serversStatusVaultLocked, ChipTone.NEUTRAL, locked = true)
     }
 }
 

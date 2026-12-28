@@ -16,10 +16,10 @@ internal fun RecognitionClosedDialog(onDismiss: () -> Unit) {
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.RECOGNITION_NOTICE_TITLE, color = PnColor.InkDefault) },
-        text = { Text(strings.RECOGNITION_CLOSED_BODY, color = PnColor.InkSoft) },
+        title = { Text(strings.recognitionNoticeTitle, color = PnColor.InkDefault) },
+        text = { Text(strings.recognitionClosedBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(strings.ROW_CONFIRM, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onDismiss) { Text(strings.rowConfirm, color = PnColor.BrandLeafDeep) }
         },
         containerColor = PnColor.SurfaceCard,
     )

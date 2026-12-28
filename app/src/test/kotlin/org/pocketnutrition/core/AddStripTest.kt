@@ -86,9 +86,11 @@ class AddStripTest {
 
     @Test
     fun `several foods show their sum once every one has its figures`() {
-        assertEquals(578, AddStrip.totalKcal(listOf(98.0, 480.4)))
-        assertNull(AddStrip.totalKcal(listOf(98.0, null)))
-        assertNull(AddStrip.totalKcal(emptyList()))
+        val sum = AddStrip.totalKcal(listOf(98.0, 480.4), isAwaiting = false)
+        assertEquals(578 to false, sum?.rounded to sum?.minimum)
+        assertNull(AddStrip.totalKcal(listOf(98.0, null), isAwaiting = true))
+        assertEquals("a food with no known energy", NutrientSum(98.0, minimum = true), AddStrip.totalKcal(listOf(98.0, null), isAwaiting = false))
+        assertNull(AddStrip.totalKcal(emptyList(), isAwaiting = false))
     }
 
     @Test

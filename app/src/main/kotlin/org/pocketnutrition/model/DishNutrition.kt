@@ -7,6 +7,7 @@ import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.api.PocketNutritionApi
 import org.pocketnutrition.core.DishItem
 import org.pocketnutrition.core.dishItemUnit
+import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.core.dishKcalTotal
 
 // Bridges core's Dish (the rules, tested in core) to the shapes the app works in: the journal's items and
@@ -40,10 +41,10 @@ fun DishItem.asRequest() = FoodItemRequest(
  * The whole energy of logged foods, from the API's answer kept with each one: null unless every food kept it,
  * since a partial sum would read as the dish's kcal.
  */
-fun List<MealItem>.loggedKcalTotal(): Double? {
+fun List<MealItem>.loggedKcalTotal(): NutrientSum? {
     val foods = filterNot { it.isQuickAdd }
     if (foods.isEmpty() || foods.any { it.macros == null }) return null
-    return foods.sumOf { it.macros?.energyKcal ?: 0.0 }
+    return dishKcalTotal(foods.map { it.macros?.energyKcal })
 }
 
 /**
@@ -58,9 +59,9 @@ object DishNutrition {
         return PocketNutritionApi.analyse(items.map { it.asRequest() })
     }
 
-    /** The whole dish's energy from that answer ([dishKcalTotal]): the foods the API could compute. */
-    fun kcalTotal(profiles: List<NutritionalProfile>): Double? =
-        dishKcalTotal(profiles.map { if (it.available) it.energyKcal else null })
+    /** The whole dish's energy from that answer ([dishKcalTotal]), a minimum when it could not compute them all. */
+    fun kcalTotal(profiles: List<NutritionalProfile>): NutrientSum? =
+        dishKcalTotal(profiles.map { Macros.of(it).energyKcal })
 
     /**
      * Asks the API for every dish whose kcal per portion is unknown (older dishes, edited ones), one dish at a

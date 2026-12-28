@@ -40,14 +40,14 @@ internal fun NutritionServerScreen(onBack: () -> Unit) {
     var invalid by remember { mutableStateOf(false) }
     val status = nutritionStatus(baseUrl)
 
-    ServersSubScreen(strings.SERVERS_NUTRITION_TITLE, onBack) {
+    ServersSubScreen(strings.serversNutritionTitle, onBack) {
         Column(modifier = Modifier.serversCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AddressBlock(displayHost(baseUrl), status)
             HorizontalDivider(color = PnColor.InkLine)
-            Paragraph(strings.SERVERS_NUTRITION_BODY)
+            Paragraph(strings.serversNutritionBody)
         }
-        FoldingCard(strings.SERVERS_OTHER_SERVER, strings.SERVERS_OTHER_SERVER_HINT_NUTRITION) {
-            FieldLabel(strings.SERVERS_ADDRESS_LABEL)
+        FoldingCard(strings.serversOtherServer, strings.serversOtherServerHintNutrition) {
+            FieldLabel(strings.serversAddressLabel)
             OutlinedTextField(
                 value = urlInput,
                 onValueChange = {
@@ -60,9 +60,9 @@ internal fun NutritionServerScreen(onBack: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (invalid) Text(strings.SERVERS_ADDRESS_INVALID_NUTRITION, color = PnColor.StatusBad, fontSize = 12.sp)
+            if (invalid) Text(strings.serversAddressInvalidNutrition, color = PnColor.StatusBad, fontSize = 12.sp)
             PrimaryButton(
-                text = strings.SERVERS_USE_ADDRESS,
+                text = strings.serversUseAddress,
                 onClick = {
                     invalid = !ApiSettings.setCustomBaseUrl(urlInput)
                     if (!invalid) {

@@ -103,12 +103,12 @@ internal fun EmptyFieldContent(
         EmptyTab.RECENTS -> RecentsTab(state, shortcuts, pastMeals)
         EmptyTab.FAVOURITES -> {
             val favourites = shortcuts.starredFoods
-            if (favourites.isEmpty()) EmptyLine(Strings.active.ADD_FAVOURITES_EMPTY)
+            if (favourites.isEmpty()) EmptyLine(Strings.active.addScreenFavouritesEmpty)
             else AddSection(null, rows = favourites.map { food -> @Composable { FavouriteRow(food, state, shortcuts) } })
         }
         EmptyTab.DISHES -> {
             val dishes = shortcuts.dishesByRelevance
-            if (dishes.isEmpty()) EmptyLine(Strings.active.DISHES_EMPTY_TITLE)
+            if (dishes.isEmpty()) EmptyLine(Strings.active.dishesEmptyTitle)
             else AddSection(null, rows = dishes.map { dish -> @Composable { DishRow(dish, state, shortcuts) } })
         }
     }
@@ -125,13 +125,13 @@ private fun CaptureTiles(capture: CaptureHost?, compact: Boolean, onBarcode: () 
     val locked = capture?.isLocked == true
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CaptureTile(strings.ADD_TILE_BARCODE, R.drawable.ic_barcode_scanner, locked = false, onClick = onBarcode, modifier = Modifier.weight(1f), compact = compact)
+            CaptureTile(strings.addScreenTileBarcode, R.drawable.ic_barcode_scanner, locked = false, onClick = onBarcode, modifier = Modifier.weight(1f), compact = compact)
             if (capture != null) {
                 Box(modifier = Modifier.weight(1f)) {
-                    CaptureTile(strings.ADD_TILE_PHOTO, R.drawable.ic_photo_camera, locked = locked, onClick = capture::tapPhoto)
+                    CaptureTile(strings.addScreenTilePhoto, R.drawable.ic_photo_camera, locked = locked, onClick = capture::tapPhoto)
                     PhotoSourceMenu(capture)
                 }
-                CaptureTile(strings.ADD_TILE_DICTATE, R.drawable.ic_mic, locked = locked, onClick = capture::tapMic, modifier = Modifier.weight(1f))
+                CaptureTile(strings.addScreenTileDictate, R.drawable.ic_mic, locked = locked, onClick = capture::tapMic, modifier = Modifier.weight(1f))
             }
         }
         if (locked) {
@@ -139,9 +139,9 @@ private fun CaptureTiles(capture: CaptureHost?, compact: Boolean, onBarcode: () 
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(strings.ADD_VAULT_LINE, color = PnColor.InkSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(strings.addScreenVaultLine, color = PnColor.InkSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = capture::openVault, modifier = Modifier.heightIn(min = 40.dp)) {
-                    Text(strings.ADD_VAULT_ACTIVATE, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(strings.addScreenVaultActivate, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         } else if (capture?.vaultLinked == true && !compact) {
@@ -161,7 +161,7 @@ private fun CaptureTile(
     compact: Boolean = false,
 ) {
     val shape = RoundedCornerShape(14.dp)
-    val description = if (locked) "$title, ${Strings.active.ADD_LOCKED_A11Y}" else title
+    val description = if (locked) "$title, ${Strings.active.addScreenLockedA11y}" else title
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -230,9 +230,9 @@ private fun AddTabs(selected: EmptyTab, onSelect: (EmptyTab) -> Unit) {
     ) {
         EmptyTab.entries.forEach { tab ->
             val label = when (tab) {
-                EmptyTab.RECENTS -> strings.ADD_TAB_RECENTS
-                EmptyTab.FAVOURITES -> strings.ADD_TAB_FAVOURITES
-                EmptyTab.DISHES -> strings.ADD_TAB_DISHES
+                EmptyTab.RECENTS -> strings.addScreenTabRecents
+                EmptyTab.FAVOURITES -> strings.addScreenTabFavourites
+                EmptyTab.DISHES -> strings.addScreenTabDishes
             }
             Tab(
                 selected = tab == selected,
@@ -252,7 +252,7 @@ private fun AddTabs(selected: EmptyTab, onSelect: (EmptyTab) -> Unit) {
 private fun RecentsTab(state: AddScreenState, shortcuts: MealShortcutsStore, pastMeals: () -> List<SavedMeal>) {
     val strings = Strings.active
     val sections = recentSections(pastMeals(), state.slot, RECENTS_LIMIT)
-    if (sections.yesterday.isEmpty() && sections.usually.isEmpty()) EmptyLine(strings.MEAL_EMPTY)
+    if (sections.yesterday.isEmpty() && sections.usually.isEmpty()) EmptyLine(strings.mealBuilderEmpty)
     if (sections.yesterday.isNotEmpty()) {
         AddSection(strings.recentsYesterday(state.slot), rows = sections.yesterday.map { food -> @Composable { RecentRow(food, state, shortcuts) } })
     }
@@ -286,7 +286,7 @@ internal fun FavouriteRow(food: FavouriteFood, state: AddScreenState, shortcuts:
     AddRow(
         thumbnail = AddThumbnail.Letter(food.label),
         title = food.label,
-        detail = "$weight · ${Strings.active.ADD_YOUR_PORTION}",
+        detail = "$weight · ${Strings.active.addScreenYourPortion}",
         isStarred = true,
         isAdded = state.isAdded(food.asMealItem()),
         onStar = { shortcuts.toggleFavourite(food) },
@@ -314,11 +314,11 @@ internal fun DishRow(dish: Dish, state: AddScreenState, shortcuts: MealShortcuts
             onStar = { shortcuts.toggleFavourite(dish.id) },
             onAdd = { state.apply(dish, shortcuts) },
             onLongPress = { menuOpen = true },
-            trailing = { DishKcalFigure(dish.kcalPerPortion) },
+            trailing = { DishKcalFigure(dish.portionKcal) },
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = PnColor.SurfaceCard) {
             DropdownMenuItem(
-                text = { Text(strings.DELETE_DISH, color = PnColor.StatusBad) },
+                text = { Text(strings.dishDelete, color = PnColor.StatusBad) },
                 onClick = {
                     menuOpen = false
                     shortcuts.delete(dish.id)

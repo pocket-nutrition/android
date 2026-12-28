@@ -2,8 +2,11 @@
 package org.pocketnutrition.core
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -25,10 +28,11 @@ class DaySlotTotalsVectorTest {
 
     private fun sums(o: JsonObject) = Sums(
         meals = o.getValue("meals").jsonPrimitive.int,
-        energyKcal = o.getValue("energyKcal").jsonPrimitive.int,
-        proteinG = o.getValue("proteinG").jsonPrimitive.int,
-        carbohydratesG = o.getValue("carbohydratesG").jsonPrimitive.int,
-        fatG = o.getValue("fatG").jsonPrimitive.int,
+        energyKcal = o.getValue("energyKcal").jsonPrimitive.intOrNull,
+        proteinG = o.getValue("proteinG").jsonPrimitive.intOrNull,
+        carbohydratesG = o.getValue("carbohydratesG").jsonPrimitive.intOrNull,
+        fatG = o.getValue("fatG").jsonPrimitive.intOrNull,
+        minimum = o["minimum"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet().orEmpty(),
     )
 
     @Test
@@ -38,10 +42,10 @@ class DaySlotTotalsVectorTest {
                 val o = m.jsonObject
                 SlotMeal(
                     slot = slot(o.getValue("slot").jsonPrimitive.content),
-                    energyKcal = o.getValue("energyKcal").jsonPrimitive.double,
-                    proteinG = o.getValue("proteinG").jsonPrimitive.double,
-                    carbohydratesG = o.getValue("carbohydratesG").jsonPrimitive.double,
-                    fatG = o.getValue("fatG").jsonPrimitive.double,
+                    energyKcal = o.getValue("energyKcal").jsonPrimitive.doubleOrNull,
+                    proteinG = o.getValue("proteinG").jsonPrimitive.doubleOrNull,
+                    carbohydratesG = o.getValue("carbohydratesG").jsonPrimitive.doubleOrNull,
+                    fatG = o.getValue("fatG").jsonPrimitive.doubleOrNull,
                 )
             }
             val expected = case.expected.jsonObject
@@ -74,12 +78,24 @@ class DaySlotTotalsVectorTest {
     fun `kcal-text`() {
         val mismatches = cases("kcal-text").mapNotNull { case ->
             val got = formatKcal(
-                case.input.getValue("value").jsonPrimitive.int,
+                case.input.getValue("value").jsonPrimitive.intOrNull,
                 case.input.getValue("lang").jsonPrimitive.content,
+                minimum = case.input["minimum"]?.jsonPrimitive?.boolean ?: false,
             )
             val want = case.expected.jsonPrimitive.content
             if (got == want) null else "kcal-text/${case.id}: got '$got', expected '$want' — ${case.why}"
         }
         assertEquals("kcal-text vectors that do not hold", emptyList<String>(), mismatches)
+    }
+
+    @Test
+    fun `nutrient-sum`() {
+        val mismatches = cases("nutrient-sum").mapNotNull { case ->
+            val got = nutrientSum(case.input.getValue("values").jsonArray.map { it.jsonPrimitive.doubleOrNull })
+            val e = case.expected.jsonObject
+            val want = NutrientSum(e.getValue("total").jsonPrimitive.doubleOrNull, e.getValue("minimum").jsonPrimitive.boolean)
+            if (got == want) null else "nutrient-sum/${case.id}: got $got, expected $want — ${case.why}"
+        }
+        assertEquals("nutrient-sum vectors that do not hold", emptyList<String>(), mismatches)
     }
 }

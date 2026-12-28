@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.core.DishFileDish
 import org.pocketnutrition.core.DishFileRead
 import org.pocketnutrition.core.DishItem
@@ -42,9 +43,9 @@ class DishFileStoreTest {
     @Test
     fun `a phone with a dish and a favourite imports another's file and keeps it across a reload`() {
         val sender = MealShortcutsStore(File(dir, "sender.json"))
-        val porridge = sender.saveDish("Porridge du matin", 1, listOf(oats, milk), kcalTotal = 382.0)
+        val porridge = sender.saveDish("Porridge du matin", 1, listOf(oats, milk), kcalTotal = NutrientSum(382.0, minimum = false))
         sender.toggleFavourite(porridge.id)
-        sender.saveDish("Chili", 4, listOf(beans, lemon), kcalTotal = 1200.0)
+        sender.saveDish("Chili", 4, listOf(beans, lemon), kcalTotal = NutrientSum(1200.0, minimum = false))
         sender.toggleFavourite(yoghurt)
         sender.toggleFavourite(apple)
         val text = encodeDishFile(exportDishFile(sender.dishes, sender.favouritesState, 0L))

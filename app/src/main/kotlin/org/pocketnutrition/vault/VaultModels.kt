@@ -153,3 +153,16 @@ data class VaultDropToken(
     /** Never prints the token. */
     override fun toString(): String = "VaultDropToken(…)"
 }
+
+/**
+ * `POST /v1/contributor-tokens`: proves to the nutrition server that an account may send reports, and
+ * nothing else. Never a device key.
+ */
+@Serializable
+data class VaultContributorToken(
+    val token: String,
+    @SerialName("expires_at") val expiresAt: String = "",
+) {
+    /** Never prints the token. */
+    override fun toString(): String = "VaultContributorToken(…)"
+}

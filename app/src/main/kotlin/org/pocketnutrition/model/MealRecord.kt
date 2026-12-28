@@ -10,17 +10,21 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.pocketnutrition.core.ItemPortion
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.nutrientTotals
@@ -84,13 +88,45 @@ data class MealRecordItem(
     val macros: MealRecordTotals? = null,
 )
 
-@Serializable
+/**
+ * Energy and macros. Null is unknown, never 0, and is written as `null` so that no reader mistakes it for an
+ * omission; a missing key reads as null too. Records saved before 2026-12 hold 0 for an unknown value.
+ */
+@Serializable(with = MealRecordTotalsSerializer::class)
 data class MealRecordTotals(
-    @SerialName("energy_kcal") val energyKcal: Double,
-    @SerialName("protein_g") val proteinG: Double,
-    @SerialName("carbohydrates_g") val carbohydratesG: Double,
-    @SerialName("fat_g") val fatG: Double,
+    val energyKcal: Double?,
+    val proteinG: Double?,
+    val carbohydratesG: Double?,
+    val fatG: Double?,
 )
+
+/** By hand because the record's JSON drops nulls everywhere else (`explicitNulls = false`). */
+internal object MealRecordTotalsSerializer : KSerializer<MealRecordTotals> {
+    override val descriptor: SerialDescriptor = JsonObject.serializer().descriptor
+
+    override fun serialize(encoder: Encoder, value: MealRecordTotals) {
+        val json = encoder as? JsonEncoder ?: throw SerializationException("meal totals are JSON only")
+        json.encodeJsonElement(
+            buildJsonObject {
+                put("energy_kcal", value.energyKcal)
+                put("protein_g", value.proteinG)
+                put("carbohydrates_g", value.carbohydratesG)
+                put("fat_g", value.fatG)
+            },
+        )
+    }
+
+    override fun deserialize(decoder: Decoder): MealRecordTotals {
+        val json = decoder as? JsonDecoder ?: throw SerializationException("meal totals are JSON only")
+        val root = json.decodeJsonElement() as? JsonObject ?: throw SerializationException("meal totals are not an object")
+        fun value(key: String): Double? = root[key]?.takeUnless { it is JsonNull }?.let {
+            val number = it as? JsonPrimitive
+            if (number == null || number.isString) throw SerializationException("$key is not a number")
+            number.double
+        }
+        return MealRecordTotals(value("energy_kcal"), value("protein_g"), value("carbohydrates_g"), value("fat_g"))
+    }
+}
 
 @Serializable
 data class MealRecordPayload(

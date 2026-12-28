@@ -46,14 +46,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.pocketnutrition.api.LanguageSettings
+import org.pocketnutrition.core.formatWhole
+import org.pocketnutrition.model.MacroSums
 import org.pocketnutrition.R
 import org.pocketnutrition.core.MealTray
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.design.PnRole
-import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.model.BuilderEntry
-import org.pocketnutrition.model.Macros
 import org.pocketnutrition.model.isQuickAddRow
 
 // The dish in progress, in a tray at the bottom of the add screen in dish mode (meal-logging step 6). As iOS
@@ -101,7 +102,7 @@ internal fun CollapsedTray(state: AddScreenState, onSave: () -> Unit, modifier: 
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(PnRadius.Small))
-                    .clickable(role = Role.Button, onClickLabel = strings.ADD_TRAY_EXPAND_A11Y, onClick = expand)
+                    .clickable(role = Role.Button, onClickLabel = strings.addScreenTrayExpandA11y, onClick = expand)
                     .semantics(mergeDescendants = true) {}
                     .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -116,7 +117,7 @@ internal fun CollapsedTray(state: AddScreenState, onSave: () -> Unit, modifier: 
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text("· " + strings.addTrayFoods(state.items.size), color = PnColor.InkSoft, fontSize = 14.sp, maxLines = 1, softWrap = false)
+                Text("· " + strings.addScreenTrayFoods(state.items.size), color = PnColor.InkSoft, fontSize = 14.sp, maxLines = 1, softWrap = false)
                 PnIcon(R.drawable.ic_expand_less, tint = PnColor.InkSoft, size = 20.dp)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -124,7 +125,7 @@ internal fun CollapsedTray(state: AddScreenState, onSave: () -> Unit, modifier: 
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(PnRadius.Small))
-                        .clickable(role = Role.Button, onClickLabel = strings.ADD_TRAY_EXPAND_A11Y, onClick = expand),
+                        .clickable(role = Role.Button, onClickLabel = strings.addScreenTrayExpandA11y, onClick = expand),
                 ) {
                     TotalFigure(state)
                 }
@@ -136,7 +137,12 @@ internal fun CollapsedTray(state: AddScreenState, onSave: () -> Unit, modifier: 
 
 /** The pulled-up tray, over the whole screen with a scrim; a tap on the scrim pushes it back down. */
 @Composable
-internal fun ExpandedTray(state: AddScreenState, onSave: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ExpandedTray(
+    state: AddScreenState,
+    vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val strings = Strings.active
     val collapse = { state.tray = state.tray.collapse() }
     Box(modifier = modifier.fillMaxSize()) {
@@ -180,15 +186,15 @@ internal fun ExpandedTray(state: AddScreenState, onSave: () -> Unit, modifier: M
                             fontSize = 28.sp,
                             modifier = Modifier.semantics { heading() },
                         )
-                        Text(strings.addTrayFoods(state.items.size), color = PnColor.InkSoft, fontSize = 15.sp)
+                        Text(strings.addScreenTrayFoods(state.items.size), color = PnColor.InkSoft, fontSize = 15.sp)
                     }
                     TextButton(onClick = collapse) {
-                        Text(strings.ADD_TRAY_COLLAPSE, color = PnColor.BrandLeaf, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(strings.addScreenTrayCollapse, color = PnColor.BrandLeaf, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
             // The rows take what they need, scrolling past the sheet's height; the total stays at the bottom.
-            Box(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) { TrayRows(state) }
+            Box(modifier = Modifier.weight(1f).padding(horizontal = 16.dp)) { TrayRows(state, vaultSetup) }
             if (state.isEditingWeight) {
                 // The keyboard is up: the rows end above it, with nothing in between.
                 Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
@@ -239,12 +245,12 @@ private fun TotalFigure(state: AddScreenState) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
                 hasNoCountableResult(results) ->
-                    Text(strings.RESULTS_TOTAL_UNKNOWN, color = PnColor.InkSoft, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(strings.resultsTotalUnknown, color = PnColor.InkSoft, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                 results == null -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = PnColor.InkSoft)
                 else -> {
-                    val totals = Macros.sumOf(results)
+                    val energy = MacroSums.of(results).energyKcal
                     Text(
-                        "${roundHalfUp(totals.energyKcal)}",
+                        formatWhole(energy.rounded, LanguageSettings.effective, energy.minimum),
                         color = PnColor.InkDefault,
                         fontFamily = FontFamily.Serif,
                         fontSize = 32.sp,
@@ -262,13 +268,9 @@ private fun TotalFigure(state: AddScreenState) {
             }
         }
         if (results != null && !hasNoCountableResult(results) && state.items.any { !it.isQuickAddRow }) {
-            val totals = Macros.sumOf(results)
+            val totals = MacroSums.of(results)
             Text(
-                strings.journalDayMacroSummary(
-                    protein = "${roundHalfUp(totals.proteinG)}",
-                    carbs = "${roundHalfUp(totals.carbohydratesG)}",
-                    fat = "${roundHalfUp(totals.fatG)}",
-                ),
+                macroSummaryText(totals.proteinG, totals.carbohydratesG, totals.fatG, LanguageSettings.effective),
                 color = PnColor.InkSoft,
                 // iOS's caption size: at 13 sp the line broke beside "Enregistrer le plat" on a 360 dp phone.
                 fontSize = 12.sp,
@@ -281,7 +283,7 @@ private fun TotalFigure(state: AddScreenState) {
 @Composable
 private fun SaveButton(state: AddScreenState, onSave: () -> Unit) {
     TrayButton(
-        Strings.active.ADD_SAVE_DISH,
+        Strings.active.addScreenSaveDish,
         onClick = onSave,
         enabled = state.results != null && !state.hasSaved,
         modifier = Modifier.widthIn(min = 150.dp),
@@ -327,16 +329,16 @@ private fun TrayError(state: AddScreenState) {
             .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(Strings.active.error(message), color = PnColor.OnSoftBad, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(Strings.active.errorsPrefix(message), color = PnColor.OnSoftBad, fontSize = 13.sp, modifier = Modifier.weight(1f))
         TextButton(onClick = { state.totalsAttempt++ }) {
-            Text(Strings.active.RETRY, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(Strings.active.errorsRetry, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
 /** The meal's rows on one card: each dish's head just before its rows, a folded dish hiding them. */
 @Composable
-private fun TrayRows(state: AddScreenState, modifier: Modifier = Modifier) {
+private fun TrayRows(state: AddScreenState, vaultSetup: @Composable (onClose: () -> Unit) -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(PnRadius.Default)
     val dishes = state.dishes
     val entries = dishes.entries
@@ -368,6 +370,7 @@ private fun TrayRows(state: AddScreenState, modifier: Modifier = Modifier) {
                         MealItemRow(
                             item = item,
                             isUnavailable = state.isUnavailable(item),
+                            isIncomplete = state.isRowIncomplete(item.id),
                             kcal = state.rowKcal(item.id),
                             isExpanded = state.tray.openRow == item.id,
                             onToggleExpand = { state.tray = state.tray.tapRow(item.id) },
@@ -379,6 +382,7 @@ private fun TrayRows(state: AddScreenState, modifier: Modifier = Modifier) {
                             },
                             onRemove = { state.remove(item.id) },
                             onEditingWeightChange = { state.isEditingWeight = it },
+                            vaultSetup = vaultSetup,
                         )
                     }
                 }

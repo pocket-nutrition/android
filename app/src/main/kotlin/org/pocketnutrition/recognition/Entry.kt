@@ -110,6 +110,15 @@ data class Entry(
     val ticketSecret: String? = null,
     /** The vault record the worker deposits this capture's result in, sealed to this phone. */
     val vaultRecordId: String? = null,
+    /**
+     * The meal ([org.pocketnutrition.core.MealSlot.id]) and the day (ISO date) of the add screen it was made from.
+     * They stay on the phone: nothing sent to the recognition server carries them. Null in entries written before
+     * they existed.
+     */
+    val slot: String? = null,
+    val day: String? = null,
+    /** The positions in [result] of the foods already added or ignored. */
+    val handledItems: List<Int> = emptyList(),
 ) {
     /** Takes what the server now says. A ready entry never touches the network again, so it ignores this. */
     fun applyServer(ticket: Ticket, nowMs: Long): Entry {
@@ -227,12 +236,14 @@ data class Entry(
         copy(state = EntryState.UNRECOVERABLE, issue = issue)
 
     companion object {
-        fun pendingUpload(localId: String, createdAtEpochMs: Long, audioFile: String): Entry = Entry(
+        fun pendingUpload(localId: String, createdAtEpochMs: Long, audioFile: String, meal: CaptureMeal? = null): Entry = Entry(
             localId = localId,
             createdAtEpochMs = createdAtEpochMs,
             audioFile = audioFile,
             state = EntryState.PENDING_UPLOAD,
             isPhoto = isPhotoFile(audioFile),
+            slot = meal?.slot?.id,
+            day = meal?.day?.toString(),
         )
     }
 }

@@ -29,6 +29,7 @@ import org.pocketnutrition.model.targets
 import org.pocketnutrition.model.QuestionnaireStep
 import org.pocketnutrition.model.questionnaireSummary
 import org.pocketnutrition.ui.PrimaryButton
+import org.pocketnutrition.ui.Strings
 
 // The optional questionnaire of spec 05 §4: five short steps, then the "Vos objectifs" summary, in the order
 // of [QuestionnaireStep] (iOS asks the same). It asks only what changes the numbers — never a gender — and
@@ -47,7 +48,7 @@ private fun parseDecimal(text: String): Double? = text.trim().replace(',', '.').
 
 @Composable
 fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, onSkip: () -> Unit) {
-    val s = TargetStrings.active
+    val s = Strings.active
     val today = controller.today()
     val existing = controller.store.profiles.lastOrNull()
 
@@ -94,53 +95,53 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
         else -> true
     }
 
-    TargetsPage(title = s.questionnaireTitle, onBack = onDone) {
-        step.number(basis)?.let { Text(s.stepOf(it, QuestionnaireStep.questionCount(basis)), color = PnColor.InkSoft, fontSize = 12.sp) }
+    TargetsPage(title = s.targetsSetMine, onBack = onDone) {
+        step.number(basis)?.let { Text(s.questionnaireStep(it, QuestionnaireStep.questionCount(basis)), color = PnColor.InkSoft, fontSize = 12.sp) }
         when (step) {
             QuestionnaireStep.BIRTH_YEAR -> {
-                Question(s.birthYearQuestion)
-                NumberField(birthYear, s.birthYearLabel, KeyboardType.Number, isError = birthYear.isNotBlank() && year == null) { birthYear = it }
+                Question(s.questionnaireBirthYear)
+                NumberField(birthYear, s.questionnaireBirthYear, KeyboardType.Number, isError = birthYear.isNotBlank() && year == null) { birthYear = it }
             }
             QuestionnaireStep.BODY -> {
-                Question(s.bodyQuestion)
-                NumberField(weight, s.weightLabel, KeyboardType.Decimal, isError = weight.isNotBlank() && weightKg == null) { weight = it }
-                NumberField(height, s.heightLabel, KeyboardType.Decimal, isError = !heightOk) { height = it }
-                Note(s.heightNote)
+                Question(s.questionnaireBody)
+                NumberField(weight, s.weightKg, KeyboardType.Decimal, isError = weight.isNotBlank() && weightKg == null) { weight = it }
+                NumberField(height, s.questionnaireHeight, KeyboardType.Decimal, isError = !heightOk) { height = it }
+                Note(s.questionnaireHeightNote)
             }
             QuestionnaireStep.BASIS -> {
-                Question(s.basisQuestion)
-                Note(s.basisExplain)
-                ChoiceRow(s.basisFemale, selected = basis == CalculationBasis.FEMALE) { basis = CalculationBasis.FEMALE }
-                ChoiceRow(s.basisMale, selected = basis == CalculationBasis.MALE) { basis = CalculationBasis.MALE }
-                ChoiceRow(s.basisAverage, selected = basis == CalculationBasis.AVERAGE) { basis = CalculationBasis.AVERAGE }
+                Question(s.questionnaireBasis)
+                Note(s.questionnaireBasisNote)
+                ChoiceRow(s.questionnaireBasisFemale, selected = basis == CalculationBasis.FEMALE) { basis = CalculationBasis.FEMALE }
+                ChoiceRow(s.questionnaireBasisMale, selected = basis == CalculationBasis.MALE) { basis = CalculationBasis.MALE }
+                ChoiceRow(s.questionnaireBasisAverage, selected = basis == CalculationBasis.AVERAGE) { basis = CalculationBasis.AVERAGE }
                 if (asksMenopause) {
-                    Question(s.postmenopausalQuestion)
+                    Question(s.questionnairePostmenopausal)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoicePill(s.yes, postmenopausal) { postmenopausal = true }
-                        ChoicePill(s.no, !postmenopausal) { postmenopausal = false }
+                        ChoicePill(s.questionnaireYes, postmenopausal) { postmenopausal = true }
+                        ChoicePill(s.questionnaireNo, !postmenopausal) { postmenopausal = false }
                     }
                 }
             }
             QuestionnaireStep.SITUATION -> {
                 // Only reached with the female basis (see [QuestionnaireStep.next]).
-                Question(s.situationQuestion)
-                ChoiceRow(s.situationNone, selected = situation == Situation.NONE) { situation = Situation.NONE }
-                ChoiceRow(s.situationPregnant, selected = situation == Situation.PREGNANT) { situation = Situation.PREGNANT }
+                Question(s.questionnaireSituation)
+                ChoiceRow(s.questionnaireSituationNone, selected = situation == Situation.NONE) { situation = Situation.NONE }
+                ChoiceRow(s.questionnaireSituationPregnant, selected = situation == Situation.PREGNANT) { situation = Situation.PREGNANT }
                 if (situation == Situation.PREGNANT) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        (1..3).forEach { n -> ChoicePill(s.trimester(n), trimester == n) { trimester = n } }
+                        (1..3).forEach { n -> ChoicePill(s.trimesterName(n), trimester == n) { trimester = n } }
                     }
                 }
-                ChoiceRow(s.situationLactating, selected = situation == Situation.LACTATING) { situation = Situation.LACTATING }
+                ChoiceRow(s.questionnaireSituationLactating, selected = situation == Situation.LACTATING) { situation = Situation.LACTATING }
                 if (situation == Situation.LACTATING) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoicePill(s.lactationFirst, lactation == LactationPeriod.FIRST_6_MONTHS) { lactation = LactationPeriod.FIRST_6_MONTHS }
-                        ChoicePill(s.lactationAfter, lactation == LactationPeriod.AFTER_6_MONTHS) { lactation = LactationPeriod.AFTER_6_MONTHS }
+                        ChoicePill(s.questionnaireLactationFirstSixMonths, lactation == LactationPeriod.FIRST_6_MONTHS) { lactation = LactationPeriod.FIRST_6_MONTHS }
+                        ChoicePill(s.questionnaireLactationAfterSixMonths, lactation == LactationPeriod.AFTER_6_MONTHS) { lactation = LactationPeriod.AFTER_6_MONTHS }
                     }
                 }
             }
             QuestionnaireStep.ACTIVITY -> {
-                Question(s.activityQuestion)
+                Question(s.questionnaireActivity)
                 ACTIVITY_PALS.forEach { level ->
                     ChoiceRow(s.activityName(level), s.activityExample(level), selected = pal == level) { pal = level }
                 }
@@ -149,16 +150,16 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
         }
 
         if (step != QuestionnaireStep.SUMMARY) {
-            PrimaryButton(text = s.next, enabled = canContinue, onClick = { step = step.next(basis) ?: QuestionnaireStep.SUMMARY })
+            PrimaryButton(text = s.questionnaireNext, enabled = canContinue, onClick = { step = step.next(basis) ?: QuestionnaireStep.SUMMARY })
         } else {
-            PrimaryButton(text = s.save, enabled = version() != null, onClick = {
+            PrimaryButton(text = s.questionnaireSave, enabled = version() != null, onClick = {
                 version()?.let { controller.store.saveProfile(it, heightCm) }
                 onDone()
             })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            step.previous(basis)?.let { previous -> LinkAction(s.previous) { step = previous } }
-            LinkAction(s.skip, onClick = onSkip)
+            step.previous(basis)?.let { previous -> LinkAction(s.questionnaireBack) { step = previous } }
+            LinkAction(s.questionnaireSkip, onClick = onSkip)
         }
     }
 }
@@ -176,7 +177,7 @@ private fun NumberField(value: String, label: String, type: KeyboardType, isErro
         label = { Text(label) },
         singleLine = true,
         isError = isError,
-        supportingText = if (isError) ({ Text(TargetStrings.active.invalidNumber) }) else null,
+        supportingText = if (isError) ({ Text(Strings.active.questionnaireInvalidNumber) }) else null,
         keyboardOptions = KeyboardOptions(keyboardType = type),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -188,15 +189,15 @@ private fun NumberField(value: String, label: String, type: KeyboardType, isErro
  */
 @Composable
 private fun Summary(controller: DailyTargetsController, version: ProfileVersion?) {
-    val s = TargetStrings.active
+    val s = Strings.active
     if (version == null) return
     val state = questionnaireSummary(controller.inputs(), version)
-    Text(s.previewTitle, color = PnColor.InkDefault, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+    Text(s.questionnairePreview, color = PnColor.InkDefault, fontSize = 18.sp, fontWeight = FontWeight.Medium)
     when (state) {
-        DayTargetsState.NeedsConnection -> Note(s.needsConnection)
-        is DayTargetsState.Unsupported -> Note(s.unsupported(state.reason))
+        DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
+        is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
         else -> {
-            Note(s.previewBody)
+            Note(s.questionnairePreviewBody)
             TargetsCard(null) {
                 state.targets.forEach { t ->
                     Row(modifier = Modifier.fillMaxWidth()) {

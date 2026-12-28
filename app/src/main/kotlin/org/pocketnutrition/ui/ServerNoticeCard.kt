@@ -101,7 +101,7 @@ private fun NoticeActions(notice: ServerNotice, expanded: Boolean, onLearnMore: 
         val url = notice.url
         if (expanded && url != null) {
             TextButton(onClick = { onLearnMore(url) }, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
-                Text(strings.SERVER_NOTICE_LEARN_MORE, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(strings.serverNoticeLearnMore, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 PnIcon(R.drawable.ic_open_in_new, tint = PnColor.BrandLeafDeep, size = 14.dp, modifier = Modifier.padding(start = 4.dp))
             }
         }
@@ -112,7 +112,7 @@ private fun NoticeActions(notice: ServerNotice, expanded: Boolean, onLearnMore: 
             border = BorderStroke(1.dp, PnColor.StatusWarn),
             colors = ButtonDefaults.outlinedButtonColors(containerColor = PnColor.SurfaceCard, contentColor = PnColor.BrandLeafDeep),
         ) {
-            Text(strings.SERVER_NOTICE_DISMISS, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(strings.serverNoticeDismiss, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -136,7 +136,7 @@ private fun NoticeBody(body: String, expanded: Boolean, onToggle: () -> Unit) {
             buildAnnotatedString {
                 append(body)
                 append(' ')
-                toggle(strings.SERVER_NOTICE_SHOW_LESS)
+                toggle(strings.serverNoticeShowLess)
             },
             color = PnColor.OnSoftWarn,
             fontSize = 13.sp,
@@ -152,7 +152,7 @@ private fun NoticeBody(body: String, expanded: Boolean, onToggle: () -> Unit) {
         buildAnnotatedString {
             append(body.substring(0, shown).trimEnd())
             append("… ")
-            toggle(strings.SERVER_NOTICE_READ_MORE)
+            toggle(strings.serverNoticeReadMore)
         }
     }
     Text(
@@ -194,7 +194,7 @@ internal fun OpenLinkDialog(host: String, url: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.OPEN_LINK_TITLE, color = PnColor.InkDefault) },
+        title = { Text(strings.openLinkTitle, color = PnColor.InkDefault) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(strings.openLinkBody(host), color = PnColor.InkSoft)
@@ -216,10 +216,10 @@ internal fun OpenLinkDialog(host: String, url: String, onDismiss: () -> Unit) {
             TextButton(onClick = {
                 onDismiss()
                 openInBrowser(context, url)
-            }) { Text(strings.OPEN_LINK_OPEN, color = PnColor.BrandLeafDeep, fontWeight = FontWeight.SemiBold) }
+            }) { Text(strings.openLinkOpen, color = PnColor.BrandLeafDeep, fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.OPEN_LINK_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.openLinkCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

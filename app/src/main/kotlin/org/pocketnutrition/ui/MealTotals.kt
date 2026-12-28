@@ -3,9 +3,6 @@ package org.pocketnutrition.ui
 
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.MealIngredient
-import org.pocketnutrition.core.formatNumber
-import org.pocketnutrition.core.roundHalfUp
-import org.pocketnutrition.model.Macros
 import org.pocketnutrition.model.isQuickAddRow
 
 /**
@@ -31,10 +28,10 @@ internal fun NutritionalProfile.scaled(to: Double, from: Double): NutritionalPro
     fun Double?.times(): Double? = this?.let { it * ratio }
     return copy(
         quantity = to,
-        energyKcal = energyKcal * ratio,
-        proteinG = proteinG * ratio,
-        fatG = fatG * ratio,
-        carbohydratesG = carbohydratesG * ratio,
+        energyKcal = energyKcal.times(),
+        proteinG = proteinG.times(),
+        fatG = fatG.times(),
+        carbohydratesG = carbohydratesG.times(),
         fiberG = fiberG.times(),
         sugarsG = sugarsG.times(),
         waterG = waterG.times(),
@@ -55,6 +52,7 @@ internal fun NutritionalProfile.scaled(to: Double, from: Double): NutritionalPro
         vitaminB6Mg = vitaminB6Mg.times(),
         vitaminB12Ug = vitaminB12Ug.times(),
         niacinMg = niacinMg.times(),
+        alcoholG = alcoholG.times(),
     )
 }
 
@@ -76,11 +74,3 @@ internal fun rescaledResults(rows: List<MealIngredient>, cache: Map<String, Prof
 /** Analysed, and not one row could be computed: the total is unknown, not 0. */
 internal fun hasNoCountableResult(results: List<NutritionalProfile>?): Boolean =
     !results.isNullOrEmpty() && results.none { it.available }
-
-/** "P 58,3 g · G 84 g · L 16,4 g", iOS's `macroSummary`. */
-internal fun macroSummary(totals: Macros, strings: AppStrings, lang: String): String {
-    fun grams(value: Double) = formatNumber(roundHalfUp(value * 10) / 10.0, lang) + " g"
-    return "${strings.NUTRIENT_PROTEIN_ABBR} ${grams(totals.proteinG)} · " +
-        "${strings.NUTRIENT_CARBS_ABBR} ${grams(totals.carbohydratesG)} · " +
-        "${strings.NUTRIENT_FAT_ABBR} ${grams(totals.fatG)}"
-}

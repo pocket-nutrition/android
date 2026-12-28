@@ -8,7 +8,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import java.time.LocalDate
 import java.util.UUID
+import org.pocketnutrition.core.NutrientSum
+import org.pocketnutrition.core.nutrientSum
+import org.pocketnutrition.model.Macros
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.AddScreenMode
 import org.pocketnutrition.core.Dish
@@ -38,6 +42,10 @@ import org.pocketnutrition.model.asMealRow
 import org.pocketnutrition.model.favouriteOf
 import org.pocketnutrition.model.isQuickAddRow
 import org.pocketnutrition.model.quickAddRow
+import org.pocketnutrition.recognition.CaptureMeal
+import org.pocketnutrition.recognition.filedMeal
+import org.pocketnutrition.recognition.mealTime
+import org.pocketnutrition.recognition.spokenMealRow
 
 /** The add screen's tabs while the field is empty (meal-logging decision 12). */
 enum class EmptyTab { RECENTS, FAVOURITES, DISHES }
@@ -49,15 +57,15 @@ enum class EmptyTab { RECENTS, FAVOURITES, DISHES }
 internal class LiveSlot(
     /** The meals of a slot on the screen's day, as the journal holds them now. */
     val meals: (MealSlot) -> List<SavedMeal>,
+    /** The screen's day. */
+    val day: LocalDate,
     /**
-     * Writes the rows into that slot of the screen's day at once, one record each; the patch it wrote is what the
-     * strip's "Annuler" takes back. Null when nothing was written.
+     * Writes the rows into that meal at once, one record each, dated at the given time or by `slotTime`; the patch it
+     * wrote is what the strip's "Annuler" takes back. Null when nothing was written.
      */
-    val add: (List<MealIngredient>, MealSlot) -> JournalPatch?,
+    val add: (List<MealIngredient>, CaptureMeal, atEpochMs: Long?) -> JournalPatch?,
     /** Takes back what [add] wrote: the strip's "Annuler". */
     val undo: (JournalPatch) -> Unit = {},
-    /** Opens a food's sheet, by its item id: a tap on a ticked row. */
-    val open: (String) -> Unit = {},
 )
 
 /**
@@ -87,6 +95,8 @@ internal class AddScreenState(
     openRowId: String? = null,
     /** Meal mode: the slot every add is written into at once. */
     val live: LiveSlot? = null,
+    /** Meal mode: the foods of the dictations and photos of this meal ("À vérifier"). */
+    val review: CaptureReview? = null,
 ) {
     // ── Search ──────────────────────────────────────────────────────────────
 
@@ -148,7 +158,7 @@ internal class AddScreenState(
 
     /**
      * Opens on the search, the tray down; a dish opens on one of its foods in the tray when that food was tapped
-     * in its detail.
+     * in its detail. Meal mode's bar never pulls up (proposal E): the slot's foods are on the meal's page.
      */
     var tray by mutableStateOf(if (openRowId != null) MealTray(isExpanded = true, openRow = openRowId) else MealTray())
 
@@ -186,6 +196,8 @@ internal class AddScreenState(
      */
     fun chooseSlot(candidate: MealSlot) {
         slot = candidate
+        // The food being replaced belongs to the meal the screen has just left.
+        if (review?.replacing != null) stopReplacing()
     }
 
     // ── The strip of the last add ───────────────────────────────────────────
@@ -211,34 +223,97 @@ internal class AddScreenState(
         row.id in unavailableRowIds || profileCache[row.id]?.profile?.available == false
 
     /** A row's energy from the meal's last answer, for the tray. Null while the answer does not line up. */
-    fun rowKcal(id: String): Double? {
+    fun rowKcal(id: String): Double? = answerFor(id)?.let { Macros.of(it).energyKcal }
+
+    /** Whether the server answered a row without its energy, protein, fat or carbohydrate ("Données incomplètes"). */
+    fun isRowIncomplete(id: String): Boolean {
+        val row = items.firstOrNull { it.id == id } ?: return false
+        if (row.isQuickAddRow) return false
+        return answerFor(id)?.let { it.available && Macros.of(it).isIncomplete } ?: false
+    }
+
+    private fun answerFor(id: String): NutritionalProfile? {
         val current = results ?: return null
         if (current.size != items.size) return null
-        val index = items.indexOfFirst { it.id == id }
-        return current.getOrNull(index)?.takeIf { it.available }?.energyKcal
+        return current.getOrNull(items.indexOfFirst { it.id == id })
     }
 
     /** A dish group's energy, the sum of its rows' answers. */
-    fun groupKcal(group: DishGroup): Double? {
+    fun groupKcal(group: DishGroup): NutrientSum? {
         val current = results ?: return null
         if (current.size != items.size) return null
-        return items.zip(current).filter { (row, answer) -> row.id in group.base && answer.available }.sumOf { it.second.energyKcal }
+        return nutrientSum(items.zip(current).filter { (row, _) -> row.id in group.base }.map { Macros.of(it.second).energyKcal })
     }
 
     // ── Adding ──────────────────────────────────────────────────────────────
 
     /**
      * Rows going in, as one action: in meal mode written into the slot at once (one undo), in dish mode added to
-     * the draft. A capture's rows and the review screen's come through here too.
+     * the draft.
+     *
+     * [food] is the food of "À vérifier" they come from; while another is searched for one ([searchOther]), any add
+     * answers for it.
      */
-    fun put(rows: List<MealIngredient>) {
+    fun put(rows: List<MealIngredient>, food: ReviewFood? = null) {
         if (rows.isEmpty()) return
         val slotSink = live
         if (slotSink == null) {
             items.addAll(rows)
             return
         }
-        slotSink.add(rows, slot)?.let(lastAdd::added)
+        val meal = CaptureMeal(slot, slotSink.day)
+        val reviewed = food ?: review?.replacing
+        // A capture's food is dated at the capture when that is in this meal.
+        val capture = reviewed?.let { review?.entry(it.captureId) }?.takeIf { it.filedMeal() == meal }
+        val patch = slotSink.add(rows, meal, capture?.mealTime()) ?: return
+        lastAdd.added(patch)
+        if (reviewed != null) {
+            if (review?.replacing != null) type("")
+            review?.finish(reviewed)
+        }
+    }
+
+    // ── À vérifier ──────────────────────────────────────────────────────────
+
+    /** The meal and day the screen is on, which the captures made here keep. Null in dish mode. */
+    val captureMeal: CaptureMeal? get() = live?.let { CaptureMeal(slot, it.day) }
+
+    /**
+     * Takes a ready capture's foods: the ones the app is sure of go at once into the capture's own meal, as one
+     * action, even if the screen shows another by now (the strip and its "Annuler" are then not shown). The others,
+     * and the one the person has opened or is replacing meanwhile, wait under "À vérifier".
+     */
+    suspend fun takeCapture(captureId: String, lang: String) {
+        val review = review ?: return
+        val sure = review.take(captureId, lang).filter { it.id != review.openId && it.id != review.replacing?.id }
+        val entry = review.entry(captureId) ?: return
+        if (sure.isEmpty()) return
+        val meal = entry.filedMeal()
+        val patch = live?.add?.invoke(sure.mapNotNull { it.row }, meal, entry.mealTime()) ?: return
+        review.remember(
+            sure.map { food ->
+                val row = food.row
+                AddedFood(food.id, meal, entry.isPhoto, usualQuantity = row?.quantity?.takeIf { food.isUsualPortion })
+            },
+        )
+        if (meal == captureMeal) lastAdd.added(patch)
+        sure.forEach(review::finish)
+    }
+
+    /** Bumped to give the search field the keyboard. */
+    var searchFocusRequest by mutableIntStateOf(0)
+        private set
+
+    /** "Chercher un autre aliment": the search opens on what was said, and what is added next takes its place. */
+    fun searchOther(food: ReviewFood) {
+        review?.replacing = food
+        type(food.item.rawText)
+        searchFocusRequest++
+    }
+
+    fun stopReplacing() {
+        review?.replacing = null
+        type("")
     }
 
     /**
@@ -247,7 +322,11 @@ internal class AddScreenState(
      * its components.
      */
     fun add(suggestion: IngredientSuggestion): List<MealIngredient> {
-        val rows = rowsFor(suggestion)
+        val replaced = review?.replacing
+        // Chosen for a dictated food: it takes the quantity and the cooking that were said.
+        val rows =
+            if (replaced == null || suggestion.isRecipe) rowsFor(suggestion)
+            else listOf(suggestion.spokenMealRow(replaced.item, UUID.randomUUID().toString()).row)
         if (suggestion.isRecipe) batches[recipeKey(suggestion.ingredientId)] = rows.map { it.id }
         put(rows)
         return rows
@@ -302,13 +381,13 @@ internal class AddScreenState(
     // ── Dish mode ───────────────────────────────────────────────────────────
 
     /** The title in dish mode: the dish's name, or "Nouveau plat". */
-    val dishTitle: String get() = dishName ?: Strings.active.DISHES_NEW
+    val dishTitle: String get() = dishName ?: Strings.active.dishesNew
 
     /** The pulled-up tray's heading: "Mon déjeuner", or the dish's title in dish mode. */
     val trayHeading: String get() = if (mode.isDish) dishTitle else Strings.active.trayTitle(slot)
 
     /** The collapsed slot bar's first line: "Déjeuner · 3 aliments". */
-    val traySummary: String get() = Strings.active.addTraySummary(slot, trayCount)
+    val traySummary: String get() = Strings.active.let { it.addScreenTraySummary(slot = it.mealSlotName(slot), count = trayCount) }
 
     /** The meal's foods as a dish keeps them: quick adds have no food and are left out. */
     val dishItems: List<DishItem> get() = items.filterNot { it.isQuickAddRow }.map(DishItem::of)
@@ -317,7 +396,7 @@ internal class AddScreenState(
      * The whole energy of those foods from the API's last answer, when it is in and covers them all, so a dish
      * saved from here shows its kcal per portion at once.
      */
-    val answeredKcalTotal: Double?
+    val answeredKcalTotal: NutrientSum?
         get() {
             val current = results ?: return null
             if (current.size != items.size || hasNoCountableResult(current)) return null
@@ -333,12 +412,17 @@ internal class AddScreenState(
     private val trayIngredientIds: List<String>
         get() = if (live != null) slotFoods.mapNotNull { it.item.ingredientId } else items.map { it.ingredientId }
 
-    /** Whether a result is in the slot (or the dish) now: its "+" shows as a tick. */
+    /**
+     * Whether a result is in the slot (or the dish) now: its "+" shows as a tick. Never while a food is searched for
+     * a dictated one: a food the meal already has can be the answer.
+     */
     fun isAdded(suggestion: IngredientSuggestion): Boolean =
-        if (suggestion.isRecipe) isBatchIn(recipeKey(suggestion.ingredientId))
+        if (review?.replacing != null) false
+        else if (suggestion.isRecipe) isBatchIn(recipeKey(suggestion.ingredientId))
         else isInMeal(suggestion.ingredientId, trayIngredientIds)
 
-    fun isAdded(item: MealItem): Boolean = item.ingredientId?.let { isInMeal(it, trayIngredientIds) } ?: false
+    fun isAdded(item: MealItem): Boolean =
+        review?.replacing == null && item.ingredientId?.let { isInMeal(it, trayIngredientIds) } ?: false
 
     /** Whether a dish's "+" shows as a tick: one of its foods is in the slot, or it is applied to the dish. */
     fun isDishAdded(dishId: String): Boolean = if (live == null) dishes.isApplied(dishId) else isBatchIn(dishKey(dishId))
@@ -350,15 +434,15 @@ internal class AddScreenState(
     }
 
     /**
-     * A tap on a ticked row: in meal mode the slot's latest food with that ingredient opens in its
-     * sheet; in dish mode the dish's latest row with it opens in the pulled-up tray.
+     * A tap on a ticked row: in meal mode the slot's latest food with that ingredient is loaded into the strip
+     * (proposal E: its cooking, report and delete are on the meal's page); in dish mode the dish's latest row with
+     * it opens in the pulled-up tray.
      */
     fun openAdded(ingredientId: String) {
-        val slotSink = live
-        if (slotSink != null) {
+        if (live != null) {
             val foods = slotFoods
             val index = foodToOpen(ingredientId, foods.map { it.item.ingredientId }) ?: return
-            slotSink.open(foods[index].item.id)
+            lastAdd.loaded(foods[index].item.id)
         } else {
             val index = foodToOpen(ingredientId, items.map { it.ingredientId }) ?: return
             tray = MealTray(isExpanded = true, openRow = items[index].id)

@@ -47,13 +47,13 @@ fun markMealPhotoExplained(context: Context) {
 fun PhotoExplainerDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.PHOTO_EXPLAINER_TITLE, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.PHOTO_EXPLAINER_BODY, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.photoExplainerTitle, color = PnColor.InkDefault) },
+        text = { Text(Strings.active.photoExplainerBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onContinue) { Text(Strings.active.MIC_EXPLAIN_CONTINUE, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.SEARCH_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.searchCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

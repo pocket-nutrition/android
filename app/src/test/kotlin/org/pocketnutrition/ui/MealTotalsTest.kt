@@ -6,9 +6,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.IngredientSuggestion
-import org.pocketnutrition.model.Macros
 import org.pocketnutrition.model.asMealRow
 import org.pocketnutrition.model.quickAddRow
 
@@ -30,8 +30,8 @@ class MealTotalsTest {
 
         val answer = rescaled!!.single()
         assertEquals(250.0, answer.quantity, 1e-9)
-        assertEquals(325.0, answer.energyKcal, 1e-9)
-        assertEquals(6.75, answer.proteinG, 1e-9)
+        assertEquals(325.0, answer.energyKcal!!, 1e-9)
+        assertEquals(6.75, answer.proteinG!!, 1e-9)
         assertEquals(2.5, answer.sodiumMg!!, 1e-9)
         assertNull("unknown stays unknown", answer.fiberG)
     }
@@ -52,7 +52,7 @@ class MealTotalsTest {
 
         val rescaled = rescaledResults(listOf(quick), emptyMap())!!
 
-        assertEquals(120.0, rescaled.single().energyKcal, 1e-9)
+        assertEquals(120.0, rescaled.single().energyKcal!!, 1e-9)
         assertTrue(rescaled.single().isQuickAdd)
     }
 
@@ -65,10 +65,20 @@ class MealTotalsTest {
     }
 
     @Test
-    fun `the macro line reads as on iOS in both languages`() {
-        val totals = Macros(772.0, 58.33, 84.0, 16.45)
-        assertEquals("P 58,3 g · G 84 g · L 16,5 g", macroSummary(totals, FrStrings, "fr"))
-        assertEquals("P 58.3 g · C 84 g · F 16.5 g", macroSummary(totals, EnStrings, "en"))
-        assertEquals("— kcal", FrStrings.RESULTS_TOTAL_UNKNOWN)
+    fun `an unknown macro stays unknown when the weight changes`() {
+        val beer = profile(100.0, 76.0).copy(proteinG = null, fatG = null, carbohydratesG = null)
+        val answer = rescaledResults(listOf(rice.copy(quantity = 330.0)), mapOf(rice.id to baselineOf(rice, beer)))!!.single()
+        assertEquals(250.8, answer.energyKcal!!, 1e-9)
+        assertNull(answer.proteinG)
+    }
+
+    @Test
+    fun `the macro line marks a minimum and a figure nobody knows`() {
+        val exact = NutrientSum(58.33, minimum = false)
+        val least = NutrientSum(84.0, minimum = true)
+        val unknown = NutrientSum(null, minimum = false)
+        // The letters follow the machine's language, French or English.
+        val (carbs, fat) = if (Strings.active.language == "fr") "G" to "L" else "C" to "F"
+        assertEquals("P\u00A058\u00A0g · $carbs\u00A0≥\u00A084\u00A0g · $fat\u00A0—", macroSummaryText(exact, least, unknown, "fr"))
     }
 }

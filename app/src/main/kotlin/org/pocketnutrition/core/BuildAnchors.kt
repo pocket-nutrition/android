@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.core
 
+import org.pocketnutrition.core.strings.AppTexts
+
 /**
  * The coarse anchor set behind the collapsed-row summary — the handful of portions offered as one-tap
  * buttons.
@@ -49,36 +51,22 @@ fun buildAnchors(
 private val ITEM_COUNTS = listOf(0.5, 1.0, 2.0, 3.0)
 
 /**
- * The weight ladder, per language.
+ * The weight ladder. Its labels are `portionAnchors.*` in the copy deck, and the `build-anchors` suites pin the
+ * French and English ones.
  *
- * These five labels are also `portionAnchors.quarter` / `.small` / `.one` / `.large` / `.double` in
- * the copy deck. They are written here rather than injected because the corpus pins them as part of
- * this function's output — the vector test is what keeps the two copies honest, and it fails loudly
- * if the deck is reworded without the vectors following. Same rule for the English set against
- * `build-anchors-en`.
- *
- * Internal rather than private because [describeQuantity] snaps its portion ratio to the same five.
- * One copy per language: a rung renamed here must change both surfaces at once, which is what a user
- * would expect and the opposite of what two lists would give.
+ * Internal rather than private because [describeQuantity] snaps its portion ratio to the same five: a rung renamed
+ * here must change both surfaces at once.
  */
-internal fun namedFactors(lang: String): List<Pair<Double, String>> =
-    if (lang == "en") NAMED_FACTORS_EN else NAMED_FACTORS_FR
-
-private val NAMED_FACTORS_FR = listOf(
-    0.25 to "¼",
-    0.5 to "Petite",
-    1.0 to "1 part",
-    1.5 to "Grande",
-    2.0 to "Double",
-)
-
-private val NAMED_FACTORS_EN = listOf(
-    0.25 to "¼",
-    0.5 to "Small",
-    1.0 to "1 serving",
-    1.5 to "Large",
-    2.0 to "Double",
-)
+internal fun namedFactors(lang: String): List<Pair<Double, String>> {
+    val texts = AppTexts(lang)
+    return listOf(
+        0.25 to texts.portionAnchorsQuarter,
+        0.5 to texts.portionAnchorsSmall,
+        1.0 to texts.portionAnchorsOne,
+        1.5 to texts.portionAnchorsLarge,
+        2.0 to texts.portionAnchorsDouble,
+    )
+}
 
 /**
  * A rung below this resolves to a button not worth offering. Different for the two ladders because a

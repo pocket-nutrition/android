@@ -33,8 +33,8 @@ class DescribeQuantityVectorTest {
                 val currentG = requireNotNull(case.input["currentG"]).jsonPrimitive.double
                 val anchors = requireNotNull(case.input["anchors"]).jsonArray
                     .map(ScaleStepDecoding::anchor)
-                val context = ScaleStepDecoding.quantityContext(requireNotNull(case.input["ctx"]))
                 val lang = case.input["lang"]?.jsonPrimitive?.content ?: "fr"
+                val context = ScaleStepDecoding.quantityContext(requireNotNull(case.input["ctx"]), lang)
                 val rawExpected = case.expected.jsonObject
                 val expected = QuantityDescription(
                     primary = requireNotNull(rawExpected["primary"]).jsonPrimitive.content,
@@ -71,7 +71,7 @@ class DescribeQuantityVectorTest {
         assertEquals("≈ 1,3 portion", describeQuantity(80.0, emptyList(), withMode, "fr").primary)
 
         val withoutMode = QuantityContext(
-            itemUnitG = 74.0, itemLabel = "carotte", portionG = 74.0, displayUnit = "g",
+            itemUnitG = 74.0, itemLabel = LocalizedText("fr", "carotte"), portionG = 74.0, displayUnit = "g",
         )
         assertEquals("≈ 1,1 carotte", describeQuantity(81.0, emptyList(), withoutMode, "fr").primary)
     }
@@ -80,7 +80,7 @@ class DescribeQuantityVectorTest {
     fun `a sub-quarter item falls through to grams, not to the portion ratio`() {
         // Flattening the if/else-if would produce "≈ 0,1 portion" here, which still looks plausible.
         val context = QuantityContext(
-            itemUnitG = 74.0, itemLabel = "carotte", portionG = 74.0, displayUnit = "g",
+            itemUnitG = 74.0, itemLabel = LocalizedText("fr", "carotte"), portionG = 74.0, displayUnit = "g",
         )
         assertEquals(
             QuantityDescription("10g", ""),

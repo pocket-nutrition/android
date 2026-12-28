@@ -91,8 +91,8 @@ internal fun AddRow(
     isAdded: Boolean,
     onAdd: () -> Unit,
     /**
-     * What a tap on the ticked row does: the food's sheet (or its row in the dish's tray). Null where an added row
-     * has nothing to open (a recipe, a dish): the tick then stays inert.
+     * What a tap on the ticked row does: the food loaded into the strip (or its row in the dish's tray). Null where
+     * an added row has nothing to open (a recipe, a dish): the tick then stays inert.
      */
     onOpen: (() -> Unit)? = null,
     badge: AddBadge? = null,
@@ -100,6 +100,10 @@ internal fun AddRow(
     isStarred: Boolean? = null,
     onStar: () -> Unit = {},
     onLongPress: (() -> Unit)? = null,
+    /**
+     * What a tap on the row beside its "+" does, when that is not adding: a food of "À vérifier" opens to be checked.
+     */
+    onTapRow: (() -> Unit)? = null,
     /** The ★ and the "+" are labelled with this name, the visible title by default. */
     a11yName: String = title,
     /**
@@ -125,7 +129,7 @@ internal fun AddRow(
     }
     // Adds, or opens what was added.
     val tap: () -> Unit = { if (!isAdded) add() else open?.invoke() }
-    val tapLabel = if (isAdded && open != null) strings.SLOT_FOOD_EDIT_A11Y else null
+    val tapLabel = if ((isAdded && open != null) || onTapRow != null) strings.slotFoodsEditA11y else null
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = ADD_ROW_HEIGHT).padding(end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -135,7 +139,7 @@ internal fun AddRow(
                 .weight(1f)
                 .heightIn(min = ADD_ROW_HEIGHT)
                 .combinedClickable(
-                    onClick = tap,
+                    onClick = onTapRow ?: tap,
                     onClickLabel = tapLabel,
                     onLongClick = onLongPress,
                     role = Role.Button,
@@ -183,7 +187,7 @@ internal fun AddRow(
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onStar)
                     .semantics {
-                        contentDescription = (if (isStarred) strings.FAVOURITE_REMOVE else strings.FAVOURITE_ADD) + ", " + a11yName
+                        contentDescription = (if (isStarred) strings.addScreenFavouriteRemove else strings.addScreenFavouriteAdd) + ", " + a11yName
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -196,7 +200,7 @@ internal fun AddRow(
         }
         AddButton(
             isAdded = isAdded,
-            label = if (isAdded) strings.addedA11y(a11yName) else addA11yLabel ?: strings.addA11y(a11yName),
+            label = if (isAdded) strings.addScreenAddedA11y(a11yName) else addA11yLabel ?: strings.addScreenAddA11y(a11yName),
             enabled = !isAdded || open != null,
             onClickLabel = tapLabel,
             onClick = tap,
@@ -308,8 +312,8 @@ internal fun SuggestionThumbnail(suggestion: IngredientSuggestion) {
 @Composable
 private fun Badge(badge: AddBadge) {
     val (text, colors) = when (badge) {
-        AddBadge.Product -> Strings.active.SEARCH_PRODUCT_BADGE to (PnColor.HueSeaSoft to PnColor.OnSoftSea)
-        is AddBadge.Recipe -> Strings.active.SEARCH_RECIPE_COMPONENT_COUNT.format(badge.components) to
+        AddBadge.Product -> Strings.active.searchProductBadge to (PnColor.HueSeaSoft to PnColor.OnSoftSea)
+        is AddBadge.Recipe -> Strings.active.searchRecipeComponentCount(badge.components) to
             (PnColor.HuePlumSoft to PnColor.OnSoftPlum)
     }
     Text(

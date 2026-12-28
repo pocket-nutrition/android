@@ -18,8 +18,8 @@ package org.pocketnutrition.core
 fun stepLabel(step: ScaleStep, lang: String): String = when (step) {
     is ScaleStep.FactorStep -> step.label
     is ScaleStep.UnitStep -> {
-        val label = pickLocalized(step.unit.labels, lang) ?: step.unit.unit
-        "${countLabel(step.count, lang)} ${pluralize(label, step.count, lang)}"
+        val label = pickLocalizedText(step.unit.labels, lang) ?: LocalizedText(lang, step.unit.unit)
+        "${countLabel(step.count, lang)} ${pluralize(label, step.count)}"
     }
 }
 

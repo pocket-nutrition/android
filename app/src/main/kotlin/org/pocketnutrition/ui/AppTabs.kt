@@ -108,17 +108,17 @@ private const val FAB_SCROLL_SLOP = 4f
 private fun TabFab(tab: AppTab, onAddMeal: () -> Unit, onNewDish: (() -> Unit)?) {
     if (tab.hasAddMealAction) {
         ExtendedFloatingActionButton(
-            text = { Text(Strings.active.TODAY_ADD, fontSize = 15.sp) },
+            text = { Text(Strings.active.todayAdd, fontSize = 15.sp) },
             icon = { PnIcon(R.drawable.ic_add, tint = PnColor.InkOnInverse, size = 22.dp) },
             onClick = onAddMeal,
             containerColor = PnColor.BrandLeafDeep,
             contentColor = PnColor.InkOnInverse,
             // TalkBack says what is added, as VoiceOver does for iOS's "+".
-            modifier = Modifier.semantics { contentDescription = Strings.active.JOURNAL_ADD },
+            modifier = Modifier.semantics { contentDescription = Strings.active.journalAdd },
         )
     } else if (tab == AppTab.DISHES && onNewDish != null) {
         ExtendedFloatingActionButton(
-            text = { Text(Strings.active.DISHES_NEW, fontSize = 15.sp) },
+            text = { Text(Strings.active.dishesNew, fontSize = 15.sp) },
             icon = { PnIcon(R.drawable.ic_add, tint = PnColor.InkOnInverse, size = 22.dp) },
             onClick = onNewDish,
             containerColor = PnColor.BrandLeafDeep,
@@ -129,10 +129,10 @@ private fun TabFab(tab: AppTab, onAddMeal: () -> Unit, onNewDish: (() -> Unit)?)
 
 private val AppTab.label: String
     get() = when (this) {
-        AppTab.TODAY -> Strings.active.TAB_TODAY
-        AppTab.JOURNAL -> Strings.active.TAB_JOURNAL
-        AppTab.DISHES -> Strings.active.TAB_DISHES
-        AppTab.SETTINGS -> Strings.active.TAB_SETTINGS
+        AppTab.TODAY -> Strings.active.tabsToday
+        AppTab.JOURNAL -> Strings.active.tabsJournal
+        AppTab.DISHES -> Strings.active.tabsDishes
+        AppTab.SETTINGS -> Strings.active.tabsSettings
     }
 
 /** Material Symbols, standing for the SF Symbols iOS shows: sun.max, book, fork.knife, slider.horizontal.3. */

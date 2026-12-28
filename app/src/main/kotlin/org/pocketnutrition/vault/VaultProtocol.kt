@@ -172,6 +172,8 @@ fun classifyVaultHttp(status: Int, errorCode: String? = null, retryAfter: String
         status == 409 && errorCode == "revision_conflict" -> VaultHttpOutcome.RevisionConflict
         status == 413 && errorCode == "quota_exceeded" -> VaultHttpOutcome.QuotaExceeded
         status == 429 -> VaultHttpOutcome.TooManyAttempts(retryAfter?.trim()?.toIntOrNull())
+        // Not a passing failure: the operator has not set this vault up for reports.
+        status == 503 && errorCode == "contributor_tokens_disabled" -> VaultHttpOutcome.Other(status)
         status in 500..599 -> VaultHttpOutcome.ServerError
         else -> VaultHttpOutcome.Other(status)
     }

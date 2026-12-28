@@ -182,7 +182,7 @@ internal class PendingFigures(
     private enum class Result { WRITTEN, SKIPPED, OFFLINE, UNREACHABLE }
 
     private companion object {
-        val UNAVAILABLE = FoodAnswer(isAvailable = false, macros = Macros.Zero, nutrients = emptyMap())
+        val UNAVAILABLE = FoodAnswer(isAvailable = false, macros = Macros.Unknown, nutrients = emptyMap())
 
         /** A clock that has not reached the due time yet still waits a little, never a busy loop. */
         const val MIN_WAIT_MS = 50L

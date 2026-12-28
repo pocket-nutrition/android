@@ -3,6 +3,8 @@ package org.pocketnutrition.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.pocketnutrition.EN_TEXTS
+import org.pocketnutrition.FR_TEXTS
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryState
 
@@ -30,8 +32,8 @@ class CaptureRowStageTest {
 
     @Test
     fun `the title names the capture and its stage, and keeps the time`() {
-        assertEquals("Dictée en cours d’analyse · 12:40", FrStrings.journalCaptureTitle(false, CaptureRowStage.ANALYSING, "12:40"))
-        assertEquals("Photo non analysée · 12:40", FrStrings.journalCaptureTitle(true, CaptureRowStage.FAILED, "12:40"))
-        assertEquals("Dictation analysed · 12:40", EnStrings.journalCaptureTitle(false, CaptureRowStage.ANALYSED, "12:40"))
+        assertEquals("Dictée en cours d’analyse · 12:40", FR_TEXTS.journalCaptureTitle(false, CaptureRowStage.ANALYSING, "12:40"))
+        assertEquals("Photo non analysée · 12:40", FR_TEXTS.journalCaptureTitle(true, CaptureRowStage.FAILED, "12:40"))
+        assertEquals("Dictation analysed · 12:40", EN_TEXTS.journalCaptureTitle(false, CaptureRowStage.ANALYSED, "12:40"))
     }
 }

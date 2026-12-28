@@ -118,10 +118,10 @@ class EntryStore(
         preserved = loaded.preserved
         unreadable = loaded.unreadable
         if (loaded.unreadable) {
-            runCatching { file.copyTo(File(file.parentFile, "${file.name}.corrupt"), overwrite = true) }
+            val _ = runCatching { file.copyTo(File(file.parentFile, "${file.name}.corrupt"), overwrite = true) }
         } else {
             if (loaded.preserved.isNotEmpty()) {
-                runCatching { file.copyTo(File(file.parentFile, "${file.name}.corrupt"), overwrite = true) }
+                val _ = runCatching { file.copyTo(File(file.parentFile, "${file.name}.corrupt"), overwrite = true) }
             }
             val files = audioDir.listFiles() // null = could not list = unknown
             val retention = applyRetention(
@@ -159,6 +159,15 @@ class EntryStore(
         val saved = persist()
         if (saved && previousAudio != null && previousAudio != entry.audioFile) File(audioDir, previousAudio).delete()
         return saved
+    }
+
+    /**
+     * [upsert] for a version made from a copy read before a request: the foods handled meanwhile stay handled, and an
+     * entry deleted meanwhile does not come back (`false`).
+     */
+    fun follow(entry: Entry): Boolean {
+        val stored = find(entry.localId) ?: return false
+        return upsert(entry.copy(handledItems = stored.handledItems))
     }
 
     /** Removes the entry and, once that is persisted, its audio. `true` when the removal reached the disk. */

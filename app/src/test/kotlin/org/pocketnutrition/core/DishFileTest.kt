@@ -20,6 +20,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.pocketnutrition.FR_TEXTS
 
 /**
  * The shared dish file (meal-logging step 7) against the `dish-file`, `dish-file-duplicate`, `dish-file-export`
@@ -143,7 +144,7 @@ class DishFileTest {
                 DishItem(ingredientId = "semi_skimmed_milk", label = "Lait demi-écrémé", quantity = 200.0, unit = "ml", cookingMethod = "boiled", measuredState = "raw"),
                 DishItem(ingredientId = "banana", label = "Banane", quantity = 120.0, unit = "g", cookingMethod = "raw", measuredState = "raw"),
             ),
-            now, kcalTotal = 382.0,
+            now, kcalTotal = NutrientSum(382.0, minimum = false),
         )
         val yoghurt = FavouriteFood("plain_yogurt", "Yaourt nature", 125.0, "g", "raw", "raw")
         val state = FavouritesState(listOf(dishFavouriteKey(porridge.id), yoghurt.key, "food:old_pin|raw|raw"), listOf(yoghurt))
@@ -255,7 +256,7 @@ class DishFileTest {
     fun `the file name carries the day as YYYY-MM-DD, and the export date is UTC to the second`() {
         // 2 December 2026, 23:30 UTC, already the 3rd in Paris.
         val epochMs = 1_796_254_200_000L
-        assertEquals("Mes plats 2026-12-03.pndishes", dishFileName("Mes plats {date}.pndishes", epochMs, ZoneId.of("Europe/Paris")))
+        assertEquals("Mes plats 2026-12-03.pndishes", dishFileName(epochMs, ZoneId.of("Europe/Paris")) { FR_TEXTS.dishFileFileName(it) })
         assertEquals("2026-12-02T23:30:00Z", dishFileTimestamp(epochMs + 400))
         assertEquals("pndishes", DISH_FILE_EXTENSION)
         assertEquals("application/vnd.pocketnutrition.dishes+json", DISH_FILE_MEDIA_TYPE)

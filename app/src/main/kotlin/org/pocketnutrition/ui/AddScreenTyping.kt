@@ -89,7 +89,7 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
             AddRow(
                 thumbnail = AddThumbnail.QuickAdd,
                 title = strings.quickAddRow(quickAdd),
-                detail = strings.QUICK_ADD_NOTE,
+                detail = strings.quickAddNote,
                 isAdded = false,
                 onAdd = { state.addQuickAdd(quickAdd, fromQuery = true) },
                 // Its title already says "Ajouter 350 kcal": the "+" reads it as it is.
@@ -103,7 +103,7 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
         SearchPill.ALL -> {
             if (dishes.isNotEmpty() || favourites.isNotEmpty()) {
                 AddSection(
-                    strings.ADD_SECTION_ON_PHONE,
+                    strings.addScreenSectionOnPhone,
                     rows = dishes.map { dish -> @Composable { DishRow(dish, state, shortcuts) } } +
                         favourites.map { food -> @Composable { FavouriteRow(food, state, shortcuts) } },
                 )
@@ -111,7 +111,7 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
             ToutSections(catalogue, state, shortcuts, onSeeAllProducts = { choosePill(SearchPill.PRODUCTS) })
         }
         SearchPill.DISHES -> if (dishes.isNotEmpty()) {
-            AddSection(strings.ADD_PILL_DISHES, rows = dishes.map { dish -> @Composable { DishRow(dish, state, shortcuts) } })
+            AddSection(strings.addScreenPillDishes, rows = dishes.map { dish -> @Composable { DishRow(dish, state, shortcuts) } })
         }
         SearchPill.FOODS, SearchPill.PRODUCTS -> CatalogueSection(catalogue, state, shortcuts)
     }
@@ -123,10 +123,10 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
     }
     val error = state.searchError
     if (error != null) {
-        Text(strings.error(error), color = PnColor.OnSoftBad, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(strings.errorsPrefix(error), color = PnColor.OnSoftBad, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
     } else if (listsNothing && quickAdd == null && !state.isSearching && state.searchedQuery == query.trim()) {
         // "Aucun résultat" only once the answer is in: during the wait the field's spinner says it.
-        EmptyLine(strings.SEARCH_NO_RESULTS)
+        EmptyLine(strings.searchNoResults)
     }
 }
 
@@ -137,7 +137,7 @@ private fun CatalogueSection(
     shortcuts: MealShortcutsStore,
 ) {
     if (catalogue.isEmpty()) return
-    AddSection(Strings.active.ADD_SECTION_CATALOGUE, rows = catalogue.map { suggestion ->
+    AddSection(Strings.active.addScreenSectionCatalogue, rows = catalogue.map { suggestion ->
         @Composable { CatalogueRow(suggestion, state, shortcuts) }
     })
 }
@@ -156,13 +156,13 @@ private fun ToutSections(
     val strings = Strings.active
     val sections = toutSections(catalogue) { it.productType }
     if (sections.foods.isNotEmpty()) {
-        AddSection(strings.ADD_PILL_FOODS, rows = sections.foods.map { suggestion ->
+        AddSection(strings.addScreenPillFoods, rows = sections.foods.map { suggestion ->
             @Composable { CatalogueRow(suggestion, state, shortcuts) }
         })
     }
     if (sections.products.isNotEmpty()) {
         val seeAll = sections.seeAllProducts?.let { count -> @Composable { SeeAllProductsRow(count, onSeeAllProducts) } }
-        AddSection(strings.ADD_PILL_PRODUCTS, rows = sections.products.map { suggestion ->
+        AddSection(strings.addScreenPillProducts, rows = sections.products.map { suggestion ->
             // The header says "Vendu en magasin": no "Produit" badge on each row.
             @Composable { CatalogueRow(suggestion, state, shortcuts, showsProductBadge = false) }
         } + listOfNotNull(seeAll))
@@ -201,7 +201,7 @@ private fun SeeAllProductsRow(count: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(Strings.active.addSeeAllProducts(count), color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(Strings.active.addScreenSeeAllProducts(count), color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep, size = 16.dp)
     }
 }
@@ -221,10 +221,10 @@ private fun Pills(counts: SearchFilterCounts, selected: SearchPill, onSelect: (S
         ) {
             SearchPill.entries.forEach { pill ->
                 val name = when (pill) {
-                    SearchPill.ALL -> strings.ADD_PILL_ALL
-                    SearchPill.FOODS -> strings.ADD_PILL_FOODS
-                    SearchPill.PRODUCTS -> strings.ADD_PILL_PRODUCTS
-                    SearchPill.DISHES -> strings.ADD_PILL_DISHES
+                    SearchPill.ALL -> strings.addScreenPillAll
+                    SearchPill.FOODS -> strings.addScreenPillFoods
+                    SearchPill.PRODUCTS -> strings.addScreenPillProducts
+                    SearchPill.DISHES -> strings.addScreenPillDishes
                 }
                 Pill(name, counts.count(pill), isSelected = pill == selected, onClick = { onSelect(pill) })
             }
@@ -253,7 +253,7 @@ private fun Pill(name: String, count: Int, isSelected: Boolean, onClick: () -> U
             .background(if (isSelected) PnRole.FilterPillActiveBackground else PnRole.FilterPillIdleBackground, shape)
             .border(1.dp, if (isSelected) PnRole.FilterPillActiveBorderColor else PnRole.FilterPillIdleBorderColor, shape)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = Strings.active.addPillA11y(name, count) }
+            .semantics(mergeDescendants = true) { contentDescription = Strings.active.addScreenPillA11y(name, count) }
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -278,12 +278,12 @@ internal fun SuggestionRow(
     isAdded: Boolean,
     onStar: () -> Unit,
     onAdd: () -> Unit,
-    /** A ticked row's tap: the food's sheet; null for a recipe, whose tick keeps today's behaviour. */
+    /** A ticked row's tap: the food loaded into the strip; null for a recipe, whose tick keeps today's behaviour. */
     onOpen: (() -> Unit)? = null,
     /** False under Tout's "Vendu en magasin" header, which already says it. */
     showsProductBadge: Boolean = true,
 ) {
-    val title = if (suggestion.isRecipe) Strings.active.SEARCH_RECIPE_PREFIX.format(suggestion.label) else suggestion.label
+    val title = if (suggestion.isRecipe) Strings.active.searchRecipePrefix(suggestion.label) else suggestion.label
     AddRow(
         thumbnail = AddThumbnail.Suggestion(suggestion),
         title = title,

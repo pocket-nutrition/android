@@ -31,11 +31,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.pocketnutrition.R
 import org.pocketnutrition.api.BarcodeProduct
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.api.PocketNutritionApi
+import org.pocketnutrition.core.ReportRefusal
+import org.pocketnutrition.core.ReportRefusedException
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 
@@ -65,7 +68,9 @@ internal class BarcodeScanState(hasCamera: Boolean) {
     /** The code the catalogue did not know, so it can be reported once with "Report this product". */
     var notFoundCode: String? by mutableStateOf(null)
         private set
-    var isReportSent: Boolean by mutableStateOf(false)
+
+    /** The report of [notFoundCode]. */
+    var report: MissingReport by mutableStateOf(MissingReport.Idle)
         private set
 
     /**
@@ -86,7 +91,7 @@ internal class BarcodeScanState(hasCamera: Boolean) {
         return try {
             lookup(ean13).also { found ->
                 if (found == null) {
-                    if (notFoundCode != ean13) isReportSent = false
+                    if (notFoundCode != ean13) report = MissingReport.Idle
                     notFoundCode = ean13
                     stage = ScanStage.NotFound
                 }
@@ -104,11 +109,35 @@ internal class BarcodeScanState(hasCamera: Boolean) {
         if (stage == ScanStage.NotFound || stage is ScanStage.Failed) stage = ScanStage.Scanning
     }
 
-    /** "Report this product": the code to report, once per code; null when there is nothing to send. */
-    fun report(): String? {
-        if (isReportSent) return null
-        return notFoundCode?.also { isReportSent = true }
+    /** "Report this product": sent once per code; a refused report can be tried again. */
+    suspend fun reportMissing(send: suspend (ean13: String) -> Unit) {
+        val code = notFoundCode ?: return
+        if (report == MissingReport.Sending || report == MissingReport.Sent) return
+        report = MissingReport.Sending
+        val outcome = try {
+            send(code)
+            MissingReport.Sent
+        } catch (refused: ReportRefusedException) {
+            if (refused.refusal == ReportRefusal.AccountNeeded) MissingReport.AccountNeeded else MissingReport.Refused(refused.refusal)
+        }
+        // Another product may have been scanned meanwhile: this answer is not about it.
+        if (notFoundCode == code) report = outcome
     }
+
+    /** "Cancel" on the account card: back to the product not found. */
+    fun forgetReport() {
+        if (report == MissingReport.AccountNeeded) report = MissingReport.Idle
+    }
+}
+
+internal sealed interface MissingReport {
+    data object Idle : MissingReport
+    data object Sending : MissingReport
+    data object Sent : MissingReport
+
+    /** No linked vault account: the card explains it and offers to create one. */
+    data object AccountNeeded : MissingReport
+    data class Refused(val refusal: ReportRefusal) : MissingReport
 }
 
 /**
@@ -117,13 +146,13 @@ internal class BarcodeScanState(hasCamera: Boolean) {
  * catalogue does not know and a lookup that failed each get their own card, with "Retry" back to the
  * camera. A product found without nutrient values is still handed to [onFound]: the meal row says so.
  *
- * [onReportMissing] sends the report from the caller's scope, so closing the flow right after the tap
- * does not cancel it.
+ * [reportScope] is the caller's, so closing the flow right after "Report this product" does not cancel the report.
  */
 @Composable
 fun BarcodeScanFlow(
     onFound: (BarcodeProduct) -> Unit,
-    onReportMissing: (ean13: String) -> Unit,
+    reportScope: CoroutineScope,
+    vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -133,15 +162,26 @@ fun BarcodeScanFlow(
         BarcodeScanState(hasCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
     }
 
+    val report: () -> Unit = { reportScope.launch { state.reportMissing(::reportMissingBarcode) } }
+    var showVault by remember { mutableStateOf(false) }
+    if (showVault) {
+        // With an account now linked, the report the person asked for goes out without a second tap; without
+        // one, the account card comes back.
+        VaultDialog(vaultSetup) {
+            showVault = false
+            report()
+        }
+    }
+
     Box(
         modifier = Modifier.fillMaxSize().background(PnColor.SurfaceInverse),
         contentAlignment = Alignment.Center,
     ) {
         when (val stage = state.stage) {
             ScanStage.Unavailable -> ScanMessageCard(
-                title = strings.SCAN_UNAVAILABLE_TITLE,
-                body = strings.SCAN_UNAVAILABLE,
-                primary = strings.SCAN_CLOSE,
+                title = strings.scanUnavailableTitle,
+                body = strings.scanUnavailable,
+                primary = strings.addScreenClose,
                 onPrimary = onClose,
             )
 
@@ -161,28 +201,37 @@ fun BarcodeScanFlow(
                     onClose = onClose,
                     showHint = stage == ScanStage.Scanning,
                 )
-                if (stage == ScanStage.LookingUp) LookingUpCard(strings.SCAN_LOOKING_UP)
+                if (stage == ScanStage.LookingUp) LookingUpCard(strings.scanLookingUp)
             }
 
-            ScanStage.NotFound -> ScanMessageCard(
-                title = strings.SCAN_NOT_FOUND_TITLE,
-                body = strings.SCAN_NOT_FOUND,
-                primary = strings.RETRY,
+            ScanStage.NotFound -> if (state.report == MissingReport.AccountNeeded) ScanMessageCard(
+                title = strings.feedbackAccountTitle,
+                body = strings.feedbackAccountBody,
+                primary = strings.feedbackAccountAction,
+                onPrimary = { showVault = true },
+                secondary = strings.searchCancel,
+                onSecondary = state::forgetReport,
+            ) else ScanMessageCard(
+                title = strings.scanNotFoundTitle,
+                body = (state.report as? MissingReport.Refused)?.let { strings.reportRefusalText(it.refusal) } ?: strings.scanNotFound,
+                primary = strings.errorsRetry,
                 onPrimary = state::retry,
-                secondary = strings.SEARCH_CANCEL,
+                secondary = strings.searchCancel,
                 onSecondary = onClose,
-                tertiary = if (state.isReportSent) strings.SCAN_REPORT_SENT else strings.SCAN_REPORT,
-                onTertiary = if (state.isReportSent) null else {
-                    { state.report()?.let(onReportMissing) }
+                tertiary = when (state.report) {
+                    MissingReport.Sent -> strings.scanReportSent
+                    MissingReport.Sending -> strings.feedbackSubmitting
+                    else -> strings.scanReport
                 },
+                onTertiary = report.takeIf { state.report != MissingReport.Sent && state.report != MissingReport.Sending },
             )
 
             is ScanStage.Failed -> ScanMessageCard(
-                title = strings.SCAN_ERROR_TITLE,
-                body = strings.error(stage.reason),
-                primary = strings.RETRY,
+                title = strings.scanErrorTitle,
+                body = strings.errorsPrefix(stage.reason),
+                primary = strings.errorsRetry,
                 onPrimary = state::retry,
-                secondary = strings.SEARCH_CANCEL,
+                secondary = strings.searchCancel,
                 onSecondary = onClose,
             )
         }

@@ -88,10 +88,9 @@ import org.pocketnutrition.model.lockedToRawIfIndustrial
 import org.pocketnutrition.recognition.CaptureCoordinator
 import org.pocketnutrition.recognition.EntryState
 import org.pocketnutrition.recognition.EntryStore
-import org.pocketnutrition.recognition.defaultSelection
 import org.pocketnutrition.recognition.deleteCapture
+import org.pocketnutrition.recognition.handlingItem
 import org.pocketnutrition.recognition.resendCapture
-import org.pocketnutrition.recognition.resolveImport
 
 /** The search's debounce, the sandbox's interval: a keystroke that costs a request there costs one here. */
 private const val SEARCH_DEBOUNCE_MS = 300L
@@ -118,9 +117,10 @@ private const val TOTALS_DEBOUNCE_MS = 400L
  * - while typing, the pills Tout · Aliments · Vendu en magasin · Mes plats with their counts, "Sur ce téléphone"
  *   on top under Tout, then the foods and two products.
  * Every row has a ★ and a "+" that adds the food at once with its usual portion; its tick says the food is in
- * the slot now, and a tap on it opens the food's sheet. The slot shows in a bar at the bottom: the strip of the
- * last add (its name, live kcal, "Annuler" and portion ladder), then its kcal and "Terminé", hidden while the
- * search has the keyboard; pulled up, it lists the slot's foods with the rows of Aujourd'hui and the Journal.
+ * the slot now, and a tap on it loads the food into the strip. The slot shows in a bar at the bottom: the strip of
+ * the last add (its name, live kcal, "Annuler" and portion ladder), then its kcal and "Terminé", hidden while the
+ * search has the keyboard. Opened from a meal's page (proposal E) it is a sheet over that page, which lists the
+ * slot's foods: the bar no longer pulls up.
  *
  * The state is one [AddScreenState]; the pieces live beside this file: `AddScreenSearch` (header, field),
  * `AddScreenLists` (tiles, tabs, pills, sections), `AddScreenRows` (the shared row), `SlotTray` (the slot),
@@ -137,7 +137,7 @@ private const val TOTALS_DEBOUNCE_MS = 400L
 internal fun MealBuilderScreen(
     /** The back arrow, system back, or dish mode's "Annuler" once confirmed. */
     onClose: () -> Unit,
-    /** Meal mode: where every add is written, and the food sheet the tray's rows open. Null in dish mode. */
+    /** Meal mode: where every add is written. Null in dish mode. */
     slotActions: SlotFoodActions? = null,
     /** Meal mode: the day whose slot the screen shows (the "+"'s day; today from the tab bar). */
     day: LocalDate = LocalDate.now(),
@@ -151,11 +151,13 @@ internal fun MealBuilderScreen(
     /** Dictations and meal photos: the Photo and Dicter tiles. */
     captureStore: EntryStore? = null,
     captureCoordinator: CaptureCoordinator? = null,
+    /** A ready dictation or photo opened from Aujourd'hui or the Journal: its foods are taken as the screen opens. */
+    sourceCaptureId: String? = null,
     /**
-     * The vault screen, which a capture opens when no account is linked. It is shown in place of this
+     * The vault screen, which a capture or a report opens when no account is linked. For a capture it is shown in place of this
      * screen's content, not as a screen of its own, so the meal in progress is still here when it closes.
      */
-    vaultSetup: (@Composable (onClose: () -> Unit) -> Unit)? = null,
+    vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
     /**
      * A meal, or a dish (meal-logging step 6, "dish mode"): "Nouveau plat", or the foods of a dish at the
      * quantities it is saved with ([initialItems]). Dish mode has no slot, no "⋮", no photo or dictation, and
@@ -176,33 +178,26 @@ internal fun MealBuilderScreen(
         AddScreenState(
             initialItems, initialSlot, mode = mode, dishName = dishName, openRowId = openRowId,
             live = slotActions?.let { liveSlot(it, pastMeals, day) },
+            review = if (captureStore == null || captureCoordinator == null) null else CaptureReview(
+                ReviewCaptures(
+                    find = captureStore::find,
+                    markHandled = { id, index -> captureStore.find(id)?.let { captureStore.upsert(it.handlingItem(index)) } },
+                    delete = { deleteCapture(captureStore, captureCoordinator, it, scope) },
+                ),
+                scope,
+            ),
         )
     }
     var isSavingDish by remember { mutableStateOf(false) }
     var isQuickAdding by remember { mutableStateOf(false) }
     var confirmingDiscard by remember { mutableStateOf(false) }
-    // The tray's rows are the slot's, with the same callbacks as on Aujourd'hui and in the Journal.
-    val slotCallbacks = slotActions?.let { actions ->
-        SlotCallbacks(
-            editSlotFood = actions::open,
-            deleteFood = actions::delete,
-            saveDish = {},
-            deleteMeals = {},
-            figuresOf = actions::figuresOf,
-            pending = actions.pending,
-        )
-    }
     // Dish mode leaving with foods not saved asks first; meal mode has nothing to lose.
     val close = { if (state.hasUnsavedDish) confirmingDiscard = true else onClose() }
     BackHandler(enabled = state.hasUnsavedDish) { confirmingDiscard = true }
 
-    // Captures made from this screen. Each result goes into the slot as soon as it is in, with its best
-    // matches, editable like any other food. One that cannot be added in full stays in the journal.
-    val capturedHere = remember { mutableStateListOf<String>() }
-    val handledCaptures = remember { mutableStateListOf<String>() }
-    var captureNotice by remember { mutableStateOf<CaptureNotice?>(null) }
-    // The capture whose review screen ("Vérifier") is open over the builder, as iOS's sheet.
-    var reviewingCapture by remember { mutableStateOf<String?>(null) }
+    // Captures made from this screen, or opened with it. Of each result, the foods the app is sure of go into the
+    // slot as soon as it is in; the others wait under "À vérifier" ([ReviewContent]).
+    val capturedHere = remember { mutableStateListOf<String>().apply { sourceCaptureId?.let(::add) } }
     var captureError by remember { mutableStateOf<String?>(null) }
 
     // The vault setup, opened by a capture when no vault account is linked. Like the scanner it takes this
@@ -217,8 +212,9 @@ internal fun MealBuilderScreen(
         rememberCaptureHost(
             store = captureStore,
             coordinator = captureCoordinator,
+            meal = { state.captureMeal },
             onCaptured = { capturedHere += it },
-            onNeedsVault = { if (vaultSetup != null) showVault = true },
+            onNeedsVault = { showVault = true },
             onError = { captureError = it },
             snackbars = slotActions,
         )
@@ -228,7 +224,7 @@ internal fun MealBuilderScreen(
     // Back from the vault setup: the Photo and Dicter tiles lose their lock if an account was linked.
     LaunchedEffect(showVault) { if (!showVault) capture?.refreshVaultLink() }
 
-    CaptureImports(state, captureStore, captureCoordinator, capturedHere, handledCaptures) { captureNotice = it }
+    TakeCaptures(state, captureStore, capturedHere)
     SearchEffect(state)
     TotalsEffect(state)
 
@@ -270,32 +266,15 @@ internal fun MealBuilderScreen(
                 val rows = state.add(product.suggestion)
                 if (!product.hasValues) state.unavailableRowIds += rows.map { it.id }
             },
-            onReportMissing = { ean13 -> scope.launch { reportMissingBarcode(ean13) } },
+            reportScope = scope,
+            vaultSetup = vaultSetup,
             onClose = { showScanner = false },
         )
         return
     }
 
-    if (showVault && vaultSetup != null) {
+    if (showVault) {
         vaultSetup { showVault = false }
-        return
-    }
-
-    // "Vérifier": the review screen of a capture nothing could be added from, over the builder so the meal in
-    // progress stays. What it hands back is added like any other row.
-    val reviewEntry = reviewingCapture?.let { id -> captureStore?.find(id) }
-    if (reviewEntry != null && captureStore != null && captureCoordinator != null) {
-        BackHandler { reviewingCapture = null }
-        VoiceReviewScreen(
-            entry = reviewEntry,
-            onBack = { reviewingCapture = null },
-            onHandOff = { rows ->
-                state.put(rows)
-                deleteCapture(captureStore, captureCoordinator, reviewEntry.localId, scope)
-                captureNotice = null
-                reviewingCapture = null
-            },
-        )
         return
     }
 
@@ -378,6 +357,7 @@ internal fun MealBuilderScreen(
                     value = state.query,
                     onValueChange = state::type,
                     isSearching = state.isSearching,
+                    focusRequest = state.searchFocusRequest,
                     // Looking for another food answers "done with the open row?": the tray goes down.
                     onFocused = {
                         state.tray = state.tray.searchFocused()
@@ -388,11 +368,7 @@ internal fun MealBuilderScreen(
                     captureStore = captureStore,
                     captureCoordinator = captureCoordinator,
                     capturedHere = capturedHere,
-                    handledCaptures = handledCaptures,
-                    notice = captureNotice,
                     error = captureError,
-                    onReview = { reviewingCapture = it },
-                    onDismissNotice = { captureNotice = null },
                     onDismissError = { captureError = null },
                 )
             }
@@ -405,6 +381,7 @@ internal fun MealBuilderScreen(
                     .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                ReviewContent(state)
                 if (state.isTyping) {
                     TypingContent(state, shortcuts)
                 } else {
@@ -417,10 +394,9 @@ internal fun MealBuilderScreen(
                 exit = if (animate) fadeOut() + shrinkVertically() else ExitTransition.None,
             ) {
                 if (!state.tray.isExpanded) {
-                    if (slotActions != null && slotCallbacks != null && state.showsSlotTray) {
+                    if (slotActions != null && state.showsSlotTray) {
                         SlotTrayBar(
                             state,
-                            slotCallbacks,
                             slotActions,
                             onDone = {
                                 state.lastAdd.dismiss()
@@ -438,9 +414,10 @@ internal fun MealBuilderScreen(
             enter = fadeIn() + slideInVertically { it / 3 },
             exit = fadeOut() + slideOutVertically { it / 3 },
         ) {
-            if (slotCallbacks != null) SlotTraySheet(state, slotCallbacks) else ExpandedTray(state, onSave = ::saveDish)
+            // Dish mode only: meal mode's bar never pulls up (proposal E).
+            ExpandedTray(state, vaultSetup, onSave = ::saveDish)
         }
-        // The slot rows' "supprimé · Annuler" and failures, above the slot bar (whose height counts the bottom inset),
+        // The app's "supprimé · Annuler" and failures, above the slot bar (whose height counts the bottom inset),
         // or the keyboard. An add shows no snackbar here: the bar's strip has its own "Annuler".
         slotActions?.let { actions ->
             SnackbarHost(
@@ -455,7 +432,6 @@ internal fun MealBuilderScreen(
         }
     }
 
-    slotActions?.let { SlotFoodSheet(it) }
     if (isSavingDish) SaveDishDialogFor(state, shortcuts, onDishSaved) { isSavingDish = false }
     if (confirmingDiscard) {
         DishDiscardDialog(
@@ -599,84 +575,40 @@ private fun TotalsEffect(state: AddScreenState) {
     }
 }
 
-/**
- * Adds each capture made here once it is ready, with its best matches. One collector, processing ready
- * captures one after another: keyed on Unit so handling one (which changes the ready list) never cancels a
- * lookup still in flight. A capture that cannot be added in full stays, for "Vérifier" here or in the journal.
- */
+/** Takes each of [captures] once its result is in ([AddScreenState.takeCapture]), side by side. */
 @Composable
-private fun CaptureImports(
-    state: AddScreenState,
-    captureStore: EntryStore?,
-    captureCoordinator: CaptureCoordinator?,
-    capturedHere: List<String>,
-    handledCaptures: MutableList<String>,
-    onNotice: (CaptureNotice) -> Unit,
-) {
-    val scope = rememberCoroutineScope()
+private fun TakeCaptures(state: AddScreenState, store: EntryStore?, captures: List<String>) {
     LaunchedEffect(Unit) {
-        val store = captureStore ?: return@LaunchedEffect
-        val coordinator = captureCoordinator ?: return@LaunchedEffect
-        snapshotFlow {
-            capturedHere.filter { id -> id !in handledCaptures && store.find(id)?.state == EntryState.READY }
-        }.collect { ready ->
-            for (id in ready) {
-                handledCaptures += id
-                val recognized = store.find(id)?.result?.items.orEmpty()
-                val plan = try {
-                    resolveImport(
-                        items = recognized,
-                        selections = recognized.map(::defaultSelection),
-                        lang = LanguageSettings.effective,
-                        lookup = { PocketNutritionApi.ingredientDetail(it) },
-                    )
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (_: Exception) {
-                    null // A lookup failed: the capture stays, for "Vérifier" here or in the journal.
-                }
-                captureNoticeFor(id, plan?.rows?.size ?: 0, plan?.skipped.orEmpty().map { it.rawText })?.let(onNotice)
-                if (plan == null || plan.rows.isEmpty()) continue
-                // One action, one strip ("N aliments ajoutés · Annuler"), which also says a capture was added in full.
-                state.put(plan.rows)
-                // As on iOS: once rows are in, the capture goes. A transient failure aborts the whole lookup
-                // here, so every skip is final.
-                deleteCapture(store, coordinator, id, scope)
-            }
-        }
+        val review = state.review ?: return@LaunchedEffect
+        if (store == null) return@LaunchedEffect
+        val seen = mutableSetOf<String>()
+        snapshotFlow { captures.filter { id -> id !in review.taken && store.find(id)?.state == EntryState.READY } }
+            .collect { ready -> ready.filter(seen::add).forEach { launch { state.takeCapture(it, LanguageSettings.effective) } } }
     }
 }
 
-/** What the captures made here are doing (ready ones are added and leave), the last outcome, and an error. */
+/** What the captures made here are doing (ready ones are taken and leave), and an error. */
 @Composable
 private fun CaptureStatusRows(
     captureStore: EntryStore?,
     captureCoordinator: CaptureCoordinator?,
     capturedHere: List<String>,
-    handledCaptures: MutableList<String>,
-    notice: CaptureNotice?,
     error: String?,
-    onReview: (String) -> Unit,
-    onDismissNotice: () -> Unit,
     onDismissError: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     if (captureStore != null && captureCoordinator != null) {
-        capturedHere.filter { it !in handledCaptures }.forEach { id ->
+        capturedHere.forEach { id ->
             captureStore.find(id)?.let { entry ->
                 CaptureBannerRow(
                     entry = entry,
                     onSendNow = { captureCoordinator.sendNow(id) },
                     onResend = { resendCapture(captureStore, captureCoordinator, entry) },
-                    onDismiss = {
-                        handledCaptures += id
-                        deleteCapture(captureStore, captureCoordinator, id, scope)
-                    },
+                    onDismiss = { deleteCapture(captureStore, captureCoordinator, id, scope) },
                 )
             }
         }
     }
-    notice?.let { CaptureNoticeRow(it, onReview = onReview, onDismiss = onDismissNotice) }
     error?.let { CaptureErrorRow(it, onDismiss = onDismissError) }
 }
 

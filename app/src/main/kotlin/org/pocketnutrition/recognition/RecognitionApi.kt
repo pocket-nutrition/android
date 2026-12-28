@@ -220,7 +220,7 @@ object RecognitionApi {
         val connection = AtomicReference<HttpURLConnection?>(null)
         // disconnect() does network work and can throw; never on the thread that cancelled us.
         continuation.invokeOnCancellation {
-            thread(isDaemon = true, name = "recognition-cancel") { runCatching { connection.get()?.disconnect() } }
+            thread(isDaemon = true, name = "recognition-cancel") { val _ = runCatching { connection.get()?.disconnect() } }
         }
         thread(isDaemon = true, name = "recognition-http") {
             try {

@@ -33,7 +33,7 @@ class MealRecordMacrosTest {
 
     private val cases: List<JsonObject> = fixture.getValue("cases").jsonArray.map { it.jsonObject }
 
-    private fun macros(m: Macros?): Map<String, Double>? = m?.let {
+    private fun macros(m: Macros?): Map<String, Double?>? = m?.let {
         mapOf("energy_kcal" to it.energyKcal, "protein_g" to it.proteinG, "carbohydrates_g" to it.carbohydratesG, "fat_g" to it.fatG)
     }
 
@@ -126,7 +126,7 @@ class MealRecordMacrosTest {
 
         val delete = checkNotNull(removingFood(meal.items[1].id, meal, 2_000_000_000_000L))
         assertTrue(delete.isExact && delete.upserts[0].items.size == 3)
-        assertEquals(meal.totals.energyKcal - 235.50133361515145, delete.upserts[0].totals.energyKcal, 1e-9)
+        assertEquals(checkNotNull(meal.totals.energyKcal) - 235.50133361515145, checkNotNull(delete.upserts[0].totals.energyKcal), 1e-9)
     }
 
     private companion object {

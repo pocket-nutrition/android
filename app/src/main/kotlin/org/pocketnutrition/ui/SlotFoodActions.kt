@@ -37,7 +37,6 @@ import org.pocketnutrition.model.asMealIngredient
 import org.pocketnutrition.model.asMealItem
 import org.pocketnutrition.model.copyingMeals
 import org.pocketnutrition.model.editingFood
-import org.pocketnutrition.model.isAwaitingFigures
 import org.pocketnutrition.model.mealHolding
 import org.pocketnutrition.model.removingFood
 import org.pocketnutrition.model.requestedFoods
@@ -57,24 +56,15 @@ internal enum class FoodFigures {
     TO_COMPUTE,
 }
 
-/** Where the food sheet's last change stands, after its P/G/L line. */
-internal sealed interface FoodSheetStatus {
-    /** Nothing pending: what the sheet shows is what the journal holds ("enregistré"). */
-    data object Saved : FoodSheetStatus
-    data object Computing : FoodSheetStatus
-    data object ToCompute : FoodSheetStatus
-    /** A change that needs the server first (an older meal without per-food figures) failed: nothing was written. */
-    data class Failed(val message: String) : FoodSheetStatus
-}
-
 /**
- * What the person does to the foods of a slot, on Aujourd'hui, in the Journal and in the add screen:
- * add foods, open a food's sheet, change its portion or cooking, delete it with "Annuler", and copy a slot of
+ * What the person does to the foods of a slot, on Aujourd'hui, in the Journal, on a meal's page and in the add
+ * screen: add foods, select a food in the meal page's editor, change its portion or cooking, delete it with
+ * "Annuler", and copy a slot of
  * yesterday into an empty one. Each action goes through the rules of `SlotFoods.kt` (shared with iOS) and lands in
  * the journal at once; a record whose figures changed is written `pending` and computed by `POST /nutrition` right
  * after, or later by [pending]'s retries when the server could not be reached.
  *
- * One instance for the app, with the app's [scope]: closing the sheet, the add screen or switching tab never
+ * One instance for the app, with the app's [scope]: closing the editor, the add screen or switching tab never
  * cancels a request whose answer is still to be written, and the snackbars live in the one [snackbar] host
  * whichever screen shows it.
  */
@@ -91,21 +81,25 @@ internal class SlotFoodActions(
     /** The pending records' figures and their retries: the line under a slot reads it. */
     val pending = PendingFigures(store, scope, analyse, now, wait)
 
-    /** The food whose sheet is open, by its item id: the sheet follows it across a split out of an older meal. */
+    /**
+     * The food selected on a meal's page, its editor open, by its item id: the editor follows it across a split out
+     * of an older meal.
+     */
     var openItemId by mutableStateOf<String?>(null)
         private set
 
-    /** The open food as the sheet edits it; ahead of the journal until its debounce ends. */
+    /** The selected food as the editor edits it; ahead of the journal until its debounce ends. */
     var editingRow by mutableStateOf<MealIngredient?>(null)
         private set
 
-    /** Why the open food's last change could not be written, if it could not. */
-    private var failure by mutableStateOf<String?>(null)
+    /** Why the selected food's last change could not be written, if it could not: the editor says so. */
+    var failure by mutableStateOf<String?>(null)
+        private set
 
     /** Records whose figures `POST /nutrition` is computing now: never two requests for one record. */
     val computing: Set<String> get() = pending.computing
 
-    /** Foods whose sheet change waits for its debounce. */
+    /** Foods whose change waits for its debounce. */
     private var debouncing by mutableStateOf(emptySet<String>())
 
     /** One debounced save per food, so editing another food never drops the first one's change. */
@@ -136,7 +130,7 @@ internal class SlotFoodActions(
         store.commitPatch(patch)
         if (offersUndo) {
             val strings = Strings.active
-            val message = items.singleOrNull()?.let { strings.slotFoodAdded(it.label) } ?: strings.slotFoodsAdded(items.size)
+            val message = items.singleOrNull()?.let { strings.slotFoodsAddedFood(it.label) } ?: strings.slotFoodsAdded(items.size)
             offerUndo(message) { undoAdd(patch) }
         }
         pending.compute(patch.toCompute)
@@ -144,7 +138,7 @@ internal class SlotFoodActions(
     }
 
     /**
-     * Takes back the foods [patch] added, whatever their sheet or the strip changed since: an edit keeps a food's
+     * Takes back the foods [patch] added, whatever their editor or the strip changed since: an edit keeps a food's
      * record, so deleting the records the add created deletes them. A change still waiting for its debounce goes
      * with them.
      */
@@ -158,39 +152,31 @@ internal class SlotFoodActions(
         commitAndCompute(undoing(patch, emptyList(), now()))
     }
 
-    // ── The sheet ───────────────────────────────────────────────────────────
+    // ── The editor ──────────────────────────────────────────────────────────
 
-    /** The open food and the meal holding it, while both are still in the journal. */
-    fun editSlotFood(): Pair<SavedMeal, MealItem>? {
+    /** The selected food and the meal holding it, while both are still in the journal. */
+    fun selectedFood(): Pair<SavedMeal, MealItem>? {
         val id = openItemId ?: return null
         val meal = mealHolding(id, store.meals) ?: return null
         return meal to (meal.items.firstOrNull { it.id == id } ?: return null)
     }
 
+    /** A food tapped on a meal's page: the editor opens on it; the food already selected keeps its edit. */
     fun open(itemId: String) {
+        if (openItemId == itemId) return
         val item = mealHolding(itemId, store.meals)?.items?.firstOrNull { it.id == itemId } ?: return
         openItemId = itemId
         editingRow = if (item.isQuickAdd) null else item.asMealIngredient(id = item.id)
         failure = null
     }
 
-    /** "OK", a swipe down or back: the sheet goes, a change still being saved is not dropped. */
+    /** "OK", another page or back: the editor goes, a change still being saved is not dropped. */
     fun close() {
         openItemId = null
         editingRow = null
     }
 
-    /** Where the open food's last change stands, for the sheet's status line. */
-    fun sheetStatus(meal: SavedMeal, item: MealItem): FoodSheetStatus {
-        failure?.let { return FoodSheetStatus.Failed(it) }
-        return when (figuresOf(SlotFood(meal.id, item, isAwaitingFigures(item, meal)))) {
-            FoodFigures.COMPUTED -> FoodSheetStatus.Saved
-            FoodFigures.COMPUTING -> FoodSheetStatus.Computing
-            FoodFigures.TO_COMPUTE -> FoodSheetStatus.ToCompute
-        }
-    }
-
-    /** A portion or cooking change in the sheet: written 400 ms after the last one, then computed. */
+    /** A portion or cooking change in the editor: written 400 ms after the last one, then computed. */
     fun change(row: MealIngredient) {
         val itemId = openItemId ?: return
         editingRow = row
@@ -199,7 +185,7 @@ internal class SlotFoodActions(
     }
 
     /**
-     * A portion change to the food [itemId], from its sheet or the add screen's strip: one writer for
+     * A portion change to the food [itemId], from the meal page's editor or the add screen's strip: one writer for
      * both, written 400 ms after the last change, then computed.
      */
     fun edit(itemId: String, row: MealIngredient) {
@@ -234,7 +220,7 @@ internal class SlotFoodActions(
         }
     }
 
-    /** A swipe, TalkBack's "Supprimer" or the sheet's "Supprimer l'aliment": the food goes, "Annuler" for 5 s. */
+    /** A swipe, TalkBack's "Supprimer" or the editor's "Supprimer": the food goes, "Annuler" for 5 s. */
     fun delete(itemId: String) {
         val meal = mealHolding(itemId, store.meals) ?: return
         val label = meal.items.firstOrNull { it.id == itemId }?.label ?: return
@@ -243,7 +229,7 @@ internal class SlotFoodActions(
         debouncing = debouncing - itemId
         val patch = removingFood(itemId, meal, now()) ?: return
         write(patch, listOf(meal), onFailure = ::showMessage) { written ->
-            offerUndo(Strings.active.slotFoodDeleted(label)) { commitAndCompute(undoing(written, listOf(meal), now())) }
+            offerUndo(Strings.active.slotFoodsDeleted(label)) { commitAndCompute(undoing(written, listOf(meal), now())) }
         }
     }
 
@@ -325,15 +311,15 @@ internal class SlotFoodActions(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (failure: Exception) {
-            onFailure(Strings.active.error(Strings.active.failureText(failure).orEmpty()))
+            onFailure(Strings.active.errorsPrefix(Strings.active.failureText(failure).orEmpty()))
             return null
         }
         val answered = answering(meal, profiles.map(FoodAnswer::of), now())
-        if (answered == null) onFailure(Strings.active.error(Strings.active.apiError(ApiException.Malformed)))
+        if (answered == null) onFailure(Strings.active.errorsPrefix(Strings.active.errorsMalformed))
         return answered
     }
 
-    /** The sheet shows a food's failure only while that food is the one open. */
+    /** The editor shows a food's failure only while that food is the one selected. */
     private fun report(itemId: String, message: String) {
         if (openItemId == itemId) failure = message
     }
@@ -349,7 +335,7 @@ internal class SlotFoodActions(
             var undone = false
             try {
                 val show = suspend {
-                    snackbar.showSnackbar(message, actionLabel = Strings.active.SLOT_FOOD_UNDO, duration = SnackbarDuration.Indefinite)
+                    snackbar.showSnackbar(message, actionLabel = Strings.active.slotFoodsUndo, duration = SnackbarDuration.Indefinite)
                 }
                 val result = if (windowMs == null) show() else withTimeoutOrNull(windowMs) { show() }
                 undone = result == SnackbarResult.ActionPerformed

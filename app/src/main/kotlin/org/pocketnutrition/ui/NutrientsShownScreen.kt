@@ -40,13 +40,13 @@ import org.pocketnutrition.core.TargetUnit
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.MAX_CARD_LINES
-import org.pocketnutrition.ui.targets.TargetStrings
+import org.pocketnutrition.ui.targets.nutrientName
 
 /** The short name of the day card's lines and of Nutriments affichés: salt for sodium, "AG saturés". */
 internal fun nutrientShortName(key: String): String = when (key) {
-    "sodiumMg" -> TargetStrings.active.salt
-    "saturatedFatG" -> Strings.active.SATURATED_FAT_SHORT
-    else -> TargetStrings.active.nutrientName(key)
+    "sodiumMg" -> Strings.active.nutrientsSalt
+    "saturatedFatG" -> Strings.active.nutrientsSaturatedFatShort
+    else -> Strings.active.nutrientName(key)
 }
 
 /** The unit a line reads in: grams for salt, else the key's own. */
@@ -75,11 +75,11 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = TargetStrings.active.back }) {
+            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = Strings.active.questionnaireBack }) {
                 PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 24.dp)
             }
             Text(
-                s.NUTRIENTS_SHOWN_TITLE,
+                s.nutrientsShownTitle,
                 color = PnColor.InkDefault,
                 fontFamily = FontFamily.Serif,
                 fontSize = 24.sp,
@@ -88,7 +88,7 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
             )
             TextButton(onClick = { onChange(state.resetting()) }, enabled = !state.isDefault) {
                 Text(
-                    s.NUTRIENTS_SHOWN_RESET,
+                    s.nutrientsShownReset,
                     color = if (state.isDefault) PnColor.InkSoft else PnColor.BrandLeaf,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -101,13 +101,13 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            Text(s.NUTRIENTS_SHOWN_SUBTITLE, color = PnColor.InkSoft, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
-            Label(s.nutrientsShownChosen(chosen.size))
+            Text(s.nutrientsShownSubtitle, color = PnColor.InkSoft, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+            Label(s.nutrientsShownSectionChosen(chosen.size))
             ListCard {
                 chosen.forEachIndexed { index, key ->
                     if (index == MAX_CARD_LINES) {
                         Text(
-                            s.NUTRIENTS_SHOWN_CAP_BAND,
+                            s.nutrientsShownCapBand,
                             color = PnColor.InkSoft,
                             fontSize = 13.sp,
                             modifier = Modifier
@@ -122,7 +122,7 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
                 }
             }
             if (state.others.isNotEmpty()) {
-                Label(s.NUTRIENTS_SHOWN_OTHERS)
+                Label(s.nutrientsShownOthers)
                 ListCard {
                     state.others.forEachIndexed { index, key ->
                         if (index > 0) HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 52.dp))
@@ -161,10 +161,10 @@ private fun ListCard(content: @Composable () -> Unit) {
 /** A ticked row: the checkbox row, then its arrows; both offer "Monter" / "Descendre" to TalkBack. */
 @Composable
 private fun ChosenRow(key: String, index: Int, count: Int, state: NutrientsShown, onChange: (NutrientsShown) -> Unit) {
-    val t = TargetStrings.active
+    val t = Strings.active
     val actions = buildList {
-        if (index > 0) add(CustomAccessibilityAction(t.moveUp) { onChange(state.moving(key, -1)); true })
-        if (index < count - 1) add(CustomAccessibilityAction(t.moveDown) { onChange(state.moving(key, 1)); true })
+        if (index > 0) add(CustomAccessibilityAction(t.nutrientsShownMoveUp) { onChange(state.moving(key, -1)); true })
+        if (index < count - 1) add(CustomAccessibilityAction(t.nutrientsShownMoveDown) { onChange(state.moving(key, 1)); true })
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         NutrientRow(

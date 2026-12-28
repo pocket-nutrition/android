@@ -5,8 +5,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import org.pocketnutrition.core.MealSlot
-import org.pocketnutrition.core.mealSlotAt
 import org.pocketnutrition.recognition.Entry
+import org.pocketnutrition.recognition.filedDay
+import org.pocketnutrition.recognition.filedSlot
 
 // The journal shows saved meals and the captures (dictations, meal photos) that are not meals yet, side
 // by side in the day they belong to. A capture is removed once its meal is saved, so every stored entry
@@ -20,8 +21,8 @@ sealed interface TimelineItem<out M> {
 data class TimelineDay<M>(val day: LocalDate, val items: List<TimelineItem<M>>)
 
 /**
- * Days newest first; within a day, meals and captures by time, newest first. A capture is dated when it
- * was recorded or photographed, which is also when its meal is dated once saved.
+ * Days newest first; within a day, meals and captures by time, newest first. A capture sits in the day it was
+ * made for ([filedDay]), at the time it was recorded or photographed.
  */
 fun <M> journalTimeline(
     meals: List<M>,
@@ -29,11 +30,12 @@ fun <M> journalTimeline(
     captures: List<Entry>,
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<TimelineDay<M>> {
-    val dated: List<Pair<Long, TimelineItem<M>>> =
-        meals.map { timeOf(it) to TimelineItem.Meal(it) } + captures.map { it.createdAtEpochMs to TimelineItem.Capture(it) }
+    val dated: List<Triple<LocalDate, Long, TimelineItem<M>>> =
+        meals.map { Triple(Instant.ofEpochMilli(timeOf(it)).atZone(zone).toLocalDate(), timeOf(it), TimelineItem.Meal(it)) } +
+            captures.map { Triple(it.filedDay(zone), it.createdAtEpochMs, TimelineItem.Capture(it)) }
     return dated
-        .groupBy { (epochMs, _) -> Instant.ofEpochMilli(epochMs).atZone(zone).toLocalDate() }
-        .map { (day, items) -> TimelineDay(day, items.sortedByDescending { it.first }.map { it.second }) }
+        .groupBy { it.first }
+        .map { (day, items) -> TimelineDay(day, items.sortedByDescending { it.second }.map { it.third }) }
         .sortedByDescending { it.day }
 }
 
@@ -42,7 +44,7 @@ data class SlotGroup<M>(val slot: MealSlot, val items: List<TimelineItem<M>>)
 
 /**
  * A day's entries grouped by slot, in day order (breakfast, lunch, snack, dinner), each oldest first.
- * A capture's slot is the one of the moment it was taken. With [includeEmptyMainSlots] (today), a main
+ * A capture's slot is the one it was made for ([filedSlot]). With [includeEmptyMainSlots] (today), a main
  * meal with nothing logged yet still gets its group, empty, so the journal can offer to fill it; snacks
  * never do, since a day without one is not missing anything.
  */
@@ -55,7 +57,7 @@ fun <M> groupBySlot(
 ): List<SlotGroup<M>> {
     fun slot(item: TimelineItem<M>): MealSlot = when (item) {
         is TimelineItem.Meal -> slotOf(item.meal)
-        is TimelineItem.Capture -> mealSlotAt(item.entry.createdAtEpochMs, zone)
+        is TimelineItem.Capture -> item.entry.filedSlot(zone)
     }
     fun time(item: TimelineItem<M>): Long = when (item) {
         is TimelineItem.Meal -> timeOf(item.meal)

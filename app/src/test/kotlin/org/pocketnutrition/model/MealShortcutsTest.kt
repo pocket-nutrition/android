@@ -13,6 +13,7 @@ import org.junit.Test
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.core.Dish
 import org.pocketnutrition.core.DishItem
 import org.pocketnutrition.core.FavouriteFood
@@ -22,6 +23,7 @@ import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.NUTRIENT_KEYS
 import org.pocketnutrition.core.sumNutrients
 import org.pocketnutrition.ui.mergeQuickAdd
+import org.pocketnutrition.ui.scaled
 
 class NutrientTotalsTest {
 
@@ -30,7 +32,21 @@ class NutrientTotalsTest {
         val total = sumNutrients(mapOf("energyKcal" to 100.0, "ironMg" to 1.5), mapOf("energyKcal" to 50.0, "vitaminCMg" to 10.0))
         assertEquals(mapOf("energyKcal" to 150.0, "ironMg" to 1.5, "vitaminCMg" to 10.0), total)
         assertNull(total["zincMg"])
-        assertEquals(24, NUTRIENT_KEYS.size)
+        assertEquals(25, NUTRIENT_KEYS.size)
+    }
+
+    @Test
+    fun `alcohol is a nutrient like any other, 0 is known and null is absent`() {
+        val json = Json { ignoreUnknownKeys = true }
+        fun drink(alcohol: String) = json.decodeFromString<NutritionalProfile>(
+            """{"name":"x","quantity":250,"unit":"ml","cookingMethod":"raw","measuredState":"raw",
+               "energyKcal":90,"proteinG":1,"fatG":0,"carbohydratesG":7,"alcoholG":$alcohol,"alcoholVolPct":3.61}""",
+        )
+        assertEquals(7.12, drink("7.12").nutrients()["alcoholG"])
+        assertEquals(0.0, drink("0").nutrients()["alcoholG"])
+        assertNull(drink("null").nutrients()["alcoholG"])
+        // changing the portion on the phone scales it like the other nutrients
+        assertEquals(14.24, drink("7.12").scaled(to = 500.0, from = 250.0).nutrients()["alcoholG"])
     }
 
     @Test
@@ -265,7 +281,7 @@ class DishesStoreTest {
 
     @Test
     fun `the file is version 3 and each food keeps its unit and the dish its kcal per portion`() {
-        val dish = MealShortcutsStore(file).saveDish("Porridge", 2, listOf(milk, oats), kcalTotal = 382.0)
+        val dish = MealShortcutsStore(file).saveDish("Porridge", 2, listOf(milk, oats), kcalTotal = NutrientSum(382.0, minimum = false))
         val written = Json.parseToJsonElement(file.readText()).jsonObject
         assertEquals(3, written["version"]?.jsonPrimitive?.int)
         val reloaded = requireNotNull(MealShortcutsStore(file).dish(dish.id))
@@ -299,7 +315,7 @@ class DishesStoreTest {
     @Test
     fun `a dish is renamed, resized, duplicated with its star, used, given its kcal, then deleted`() {
         val store = MealShortcutsStore(file)
-        val dish = store.saveDish("Porridge", 2, listOf(milk, oats), kcalTotal = 400.0)
+        val dish = store.saveDish("Porridge", 2, listOf(milk, oats), kcalTotal = NutrientSum(400.0, minimum = false))
         store.toggleFavourite(dish.id)
 
         store.rename(dish.id, "  ")
@@ -322,9 +338,9 @@ class DishesStoreTest {
         // Other foods: the figure is unknown until the API answers for those foods and servings.
         store.updateItems(dish.id, listOf(oats))
         assertNull(store.dish(dish.id)?.kcalPerPortion)
-        store.cacheKcal(dish.id, 228.0, listOf(milk, oats), 4)
+        store.cacheKcal(dish.id, NutrientSum(228.0, minimum = false), listOf(milk, oats), 4)
         assertNull(store.dish(dish.id)?.kcalPerPortion)
-        store.cacheKcal(dish.id, 228.0, listOf(oats), 4)
+        store.cacheKcal(dish.id, NutrientSum(228.0, minimum = false), listOf(oats), 4)
         assertEquals(57.0, store.dish(dish.id)?.kcalPerPortion)
 
         store.delete(dish.id)
@@ -337,7 +353,7 @@ class DishesStoreTest {
     fun `a logged meal's foods become a dish with its kcal when every food kept its answer`() {
         val rice = MealItem(ingredientId = "rice", label = "Riz", quantityG = 150.0, cookingMethod = "boiled", measuredState = "cooked", macros = Macros(195.0, 4.0, 42.0, 0.5))
         val quick = MealItem(ingredientId = null, label = "100 kcal", quantityG = 0.0, cookingMethod = "", measuredState = "", energyKcal = 100.0)
-        assertEquals(195.0, listOf(rice, quick).loggedKcalTotal())
+        assertEquals(NutrientSum(195.0, minimum = false), listOf(rice, quick).loggedKcalTotal())
         assertNull(listOf(rice, rice.copy(macros = null)).loggedKcalTotal())
         assertNull(dishItemOf(quick))
         assertEquals("g", dishItemOf(rice)?.unit)

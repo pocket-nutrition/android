@@ -109,7 +109,7 @@ class PendingFiguresTest {
         timerFires()
         assertEquals(3, requests.size)
         assertFalse(store.meals.single().isPending)
-        assertEquals(200.0, store.meals.single().totals.energyKcal, 0.0)
+        assertEquals(200.0, store.meals.single().totals.energyKcal!!, 0.0)
         assertEquals(Phase.Idle, actions.pending.phase)
     }
 

@@ -131,6 +131,16 @@
                 <data android:pathPattern=".*\\..*\\.pndishes" />
                 <data android:pathPattern=".*\\..*\\..*\\.pndishes" />
             </intent-filter>
+
+            <!-- The server link, usually scanned as a QR code: pocketnutrition://servers?… configures
+                 self-hosted servers after one confirmation. Any app or page can open it, so nothing is saved unless
+                 the person accepts. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pocketnutrition" android:host="servers" />
+            </intent-filter>
         </activity>
     </application>
 

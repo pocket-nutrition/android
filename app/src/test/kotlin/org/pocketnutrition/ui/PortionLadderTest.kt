@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.pocketnutrition.core.MealIngredient
+import org.pocketnutrition.core.withPortion
 
 /**
  * The quick-portion buttons, "Half", "1 Serving", "Double" (`docs/SPECIFICATION.md` §7.10).

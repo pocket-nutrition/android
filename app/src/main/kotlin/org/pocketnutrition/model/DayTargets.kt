@@ -18,6 +18,9 @@ import org.pocketnutrition.core.dayProgress
 import org.pocketnutrition.core.overridesForDay
 import org.pocketnutrition.core.profileForDay
 import org.pocketnutrition.core.roundHalfUp
+import org.pocketnutrition.core.NutrientSum
+import org.pocketnutrition.core.nutrientSum
+import org.pocketnutrition.core.nutrientTotals
 
 // Spec 05 §2, "Targets for a day D" and "Progress": the glue between the stores and the ported functions.
 // Pure, so the definition-of-done behaviours (a weight changes today and not yesterday, coverage "1 of 2")
@@ -71,21 +74,40 @@ private val V1_TOTAL_KEYS = listOf("energyKcal", "proteinG", "carbohydratesG", "
 
 /**
  * A meal's known nutrients: its saved `nutrients` (record v2); for an older meal without them, only the
- * four macros of its totals — or energy alone when every item is a quick add. Absent keys are unknown.
+ * four macros of its totals ([recordTotals]), a quick add's energy alone. Absent keys are unknown.
  */
 fun mealNutrients(meal: SavedMeal): Map<String, Double> {
     meal.nutrients?.let { return it }
-    if (meal.items.isNotEmpty() && meal.items.all { it.isQuickAdd }) return mapOf("energyKcal" to meal.totals.energyKcal)
-    val t = meal.totals
-    return V1_TOTAL_KEYS.zip(listOf(t.energyKcal, t.proteinG, t.carbohydratesG, t.fatG)).toMap()
+    val t = recordTotals(meal)
+    return nutrientTotals(V1_TOTAL_KEYS.zip(listOf(t.energyKcal, t.proteinG, t.carbohydratesG, t.fatG)).toMap())
+}
+
+/** What [meals] bring to progress and sums: one entry per meal, those still waiting for their figures left out. */
+fun journalNutrients(meals: List<SavedMeal>): List<Map<String, Double>> =
+    meals.filterNot { it.isAwaitingFigures }.map(::mealNutrients)
+
+/**
+ * The sum of [key] over [meals] ([nutrientSum]), whatever the nutrient. No meal is 0; meals that all still wait for
+ * their figures are unknown.
+ */
+fun nutrientSumOver(meals: List<SavedMeal>, key: String): NutrientSum =
+    sumOverCounted(meals) { mealNutrients(it)[key] }
+
+/** The energy of [meals] as their slots add it up ([recordTotals]), the kcal of the key figure and the summaries. */
+fun energySumOver(meals: List<SavedMeal>): NutrientSum = sumOverCounted(meals) { recordTotals(it).energyKcal }
+
+private fun sumOverCounted(meals: List<SavedMeal>, value: (SavedMeal) -> Double?): NutrientSum {
+    val counted = meals.filterNot { it.isAwaitingFigures }
+    if (counted.isEmpty() && meals.isNotEmpty()) return NutrientSum(total = null, minimum = false)
+    return nutrientSum(counted.map(value))
 }
 
 fun progressForDay(state: DayTargetsState, meals: List<SavedMeal>, keys: List<String>): List<NutrientProgress> =
-    dayProgress(state.targets, meals.map(::mealNutrients), keys)
+    dayProgress(state.targets, journalNutrients(meals), keys)
 
 /** The unrounded known total of [key] over [meals]; null when no meal knows it. */
 fun knownTotal(meals: List<SavedMeal>, key: String): Double? {
-    val known = meals.mapNotNull { mealNutrients(it)[key] }
+    val known = journalNutrients(meals).mapNotNull { it[key] }
     return if (known.isEmpty()) null else known.fold(0.0) { s, v -> s + v }
 }
 
@@ -116,7 +138,7 @@ fun saltGramsForEditing(sodiumMg: Double): Double = roundHalfUp(saltGramsFromSod
 
 /** The day-detail groups, covering every key of [NUTRIENT_KEYS] exactly once. */
 enum class NutrientGroup(val keys: List<String>) {
-    ENERGY_MACROS(listOf("energyKcal", "proteinG", "carbohydratesG", "sugarsG", "fiberG", "fatG", "waterG")),
+    ENERGY_MACROS(listOf("energyKcal", "proteinG", "carbohydratesG", "sugarsG", "fiberG", "fatG", "alcoholG", "waterG")),
     FATS(listOf("saturatedFatG", "monounsaturatedFatG", "polyunsaturatedFatG", "cholesterolMg")),
     MINERALS(listOf("sodiumMg", "potassiumMg", "calciumMg", "phosphorusMg", "magnesiumMg", "ironMg", "zincMg")),
     VITAMINS(listOf("vitaminAUg", "vitaminB6Mg", "vitaminB12Ug", "vitaminCMg", "vitaminDUg", "niacinMg")),

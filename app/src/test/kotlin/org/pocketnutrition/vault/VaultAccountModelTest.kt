@@ -54,6 +54,21 @@ class VaultAccountModelTest {
     }
 
     @Test
+    fun `forgetting the server drops the account prepared for it, and nothing can be sent there`() = runBlocking {
+        val model = model()
+        model.checkServer("https://vault.example.org")
+        model.prepareAccount("alice", passphrase, passphrase)
+
+        model.forgetServer()
+        assertNull(model.serverInfo)
+        assertNull(model.pendingRecoveryKey)
+        model.registerPreparedAccount()
+        assertTrue(server.accounts.isEmpty())
+        model.login("alice", passphrase)
+        assertEquals(VaultAccountError.InvalidServerUrl, model.error)
+    }
+
+    @Test
     fun `a logout from a screen opened signed in leaves the form ready for a server check`() = runBlocking {
         model().createAccount("alice")
         // The vault screen builds its model when it opens: from the stored session, with no server known.

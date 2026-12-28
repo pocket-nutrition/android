@@ -2,6 +2,7 @@
 package org.pocketnutrition.core
 
 import kotlin.math.abs
+import org.pocketnutrition.core.strings.AppTexts
 
 /**
  * One rung of the ladder as [describeQuantity] sees it: a label and the weight it resolves to.
@@ -20,7 +21,8 @@ data class QuantityContext(
      */
     val servingMode: String? = null,
     val itemUnitG: Double? = null,
-    val itemLabel: String? = null,
+    /** With its language: the label is pluralised by the rule of the language it is written in. */
+    val itemLabel: LocalizedText? = null,
     val portionG: Double,
     /** "g" or "ml". Drives both which weight is read and how it is rendered. */
     val displayUnit: String,
@@ -79,7 +81,7 @@ fun describeQuantity(
         if (count >= MINIMUM_ITEM_COUNT) {
             val rounded = roundToOneDecimal(count)
             return QuantityDescription(
-                primary = "≈ ${formatNumber(rounded, lang)} ${pluralize(itemLabel, rounded, lang)}",
+                primary = "≈ ${formatNumber(rounded, lang)} ${pluralize(itemLabel, rounded)}",
                 secondary = weight,
             )
         }
@@ -92,12 +94,15 @@ fun describeQuantity(
         if (named != null) return QuantityDescription("≈ ${named.second}", weight)
 
         val rounded = roundToOneDecimal(ratio)
-        // "portion"/"serving" is pluralised by the same rule as everything else in the active
-        // language. No vector reaches a ratio of 2 or more, so this is the consistent choice rather
+        // "portion"/"serving" is pluralised like a unit label, by the rule of its own language. No vector reaches a ratio of 2 or more, so this is the consistent choice rather
         // than a pinned one.
-        val portionWord = if (lang == "en") "serving" else "portion"
+        val texts = AppTexts(lang)
+        val portionWord = LocalizedText(
+            lang = texts.catalog.languageOfText("portionAnchors.portionUnit", lang),
+            text = texts.portionAnchorsPortionUnit,
+        )
         return QuantityDescription(
-            primary = "≈ ${formatNumber(rounded, lang)} ${pluralize(portionWord, rounded, lang)}",
+            primary = "≈ ${formatNumber(rounded, lang)} ${pluralize(portionWord, rounded)}",
             secondary = weight,
         )
     }

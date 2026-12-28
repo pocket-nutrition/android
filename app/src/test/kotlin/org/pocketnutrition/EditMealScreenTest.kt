@@ -51,7 +51,7 @@ class EditMealScreenTest {
 
     @Test
     fun `the add screen keeps its day and slot through a saved-state round trip`() {
-        val screen: Screen = Screen.Building.on(LocalDate.of(2026, 11, 30), MealSlot.BREAKFAST)
+        val screen: Screen = Screen.Building(LocalDate.of(2026, 11, 30).toEpochDay(), MealSlot.BREAKFAST, captureId = "c")
 
         val restored = STATE_JSON.decodeFromString(Screen.serializer(), STATE_JSON.encodeToString(Screen.serializer(), screen))
 

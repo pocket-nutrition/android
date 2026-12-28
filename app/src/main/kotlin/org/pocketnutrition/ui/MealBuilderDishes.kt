@@ -3,10 +3,9 @@ package org.pocketnutrition.ui
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import kotlin.coroutines.cancellation.CancellationException
 import org.pocketnutrition.api.FeedbackRequest
 import org.pocketnutrition.api.NutritionalProfile
-import org.pocketnutrition.api.PocketNutritionApi
+import org.pocketnutrition.api.ReportSender
 import org.pocketnutrition.core.Dish
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.model.BuilderEntry
@@ -90,23 +89,14 @@ fun mergeQuickAdd(rows: List<MealIngredient>, answers: List<NutritionalProfile>)
 }
 
 /**
- * Tells the catalogue team a barcode is missing, through the anonymous feedback endpoint. Only the code
- * is sent; adding the product properly is Knowledge's job. Best effort: a failure is not shown, the same
- * as iOS, since the person has nothing to do about it.
+ * Tells the catalogue team a barcode is missing. Only the code is sent, with the linked account's report
+ * token; adding the product properly is Knowledge's job. A refusal is a `ReportRefusedException`.
  */
-internal suspend fun reportMissingBarcode(code: String) {
-    try {
-        PocketNutritionApi.submitFeedback(
-            FeedbackRequest(
-                name = "EAN $code",
-                corrections = emptyList(),
-                comment = "Barcode not found in the catalogue: $code",
-                source = "barcode",
-            ),
-        )
-    } catch (cancellation: CancellationException) {
-        throw cancellation
-    } catch (_: Exception) {
-        // Best effort, see above.
-    }
-}
+internal suspend fun reportMissingBarcode(code: String) = ReportSender().send(
+    FeedbackRequest(
+        name = "EAN $code",
+        corrections = emptyList(),
+        comment = "Barcode not found in the catalogue: $code",
+        source = "barcode",
+    ),
+)

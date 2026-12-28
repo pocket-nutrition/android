@@ -5,7 +5,7 @@ Du produit acheté au plat fait maison, Pocket Nutrition fait le calcul. C’est
 • Vous cuisinez, et vous voulez les valeurs de votre assiette, pas celles des ingrédients crus. La viande perd de l’eau, le riz en absorbe, la chaleur détruit des vitamines : chaque aliment est ajusté à sa cuisson.
 • Vous voulez noter une journée en quelques secondes : scanner, chercher, reprendre le repas d’hier ou un de vos plats.
 • Vous surveillez un nutriment : protéines, fibres, sel, fer, vitamine D…
-• Vous voulez que votre journal reste à vous : aucun compte n’est nécessaire, rien ne vous identifie.
+• Vous voulez que votre journal reste à vous : aucun compte n’est nécessaire pour le tenir.
 
 <b>Ce que vous pouvez suivre</b>
 
@@ -13,7 +13,7 @@ L’énergie et 23 nutriments : protéines, glucides, sucres, fibres, eau, lipid
 
 <b>D’où viennent les valeurs</b>
 
-Les valeurs sont des estimations calculées par un serveur de nutrition d’après chaque aliment, son poids et sa cuisson. Il s’appuie sur des tables publiques de composition : Ciqual (ANSES), CoFID (McCance et Widdowson) et USDA FoodData Central. Les produits du commerce viennent d’Open Food Facts, avec les valeurs de leur étiquette. La recherche et le calcul demandent une connexion Internet.
+Les valeurs sont estimées par un serveur de nutrition d’après chaque aliment, son poids et sa cuisson. Il s’appuie sur les tables publiques de plus de dix pays, dont Ciqual (France), CoFID (Royaume-Uni), USDA (États-Unis) et BLS (Allemagne). Les produits du commerce viennent d’Open Food Facts, avec les valeurs de leur étiquette. Une valeur vous semble fausse ? Signalez-la depuis l’aliment (compte requis). Recherche et calcul demandent Internet.
 
 <b>Fonctionnalités</b>
 

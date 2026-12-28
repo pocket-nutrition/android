@@ -125,7 +125,7 @@ class SlotFoodActionsTest {
         actions.pending.retryNow()
         settle()
         assertTrue(store.meals.none { it.isPending || it.isAwaitingFigures })
-        assertEquals(400.0, store.meals.sumOf { it.totals.energyKcal }, 0.0)
+        assertEquals(400.0, store.meals.sumOf { it.totals.energyKcal!! }, 0.0)
     }
 
     @Test
@@ -170,7 +170,7 @@ class SlotFoodActionsTest {
     }
 
     @Test
-    fun `the strip's portion goes through the sheet's writer, and its undo still deletes the edited food`() = scenario { actions ->
+    fun `the strip's portion goes through the editor's writer, and its undo still deletes the edited food`() = scenario { actions ->
         val patch = requireNotNull(actions.add(listOf(food("pizza", grams = 200.0)), MealSlot.LUNCH, now, offersUndo = false))
         settle()
         val item = store.meals.single().items.single()
@@ -184,6 +184,22 @@ class SlotFoodActionsTest {
 
         actions.undoAdd(patch)
         settle()
+        assertTrue(store.meals.isEmpty())
+    }
+
+    @Test
+    fun `selecting the food already selected keeps its edit, and deleting it closes the editor`() = scenario { actions ->
+        actions.add(listOf(food("pizza", grams = 200.0)), MealSlot.LUNCH, now, offersUndo = false)
+        settle()
+        val item = store.meals.single().items.single()
+        actions.open(item.id)
+        val edited = item.asMealIngredient(id = item.id).copy(quantity = 100.0, portionFactor = 0.0)
+        actions.change(edited)
+        actions.open(item.id)
+        assertEquals(edited, actions.editingRow)
+        actions.delete(item.id)
+        settle()
+        assertNull(actions.openItemId)
         assertTrue(store.meals.isEmpty())
     }
 
@@ -221,7 +237,7 @@ class SlotFoodActionsTest {
 
         val computed = store.meals.single()
         assertFalse(computed.isPending)
-        assertEquals(400.0, computed.totals.energyKcal, 0.0)
+        assertEquals(400.0, computed.totals.energyKcal!!, 0.0)
         assertEquals(listOf(100.0, 200.0), requests.map { it.single().quantity })
     }
 

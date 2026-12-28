@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
+import org.pocketnutrition.core.minimumText
 import org.pocketnutrition.core.NutrientProgress
 import org.pocketnutrition.core.ProgressStatus
 import org.pocketnutrition.core.ProgressTarget
@@ -48,6 +49,7 @@ import org.pocketnutrition.model.dayTotals
 import org.pocketnutrition.model.knownTotal
 import org.pocketnutrition.model.progressForDay
 import org.pocketnutrition.model.targets
+import org.pocketnutrition.ui.Strings
 
 // The compact rings at the top of each journal day (spec 05 §6). All kinds fill the same way; past 100 % a
 // ring keeps filling in a muted tone — never red, no warning icon. A range is full anywhere between its
@@ -105,17 +107,21 @@ internal fun TargetRing(progress: NutrientProgress, target: ProgressTarget?, siz
     }
 }
 
+/** The day's total, "≥" in front when some meals do not know the nutrient; null when none does. */
+internal fun totalText(progress: NutrientProgress, asSalt: Boolean = true): String? =
+    progress.total?.let { minimumText(formatAmount(progress.nutrientKey, progress.unit, it, asSalt = asSalt), progress.isMinimum) }
+
 /** A ring with its label below, as the header and the day detail show it. */
 @Composable
 private fun LabelledRing(progress: NutrientProgress, target: ProgressTarget?) {
-    val s = TargetStrings.active
-    val total = progress.total?.let { formatAmount(progress.nutrientKey, progress.unit, it) }
-        ?: if (progress.isUnknown) s.unknownValue else "–"
+    val s = Strings.active
+    val total = totalText(progress)
+        ?: if (progress.isUnknown) s.dayDetailUnknownValue else "–"
     val description = buildString {
         append(displayName(progress.nutrientKey)).append(", ").append(total)
         target?.let { append(" / ").append(targetText(it)) }
-        if (!progress.isUnknown) append(", ").append(s.status(progress.status))
-        if (progress.knownMeals < progress.totalMeals) append(", ").append(s.coverage(progress.knownMeals, progress.totalMeals))
+        if (!progress.isUnknown) append(", ").append(s.statusName(progress.status))
+        if (progress.knownMeals < progress.totalMeals) append(", ").append(s.targetsCoverage(progress.knownMeals, progress.totalMeals))
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -132,7 +138,7 @@ private fun LabelledRing(progress: NutrientProgress, target: ProgressTarget?) {
         )
         Text(total, color = PnColor.InkSoft, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
         if (isLimit(target)) {
-            Text(s.limitMarker, color = PnColor.InkSoft, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+            Text(s.targetsKindLimit, color = PnColor.InkSoft, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -147,7 +153,7 @@ fun DayTargetsHeader(controller: DailyTargetsController, day: LocalDate, onOpenD
     if (!DailyTargetsFlag.enabled) return
     when (val state = controller.stateFor(day)) {
         DayTargetsState.None -> Unit
-        DayTargetsState.NeedsConnection -> Note(TargetStrings.active.needsConnection)
+        DayTargetsState.NeedsConnection -> Note(Strings.active.targetsNeedConnection)
         is DayTargetsState.Unsupported -> if (state.targets.isNotEmpty()) RingsRow(controller, day, state, onOpenDetail)
         is DayTargetsState.Ready -> RingsRow(controller, day, state, onOpenDetail)
     }
@@ -187,14 +193,14 @@ private fun RingsRow(controller: DailyTargetsController, day: LocalDate, state: 
 /** "Salt 6.2 g · usual 5.1 g": today against the person's own previous 7 days, no percentage, no judgement. */
 @Composable
 private fun SelfComparisonLine(progress: NutrientProgress, byDay: Map<String, List<org.pocketnutrition.model.SavedMeal>>, day: LocalDate) {
-    val s = TargetStrings.active
+    val s = Strings.active
     val key = progress.nutrientKey
     val today = knownTotal(byDay[day.toString()].orEmpty(), key)
     val comparison = selfComparison(dayTotals(byDay, key), day.toString(), today)
     val text = buildString {
         append(displayName(key)).append(' ')
-        append(progress.total?.let { formatAmount(key, progress.unit, it) } ?: s.unknownValue)
-        comparison.average?.let { append(" · ").append(s.usual(formatAmount(key, progress.unit, it))) }
+        append(totalText(progress) ?: s.dayDetailUnknownValue)
+        comparison.average?.let { append(" · ").append(s.targetsUsual(formatAmount(key, progress.unit, it))) }
     }
     Text(text, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
 }

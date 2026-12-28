@@ -112,11 +112,11 @@ fun VaultScreen(
     onClose: () -> Unit,
     sessionGuard: VaultSessionGuard = VaultSettings.sessionGuard,
 ) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     val ownerCheck = rememberDeviceOwnerCheck()
     val unlock: () -> Unit = {
-        scope.launch { sessionGuard.unlock { ownerCheck.authenticate(t.lockReason, null) == OwnerCheckResult.PASSED } }
+        scope.launch { sessionGuard.unlock { ownerCheck.authenticate(t.vaultLockReason, null) == OwnerCheckResult.PASSED } }
     }
     var serverUrl by remember { mutableStateOf(VaultSettings.rawServerUrl) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -165,7 +165,7 @@ fun VaultScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = Strings.active.VAULT_TITLE,
+                text = Strings.active.vaultTitle,
                 color = PnColor.InkDefault,
                 fontFamily = FontFamily.Serif,
                 fontSize = 24.sp,
@@ -173,7 +173,7 @@ fun VaultScreen(
                 modifier = Modifier.weight(1f),
             )
             if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            TextButton(onClick = onClose) { Text(t.close, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+            TextButton(onClick = onClose) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
         }
 
         Column(
@@ -206,7 +206,7 @@ fun VaultScreen(
                                 val reached = model.logout()
                                 onUnlinked()
                                 sessionGuard.signedOut()
-                                notice = if (reached) null else t.logoutUnreached
+                                notice = if (reached) null else t.vaultLogoutUnreached
                             }
                         },
                         onDelete = { passphrase ->
@@ -230,11 +230,11 @@ fun VaultScreen(
                         if (info != null) {
                             AccountSection(model, info, mealCount, isOfficial = serverUrl.trim().trimEnd('/') == VaultProtocol.DEFAULT_SERVER_URL, onLinked)
                         } else {
-                            Section(Strings.active.VAULT_TITLE) {
+                            Section(Strings.active.vaultTitle) {
                                 if (model.error == null) {
-                                    IconLabel(R.drawable.ic_language, t.connecting, color = PnColor.InkSoft, lineHeight = 19.sp)
+                                    IconLabel(R.drawable.ic_language, t.vaultConnecting, color = PnColor.InkSoft, lineHeight = 19.sp)
                                 } else {
-                                    PrimaryButton(t.retry, onClick = { scope.launch { model.checkServer(serverUrl) } }, enabled = !model.isWorking)
+                                    PrimaryButton(t.vaultRetry, onClick = { scope.launch { model.checkServer(serverUrl) } }, enabled = !model.isWorking)
                                 }
                             }
                         }
@@ -242,7 +242,7 @@ fun VaultScreen(
                     }
                 }
             }
-            model.error?.let { Text(t.error(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+            model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
             notice?.let { Paragraph(it) }
         }
     }
@@ -251,26 +251,26 @@ fun VaultScreen(
 /** The vault screen behind the owner's check (opt-in). Only this screen: sync keeps running underneath. */
 @Composable
 private fun LockedSection(onUnlock: () -> Unit) {
-    val t = VaultStrings.active
-    Section(t.lockedTitle) {
-        IconLabel(R.drawable.ic_lock_fill, t.lockedBody, color = PnColor.InkSoft, lineHeight = 19.sp)
-        PrimaryButton(t.unlock, onClick = onUnlock)
+    val t = Strings.active
+    Section(t.vaultLockedTitle) {
+        IconLabel(R.drawable.ic_lock_fill, t.vaultLockedBody, color = PnColor.InkSoft, lineHeight = 19.sp)
+        PrimaryButton(t.vaultUnlock, onClick = onUnlock)
     }
 }
 
 @Composable
 private fun HeroSection() {
-    val t = VaultStrings.active
-    Section(t.heroTitle) {
-        IconLabel(R.drawable.ic_cloud, t.benefitSync, color = PnColor.InkSoft, lineHeight = 19.sp)
-        IconLabel(R.drawable.ic_mic, t.benefitVoice, color = PnColor.InkSoft, lineHeight = 19.sp)
-        IconLabel(R.drawable.ic_shield_lock, t.benefitPrivate, color = PnColor.InkSoft, lineHeight = 19.sp)
+    val t = Strings.active
+    Section(t.vaultHeroTitle) {
+        IconLabel(R.drawable.ic_cloud, t.vaultBenefitSync, color = PnColor.InkSoft, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_mic, t.vaultBenefitVoice, color = PnColor.InkSoft, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_shield_lock, t.vaultBenefitPrivate, color = PnColor.InkSoft, lineHeight = 19.sp)
     }
 }
 
 @Composable
 private fun AccountSection(model: VaultAccountModel, info: VaultServerInfo, mealCount: Int, isOfficial: Boolean, onLinked: () -> Unit) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(info.isRegistrationOpen) }
     var username by remember { mutableStateOf("") }
@@ -279,36 +279,36 @@ private fun AccountSection(model: VaultAccountModel, info: VaultServerInfo, meal
     var twoFactorCode by remember { mutableStateOf("") }
     var useOwnPassphrase by remember { mutableStateOf(false) }
 
-    Section(if (creating) t.createAccount else t.login) {
+    Section(if (creating) t.vaultCreateAccount else t.vaultLogin) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeChip(t.login, selected = !creating) {
+            ModeChip(t.vaultLogin, selected = !creating) {
                 creating = false
                 model.cancelTwoFactor()
                 twoFactorCode = ""
             }
-            ModeChip(t.createAccount, selected = creating) {
+            ModeChip(t.vaultCreateAccount, selected = creating) {
                 creating = true
                 model.cancelTwoFactor()
                 twoFactorCode = ""
             }
         }
-        if (!info.isRegistrationOpen) Paragraph(t.registrationClosed)
+        if (!info.isRegistrationOpen) Paragraph(t.vaultRegistrationClosed)
 
-        PlainField(username, { username = it }, t.usernameLabel)
-        if (!creating || useOwnPassphrase) SecretField(passphrase, { passphrase = it }, t.passphraseLabel)
+        PlainField(username, { username = it }, t.vaultUsernameLabel)
+        if (!creating || useOwnPassphrase) SecretField(passphrase, { passphrase = it }, t.vaultPassphraseLabel)
         if (!creating && model.needsTwoFactor) {
-            Paragraph(t.twoFactorLoginHint)
-            PlainField(twoFactorCode, { twoFactorCode = it }, t.twoFactorCodeOrRecovery, monospace = true)
+            Paragraph(t.vaultTwoFactorLoginHint)
+            PlainField(twoFactorCode, { twoFactorCode = it }, t.vaultTwoFactorCodeOrRecovery, monospace = true)
         }
         if (creating) {
             if (useOwnPassphrase) {
-                SecretField(confirmation, { confirmation = it }, t.passphraseConfirmLabel)
-                Paragraph(t.passphraseHint)
+                SecretField(confirmation, { confirmation = it }, t.vaultPassphraseConfirmLabel)
+                Paragraph(t.vaultPassphraseHint)
             } else {
-                Paragraph(t.generatedHint)
+                Paragraph(t.vaultGeneratedHint)
             }
-            if (mealCount > 0) Paragraph(t.transferHint(mealCount))
-            LinkText(if (useOwnPassphrase) t.generatePassphrase else t.ownPassphrase) {
+            if (mealCount > 0) Paragraph(t.vaultTransferHint(mealCount))
+            LinkText(if (useOwnPassphrase) t.vaultGeneratePassphrase else t.vaultOwnPassphrase) {
                 useOwnPassphrase = !useOwnPassphrase
                 passphrase = ""
                 confirmation = ""
@@ -316,7 +316,7 @@ private fun AccountSection(model: VaultAccountModel, info: VaultServerInfo, meal
         }
 
         PrimaryButton(
-            text = if (creating) t.createVault else t.login,
+            text = if (creating) t.vaultCreateVault else t.vaultLogin,
             enabled = !model.isWorking && (!creating || info.isRegistrationOpen),
             onClick = {
                 scope.launch {
@@ -338,7 +338,7 @@ private fun AccountSection(model: VaultAccountModel, info: VaultServerInfo, meal
                 }
             },
         )
-        if (isOfficial) Text(t.officialServer(vaultHostLabel(VaultProtocol.DEFAULT_SERVER_URL)), color = PnColor.InkSoft, fontSize = 12.sp)
+        if (isOfficial) Text(t.vaultOfficialServer(vaultHostLabel(VaultProtocol.DEFAULT_SERVER_URL)), color = PnColor.InkSoft, fontSize = 12.sp)
     }
 }
 
@@ -361,17 +361,17 @@ private object KitDraft {
 
 @Composable
 private fun KitSection(model: VaultAccountModel, recoveryKey: String, serverUrl: String, onLinked: () -> Unit) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     EmergencyKit(
-        title = t.recoveryTitle,
-        body = t.recoveryBody,
+        title = t.vaultRecoveryTitle,
+        body = t.vaultRecoveryBody,
         host = vaultAddressLabel(serverUrl),
         username = KitDraft.username,
         shownPassphrase = KitDraft.passphrase.takeIf { KitDraft.isGenerated },
         passphrase = KitDraft.passphrase,
         recoveryKey = recoveryKey,
-        finishLabel = t.recoveryContinue,
+        finishLabel = t.vaultRecoveryContinue,
         isWorking = model.isWorking,
         onFinish = {
             scope.launch {
@@ -409,14 +409,14 @@ internal fun EmergencyKit(
     onFinish: () -> Unit,
     onCancel: (() -> Unit)? = null,
 ) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val context = LocalContext.current
     var saved by remember(recoveryKey) { mutableStateOf(false) }
     var copied by remember(recoveryKey) { mutableStateOf(false) }
     var typed by remember(recoveryKey) { mutableStateOf("") }
     val wordIndex = remember(recoveryKey) { shownPassphrase?.let(VaultKitCheck::pickWordIndex) }
-    val kit = t.kitText(host, username, shownPassphrase, recoveryKey)
-    val retypeLabel = wordIndex?.let { t.kitWordLabel(it + 1) } ?: t.kitWholeLabel
+    val kit = t.vaultKit(host, username, shownPassphrase, recoveryKey)
+    val retypeLabel = wordIndex?.let { t.vaultKitWordPrompt(it + 1) } ?: t.vaultKitWholePrompt
 
     Section(title) {
         Paragraph(body)
@@ -427,33 +427,33 @@ internal fun EmergencyKit(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            KitRow(t.serverLabel, host)
-            KitRow(t.usernameLabel, username)
-            shownPassphrase?.let { KitRow(t.passphraseLabel, it) }
-            KitRow(t.recoveryKeyLabel, recoveryKey)
+            KitRow(t.vaultServerLabel, host)
+            KitRow(t.vaultUsernameLabel, username)
+            shownPassphrase?.let { KitRow(t.vaultPassphraseLabel, it) }
+            KitRow(t.vaultRecoveryKeyLabel, recoveryKey)
         }
-        Text(t.kitOnce, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
+        Text(t.vaultKitCannotShowAgain, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            LinkText(if (copied) t.recoveryCopied else t.recoveryCopy) {
+            LinkText(if (copied) t.vaultRecoveryCopied else t.vaultRecoveryCopy) {
                 copySensitive(context, kit)
                 copied = true
                 saved = true
             }
             // Android cannot tell whether the share sheet sent anything, so opening it counts as saved, and
             // the label does not turn into iOS's "Kit saved".
-            LinkText(t.kitShare) {
+            LinkText(t.vaultKitShare) {
                 shareText(context, kit)
                 saved = true
             }
         }
-        if (!saved) Text(t.kitSaveFirst, color = PnColor.InkSoft, fontSize = 12.sp)
+        if (!saved) Text(t.vaultKitSaveFirst, color = PnColor.InkSoft, fontSize = 12.sp)
         if (wordIndex != null) {
             PlainField(typed, { typed = it }, retypeLabel, keyboardType = KeyboardType.Password, monospace = true)
         } else {
             SecretField(typed, { typed = it }, retypeLabel)
         }
         if (typed.isNotEmpty() && !VaultKitCheck.isRetypeCorrect(typed, passphrase, wordIndex)) {
-            Text(t.kitRetypeWrong, color = PnColor.StatusBad, fontSize = 12.sp)
+            Text(t.vaultKitWordWrong, color = PnColor.StatusBad, fontSize = 12.sp)
         }
         PrimaryButton(
             text = finishLabel,
@@ -463,7 +463,7 @@ internal fun EmergencyKit(
                 onFinish()
             },
         )
-        onCancel?.let { LinkText(t.cancel, color = PnColor.InkSoft, onClick = it) }
+        onCancel?.let { LinkText(t.vaultCancel, color = PnColor.InkSoft, onClick = it) }
     }
 }
 
@@ -477,7 +477,7 @@ private fun KitRow(label: String, value: String) {
 
 @Composable
 private fun AdvancedSection(model: VaultAccountModel, serverUrl: String, onChange: (String) -> Unit) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     var expanded by remember { mutableStateOf(false) }
     // iOS's DisclosureGroup: the chevron turns down once the section is open.
@@ -490,14 +490,14 @@ private fun AdvancedSection(model: VaultAccountModel, serverUrl: String, onChang
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PnIcon(if (expanded) R.drawable.ic_expand_more else R.drawable.ic_chevron_right, tint = PnColor.InkSoft, size = 18.dp)
-        Text(t.advanced, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(t.vaultAdvanced, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
     if (expanded) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Paragraph(t.advancedHint)
-            PlainField(serverUrl, onChange, t.serverLabel, keyboardType = KeyboardType.Uri)
-            model.serverInfo?.let { IconLabel(R.drawable.ic_check_circle, t.serverFound(it.name), color = PnColor.BrandLeafDeep) }
-            LinkText(t.checkServer, color = PnColor.InkSoft) { scope.launch { model.checkServer(serverUrl) } }
+            Paragraph(t.vaultAdvancedHint)
+            PlainField(serverUrl, onChange, t.vaultServerLabel, keyboardType = KeyboardType.Uri)
+            model.serverInfo?.let { IconLabel(R.drawable.ic_check_circle, t.vaultServerFound(it.name), color = PnColor.BrandLeafDeep) }
+            LinkText(t.vaultCheckServer, color = PnColor.InkSoft) { scope.launch { model.checkServer(serverUrl) } }
         }
     }
 }
@@ -521,7 +521,7 @@ private fun SignedInSections(
     onLogout: () -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    val t = VaultStrings.active
+    val t = Strings.active
     var fingerprint by remember { mutableStateOf<String?>(null) }
     var showingFingerprint by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
@@ -535,33 +535,33 @@ private fun SignedInSections(
         }
     }
 
-    Section(Strings.active.VAULT_TITLE) {
-        IconLabel(R.drawable.ic_shield_lock, t.signedInAs(username, host), color = PnColor.BrandLeafDeep)
+    Section(Strings.active.vaultTitle) {
+        IconLabel(R.drawable.ic_shield_lock, t.vaultSignedInAs(username, host), color = PnColor.BrandLeafDeep)
         Paragraph(
             when (syncStatus) {
-                VaultSyncStatus.OFF, VaultSyncStatus.SYNCING -> t.syncing
-                VaultSyncStatus.IDLE -> t.synced(mealCount)
-                VaultSyncStatus.OFFLINE -> t.syncOffline
-                VaultSyncStatus.FULL -> t.syncFull
-                VaultSyncStatus.FAILED -> t.syncFailed
+                VaultSyncStatus.OFF, VaultSyncStatus.SYNCING -> t.vaultSyncing
+                VaultSyncStatus.IDLE -> t.vaultSynced(mealCount)
+                VaultSyncStatus.OFFLINE -> t.vaultSyncOffline
+                VaultSyncStatus.FULL -> t.vaultSyncFull
+                VaultSyncStatus.FAILED -> t.vaultSyncFailed
             },
         )
-        if (unsupportedCount > 0) Paragraph(t.syncUnsupported(unsupportedCount))
-        LinkText(t.syncNow, enabled = syncStatus != VaultSyncStatus.SYNCING, onClick = onSyncNow)
+        if (unsupportedCount > 0) Paragraph(t.vaultSyncUnsupported(unsupportedCount))
+        LinkText(t.vaultSyncNow, enabled = syncStatus != VaultSyncStatus.SYNCING, onClick = onSyncNow)
         // The viewer is for a computer: the app already shows the journal here. So its address is written out,
         // and "Send the link" hands it to the share sheet (mail, messages, notes) to open it there.
         viewerUrl?.let { url ->
             val context = LocalContext.current
             val address = journalViewerAddress(url)
-            Text(journalViewerLine(t.viewerOnComputer(address), address), fontSize = 13.sp, lineHeight = 19.sp)
+            Text(journalViewerLine(t.vaultViewerOnComputer(address), address), fontSize = 13.sp, lineHeight = 19.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PnIcon(R.drawable.ic_share, tint = PnColor.BrandLeafDeep, size = 18.dp)
-                LinkText(t.viewerSend) { shareText(context, journalViewerShareText(t.viewerShareMessage, url)) }
+                LinkText(t.vaultViewerSend) { shareText(context, journalViewerShareText(t.vaultViewerShareMessage, url)) }
             }
         }
         // Logging out sits well apart from "sync now": the two used to be adjacent on iOS, an easy mis-tap.
         HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(vertical = 12.dp))
-        PrimaryButton(t.logout, onClick = onLogout, enabled = !model.isWorking)
+        PrimaryButton(t.vaultLogout, onClick = onLogout, enabled = !model.isWorking)
     }
 
     SessionSection(sessionGuard, ownerCheck)
@@ -569,28 +569,28 @@ private fun SignedInSections(
     DevicesSection(onOpen = onOpenDevices)
 
     // iOS's "Autres options": the fingerprint phrase in a sheet, two-factor and the passphrase change as screens.
-    Section(t.otherOptions) {
-        OptionRow(t.fingerprintTitle, R.drawable.ic_fingerprint, onClick = { showingFingerprint = true })
+    Section(t.vaultOtherOptions) {
+        OptionRow(t.vaultFingerprintTitle, R.drawable.ic_fingerprint, onClick = { showingFingerprint = true })
         HorizontalDivider(color = PnColor.InkLine)
-        OptionRow(t.twoFactorTitle, R.drawable.ic_chevron_right, onClick = onOpenTwoFactor)
+        OptionRow(t.vaultTwoFactorTitle, R.drawable.ic_chevron_right, onClick = onOpenTwoFactor)
         HorizontalDivider(color = PnColor.InkLine)
-        OptionRow(t.changeTitle, R.drawable.ic_chevron_right, onClick = onOpenChangePassphrase)
+        OptionRow(t.vaultChangePassphraseTitle, R.drawable.ic_chevron_right, onClick = onOpenChangePassphrase)
     }
     if (showingFingerprint) FingerprintSheet(fingerprint, onDismiss = { showingFingerprint = false })
 
-    Section(t.deleteAccount) {
+    Section(t.vaultDeleteAccount) {
         if (showDelete) {
-            Paragraph(t.deleteBody)
-            SecretField(deletePassphrase, { deletePassphrase = it }, t.passphraseLabel)
-            LinkText(t.deleteConfirm, color = PnColor.StatusBad, enabled = deletePassphrase.isNotEmpty() && !model.isWorking) {
+            Paragraph(t.vaultDeleteBody)
+            SecretField(deletePassphrase, { deletePassphrase = it }, t.vaultPassphraseLabel)
+            LinkText(t.vaultDeleteConfirm, color = PnColor.StatusBad, enabled = deletePassphrase.isNotEmpty() && !model.isWorking) {
                 onDelete(deletePassphrase)
             }
-            LinkText(t.cancel, color = PnColor.InkSoft) {
+            LinkText(t.vaultCancel, color = PnColor.InkSoft) {
                 showDelete = false
                 deletePassphrase = ""
             }
         } else {
-            LinkText(t.deleteAccount, color = PnColor.StatusBad) { showDelete = true }
+            LinkText(t.vaultDeleteAccount, color = PnColor.StatusBad) { showDelete = true }
         }
     }
 }
@@ -601,20 +601,20 @@ private fun SignedInSections(
  */
 @Composable
 private fun SessionSection(sessionGuard: VaultSessionGuard, ownerCheck: DeviceOwnerCheck) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     // Read on every composition, so a lock set up in the system settings shows on return.
     val lockKind = ownerCheck.lockKind
-    Section(t.sessionTitle) {
+    Section(t.vaultSessionTitle) {
         if (lockKind != null) {
             Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t.lockToggle(lockKind), color = PnColor.InkDefault, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(t.vaultLockToggle(lockKind), color = PnColor.InkDefault, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Switch(
                     checked = sessionGuard.isBiometricLockEnabled,
                     onCheckedChange = { enabled ->
                         scope.launch {
                             sessionGuard.setBiometricLock(enabled) {
-                                ownerCheck.authenticate(t.resetLockTitle, t.lockEnableReason) == OwnerCheckResult.PASSED
+                                ownerCheck.authenticate(t.vaultResetConfirmTitle, t.vaultLockEnableReason) == OwnerCheckResult.PASSED
                             }
                         }
                     },
@@ -623,22 +623,22 @@ private fun SessionSection(sessionGuard: VaultSessionGuard, ownerCheck: DeviceOw
             }
         }
         MenuPicker(
-            label = t.timeoutLabel,
+            label = t.vaultTimeoutLabel,
             selected = sessionGuard.timeout,
             options = VaultSessionTimeout.entries,
-            text = t::timeoutOption,
+            text = t::vaultTimeoutOption,
             onSelect = { sessionGuard.timeout = it },
         )
         if (sessionGuard.timeout != VaultSessionTimeout.NEVER) {
             MenuPicker(
-                label = t.timeoutActionLabel,
+                label = t.vaultTimeoutActionLabel,
                 selected = sessionGuard.action,
                 options = sessionGuard.availableActions,
-                text = t::timeoutAction,
+                text = t::vaultTimeoutAction,
                 onSelect = { sessionGuard.action = it },
             )
         }
-        Paragraph(if (sessionGuard.isBiometricLockEnabled) t.sessionHintLock else t.sessionHint)
+        Paragraph(if (sessionGuard.isBiometricLockEnabled) t.vaultSessionHintLock else t.vaultSessionHint)
     }
 }
 
@@ -698,15 +698,15 @@ private fun OptionRow(title: String, @DrawableRes icon: Int, onClick: () -> Unit
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FingerprintSheet(phrase: String?, onDismiss: () -> Unit) {
-    val t = VaultStrings.active
+    val t = Strings.active
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = PnColor.SurfacePaper) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.fingerprintTitle, color = PnColor.InkDefault, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text(t.close, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+                Text(t.vaultFingerprintTitle, color = PnColor.InkDefault, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
             }
             Text(
                 phrase ?: "—",
@@ -719,8 +719,8 @@ private fun FingerprintSheet(phrase: String?, onDismiss: () -> Unit) {
                     .padding(12.dp),
             )
             // People mistook these words for their passphrase: say plainly that they are not.
-            Text(t.fingerprintNotPassphrase, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
-            Paragraph(t.fingerprintBody)
+            Text(t.vaultFingerprintNotPassphrase, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+            Paragraph(t.vaultFingerprintExplanation)
         }
     }
 }
@@ -803,7 +803,7 @@ private fun journalViewerLine(line: String, address: String): AnnotatedString = 
 /** The system share sheet: the person picks where the text goes (their notes, a password manager, mail). */
 internal fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(send, null)) }
+    val _ = runCatching { context.startActivity(Intent.createChooser(send, null)) }
 }
 
 /**

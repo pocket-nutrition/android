@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.core.strings.AppTexts
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryIssue
 import org.pocketnutrition.recognition.EntryState
@@ -78,31 +79,9 @@ fun captureRowStage(entry: Entry): CaptureRowStage = when (entry.state) {
     EntryState.NEEDS_RETRY, EntryState.UNRECOVERABLE -> CaptureRowStage.FAILED
 }
 
-/**
- * The outcome of adding a capture's result to the slot, when it needs saying: iOS's `DictationNotice`. A result
- * added in full has none, the "N aliments ajoutés · Annuler" snackbar says it.
- */
-internal sealed interface CaptureNotice {
-    data class Partly(val added: Int, val names: List<String>) : CaptureNotice
-    /** Nothing could be added: the review screen for this capture is offered. */
-    data class Nothing(val localId: String) : CaptureNotice
-}
-
-internal fun captureNoticeText(notice: CaptureNotice, strings: AppStrings): String = when (notice) {
-    is CaptureNotice.Partly -> strings.dictationSkipped(notice.added, notice.names.joinToString(", "))
-    is CaptureNotice.Nothing -> strings.DICTATION_NOTHING
-}
-
-/** What to say once the rows a capture produced are in the slot: null when all of them are. */
-internal fun captureNoticeFor(localId: String, addedRows: Int, skippedNames: List<String>): CaptureNotice? = when {
-    addedRows == 0 -> CaptureNotice.Nothing(localId)
-    skippedNames.isEmpty() -> null
-    else -> CaptureNotice.Partly(addedRows, skippedNames)
-}
-
 /** A failure for good says why only when the server refused the account; others keep the short line. */
-internal fun failedBannerText(entry: Entry, strings: AppStrings): String =
-    if (entry.issue == EntryIssue.NOT_ALLOWED) strings.RECOGNITION_CLOSED_BODY else strings.DICTATION_FAILED
+internal fun failedBannerText(entry: Entry, strings: AppTexts): String =
+    if (entry.issue == EntryIssue.NOT_ALLOWED) strings.recognitionClosedBody else strings.dictationFailed
 
 private val BANNER_SHAPE = RoundedCornerShape(10.dp)
 
@@ -112,10 +91,10 @@ internal fun CaptureBannerRow(entry: Entry, onSendNow: () -> Unit, onResend: () 
     val strings = Strings.active
     when (captureBanner(entry)) {
         CaptureBanner.ANALYSING -> AnalysingBanner()
-        CaptureBanner.SAVED_OFFLINE -> ActionBanner(strings.DICTATION_SAVED_OFFLINE)
-        CaptureBanner.WAITING -> ActionBanner(captureStatus(entry), BannerAction(strings.VOICE_SEND_NOW, onSendNow))
-        CaptureBanner.FAILED_RETRY -> ActionBanner(strings.DICTATION_FAILED, BannerAction(strings.VOICE_RESEND, onResend))
-        CaptureBanner.FAILED_DISMISS -> ActionBanner(failedBannerText(entry, strings), BannerAction(strings.VOICE_DISMISS, onDismiss))
+        CaptureBanner.SAVED_OFFLINE -> ActionBanner(strings.dictationSavedOffline)
+        CaptureBanner.WAITING -> ActionBanner(captureStatus(entry), BannerAction(strings.voiceSendNow, onSendNow))
+        CaptureBanner.FAILED_RETRY -> ActionBanner(strings.dictationFailed, BannerAction(strings.voiceRetry, onResend))
+        CaptureBanner.FAILED_DISMISS -> ActionBanner(failedBannerText(entry, strings), BannerAction(strings.voiceDismiss, onDismiss))
         CaptureBanner.NONE -> Unit
     }
 }
@@ -128,7 +107,7 @@ internal fun CaptureBannerRow(entry: Entry, onSendNow: () -> Unit, onResend: () 
 @Composable
 private fun AnalysingBanner() {
     val strings = Strings.active
-    val spoken = strings.DICTATION_ANALYZING + " " + strings.DICTATION_ANALYZING_DETAIL
+    val spoken = strings.dictationAnalyzing + " " + strings.dictationAnalyzingDetail
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -139,8 +118,8 @@ private fun AnalysingBanner() {
     ) {
         LogoLoader(contentDescription = spoken, modifier = Modifier.size(64.dp))
         Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(strings.DICTATION_ANALYZING, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(strings.DICTATION_ANALYZING_DETAIL, color = PnColor.InkSoft, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(strings.dictationAnalyzing, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(strings.dictationAnalyzingDetail, color = PnColor.InkSoft, fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
 }
@@ -179,22 +158,9 @@ private fun ActionBanner(text: String, vararg actions: BannerAction) {
     }
 }
 
-/** The outcome line: what was added, and "Vérifier" when nothing could be. */
-@Composable
-internal fun CaptureNoticeRow(notice: CaptureNotice, onReview: (String) -> Unit, onDismiss: () -> Unit) {
-    val strings = Strings.active
-    val text = captureNoticeText(notice, strings)
-    val dismiss = BannerAction(strings.VOICE_DISMISS, onDismiss, muted = true)
-    if (notice is CaptureNotice.Nothing) {
-        ActionBanner(text, BannerAction(strings.DICTATION_REVIEW, { onReview(notice.localId) }), dismiss)
-    } else {
-        ActionBanner(text, dismiss)
-    }
-}
-
 /** A capture that could not start or be saved (a clip too short, a photo that could not be read). */
 @Composable
 internal fun CaptureErrorRow(message: String, onDismiss: () -> Unit) {
     val strings = Strings.active
-    ActionBanner(strings.error(message), BannerAction(strings.VOICE_DISMISS, onDismiss, muted = true))
+    ActionBanner(strings.errorsPrefix(message), BannerAction(strings.voiceDismiss, onDismiss, muted = true))
 }

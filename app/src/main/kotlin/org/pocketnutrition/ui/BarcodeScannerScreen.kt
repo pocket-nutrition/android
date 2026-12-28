@@ -109,12 +109,12 @@ fun BarcodeScannerScreen(
         // bars. Under the status bar the "Close" label could be seen and not tapped.
         Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             TextButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)) {
-                Text(Strings.active.SCAN_CLOSE, color = PnColor.SurfacePaper, fontSize = 16.sp)
+                Text(Strings.active.addScreenClose, color = PnColor.SurfacePaper, fontSize = 16.sp)
             }
 
             if (showHint) {
                 Text(
-                    text = Strings.active.SCAN_BUTTON_A11Y,
+                    text = Strings.active.scanBarcodeButton,
                     color = PnColor.SurfacePaper,
                     fontSize = 14.sp,
                     modifier = Modifier

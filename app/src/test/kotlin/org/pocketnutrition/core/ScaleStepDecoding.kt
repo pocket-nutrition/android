@@ -80,12 +80,12 @@ object ScaleStepDecoding {
         )
     }
 
-    fun quantityContext(element: JsonElement): QuantityContext {
+    fun quantityContext(element: JsonElement, lang: String): QuantityContext {
         val raw = element.jsonObject
         return QuantityContext(
             servingMode = nullableString(raw["servingMode"]),
             itemUnitG = raw["itemUnitG"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.double,
-            itemLabel = nullableString(raw["itemLabel"]),
+            itemLabel = nullableString(raw["itemLabel"])?.let { LocalizedText(lang = lang, text = it) },
             portionG = requireNotNull(raw["portionG"]).jsonPrimitive.double,
             displayUnit = requireNotNull(raw["displayUnit"]).jsonPrimitive.content,
         )

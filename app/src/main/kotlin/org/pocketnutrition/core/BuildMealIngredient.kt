@@ -48,17 +48,17 @@ fun cookingMethodFor(typicalState: String?): String? {
 fun buildMealIngredient(item: AddItem, id: String): MealIngredient? {
     val suggestion = item.suggestion
 
-    // basePortionG is the anchor every portion control scales from; without it there is no row.
-    val base = suggestion.servingG ?: return null
+    // The usual portion, in the state the server weighed it in; without it there is no row.
+    val serving = suggestion.servingG ?: return null
 
     // A recipe component carries its own method, so typicalState is only consulted without one.
     val defaultCooking = item.cookingMethod ?: cookingMethodFor(suggestion.typicalState) ?: return null
 
     val isCooked = defaultCooking != "raw"
 
-    // Whether `base` is a pre- or post-cooking weight decides whether the yield factor applies, so it
-    // changes the number on screen. Refuse rather than assume. An overridden quantity needs no such
-    // check: a recipe weight is a pre-cooking weight by definition.
+    // Whether the portion is a pre- or post-cooking weight is what the row says it is. Refuse rather
+    // than assume. An overridden quantity needs no such check: a recipe weight is a pre-cooking weight
+    // by definition.
     if (item.quantityG == null && isCooked && suggestion.portionMeasuredState == null) return null
 
     val measureRaw =
@@ -70,15 +70,16 @@ fun buildMealIngredient(item: AddItem, id: String): MealIngredient? {
     val isMl = item.quantityG == null && suggestion.displayUnit == "ml"
     val firstUnit = suggestion.servingUnits?.firstOrNull()
 
-    val quantity = when {
-        item.quantityG != null -> item.quantityG
-        isMl -> roundHalfUp(base).toDouble()
-        measureRaw -> base
-        isCooked ->
-            roundHalfUp(base * resolveYieldFactor(suggestion.yieldFactors ?: emptyMap(), defaultCooking))
-                .toDouble()
-        else -> base
-    }
+    // A weight stays in the state it was given in: 225 g of cooked rice is shown and sent as 225 g cooked.
+    val quantity = item.quantityG ?: if (isMl) roundHalfUp(serving).toDouble() else serving
+
+    // The anchor every portion control scales from is always a raw weight, so a cooked portion is divided
+    // by the yield of the row's method. Unrounded: "1 Part" multiplies it back. Millilitres are not converted.
+    val isCookedPortion =
+        isCooked && suggestion.portionMeasuredState == "cooked" && suggestion.displayUnit != "ml"
+    val basePortionG =
+        if (isCookedPortion) serving / resolveYieldFactor(suggestion.yieldFactors ?: emptyMap(), defaultCooking)
+        else serving
 
     return MealIngredient(
         id = id,
@@ -88,8 +89,9 @@ fun buildMealIngredient(item: AddItem, id: String): MealIngredient? {
         quantity = quantity,
         unit = if (isMl) "ml" else "g",
         measuredState = if (measureRaw) "raw" else if (isCooked) "cooked" else "raw",
-        basePortionG = base,
-        portionFactor = 1.0,
+        basePortionG = basePortionG,
+        // A recipe's weight is its own, not a multiple of the usual portion: it starts off the ladder.
+        portionFactor = if (item.quantityG != null) 0.0 else 1.0,
         servingUnits = suggestion.servingUnits ?: emptyList(),
         selectedUnit = if (isMl) firstUnit else null,
         unitCount = 1.0,
@@ -110,14 +112,13 @@ fun buildMealIngredient(item: AddItem, id: String): MealIngredient? {
  *
  * 1. Target is `raw` — recompute from the portion factor if there is one, otherwise invert the current
  *    yield if the weight was cooked, otherwise leave the quantity alone.
- * 2. A portion factor is present — recompute from the base and force the result cooked.
- * 3. The weight was cooked — convert through the raw equivalent, leaving [MealIngredient.measuredState]
- *    untouched.
+ * 2. A portion factor is present — recompute from the base.
+ * 3. The weight was cooked — convert through the raw equivalent.
  * 4. Otherwise only the method changes.
  *
- * Branch 3 leaving `measuredState` alone is deliberate and easy to "fix" wrongly: the weight was cooked
- * before and is still cooked after, just cooked a different way. Setting it to `cooked` there would be a
- * no-op today and a lie if branch 3 ever became reachable from a raw weight.
+ * Branches 2 and 3 give a cooked weight only when [resolveYield] answers for the new method. Without a
+ * yield nothing can be converted, so the weight stays the raw one, marked `raw`: calling
+ * the unchanged number cooked would claim a weighing nobody made.
  *
  * The round trip is *through* the raw equivalent rather than a ratio of the two factors, so the half-up
  * rounding lands once, at the end, on the value the user sees. Rounding the intermediate would drift by
@@ -141,26 +142,25 @@ fun applyMethodChange(ingredient: MealIngredient, newMethod: String): MealIngred
     }
 
     if (ingredient.portionFactor > 0) {
-        val rawBase = ingredient.basePortionG * ingredient.portionFactor
-        return ingredient.copy(
-            cookingMethod = newMethod,
-            measuredState = "cooked",
-            quantity = roundHalfUp(rawBase * resolveYieldFactor(ingredient.yieldFactors, newMethod))
-                .toDouble(),
-        )
+        return ingredient.cookedBy(newMethod, rawWeight = ingredient.basePortionG * ingredient.portionFactor)
     }
 
     if (ingredient.measuredState == "cooked") {
-        val rawEquivalent =
-            ingredient.quantity / resolveYieldFactor(ingredient.yieldFactors, ingredient.cookingMethod)
-        return ingredient.copy(
-            cookingMethod = newMethod,
-            quantity = roundHalfUp(rawEquivalent * resolveYieldFactor(ingredient.yieldFactors, newMethod))
-                .toDouble(),
-        )
+        val currentFactor = resolveYieldFactor(ingredient.yieldFactors, ingredient.cookingMethod)
+        return ingredient.cookedBy(newMethod, rawWeight = ingredient.quantity / currentFactor)
     }
 
     return ingredient.copy(cookingMethod = newMethod)
+}
+
+/** The row cooked by [method] from [rawWeight]: a cooked weight with a yield, the raw one without. */
+private fun MealIngredient.cookedBy(method: String, rawWeight: Double): MealIngredient {
+    val resolved = resolveYield(yieldFactors, method)
+    return copy(
+        cookingMethod = method,
+        measuredState = if (resolved == null) "raw" else "cooked",
+        quantity = roundHalfUp(rawWeight * (resolved?.factor ?: 1.0)).toDouble(),
+    )
 }
 
 /**

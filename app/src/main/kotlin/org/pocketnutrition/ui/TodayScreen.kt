@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui
 
+import org.pocketnutrition.core.KcalFigureTexts
+import org.pocketnutrition.model.energySumOver
 import org.pocketnutrition.R
-import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.core.design.PnRadius
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
@@ -48,7 +49,6 @@ import org.pocketnutrition.model.SavedMeal
 import org.pocketnutrition.model.YesterdayOffer
 import org.pocketnutrition.model.targets
 import org.pocketnutrition.recognition.Entry
-import org.pocketnutrition.ui.targets.TargetStrings
 
 /**
  * The Aujourd'hui tab (meal-logging topic 1d, decision 14): the title and date, one line with the day's key
@@ -62,14 +62,17 @@ import org.pocketnutrition.ui.targets.TargetStrings
  */
 @Composable
 internal fun TodayScreen(
+    /** The day shown, from the caller: it moves on when the calendar does, even with the app kept open. */
+    today: LocalDate,
     meals: List<SavedMeal>,
     captures: List<Entry>,
     /** The daily-targets controller while the feature is on, null when its preview switch is off. */
     targets: DailyTargetsController?,
     /** Nutriments affichés, in the person's order: the watch list with targets on, the own list off. */
     chosenNutrients: List<String>,
+    /** A slot's "+": its page, with the add screen over it. */
     onAdd: (MealSlot) -> Unit,
-    /** A food's sheet, its delete, the slot menu: the same as in the Journal. */
+    /** A slot's page, a food's delete, the slot menu: the same as in the Journal. */
     callbacks: SlotCallbacks,
     /** What an empty slot offers from yesterday (`sameAsYesterday`), one line per source slot; empty when not offered. */
     yesterdayOffers: (MealSlot) -> List<YesterdayOffer>,
@@ -80,7 +83,6 @@ internal fun TodayScreen(
     modifier: Modifier = Modifier,
 ) {
     val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
     val lang = LanguageSettings.effective
     val strings = Strings.active
     val day = DayMeals(today, meals, captures, zone)
@@ -91,7 +93,7 @@ internal fun TodayScreen(
 
     Column(modifier = modifier.fillMaxWidth()) {
         // Pinned, as on the other tabs: the title never scrolls away with the date and the slots.
-        TabTitle(strings.TODAY_TITLE, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
+        TabTitle(strings.todayTitle, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -100,8 +102,8 @@ internal fun TodayScreen(
                 .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
         ) {
             Text(journalLongDate(today, lang), color = PnColor.InkSoft, fontSize = 15.sp)
-            KeyFigure(card.figure, lang, Modifier.padding(top = 6.dp, bottom = 4.dp))
-            SectionLabel(strings.TODAY_MEALS_HEADER)
+            KeyFigure(card.figure, card.texts, lang, Modifier.padding(top = 6.dp, bottom = 4.dp))
+            SectionLabel(strings.todayMealsHeader)
             day.sums.slots.forEachIndexed { index, slotSums ->
                 val slot = slotSums.slot
                 SlotSection(
@@ -127,17 +129,17 @@ internal fun TodayScreen(
                 // screen, whose tiles show the ways to log (meal-logging step 5), so neither the four-ways card nor
                 // a separate "Ajouter un repas" button is needed here.
                 Text(
-                    strings.JOURNAL_PRIVACY,
+                    strings.journalPrivacy,
                     color = PnColor.InkSoft,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp).padding(horizontal = 8.dp),
                 )
             } else {
-                SectionLabel(strings.TODAY_SUMMARY_HEADER, Modifier.padding(top = 10.dp))
+                SectionLabel(strings.todaySummaryHeader, Modifier.padding(top = 10.dp))
                 DayCard(card, onOpenDetail = { onOpenDayDetail(today) })
                 if (state == DayTargetsState.NeedsConnection) {
-                    Text(TargetStrings.active.needsConnection, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(Strings.active.targetsNeedConnection, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
@@ -149,18 +151,20 @@ internal fun TodayScreen(
  * figure in serif, the words in sans, what follows the "·" softer.
  */
 @Composable
-private fun KeyFigure(figure: KcalFigure, lang: String, modifier: Modifier = Modifier) {
+private fun KeyFigure(figure: KcalFigure, texts: KcalFigureTexts, lang: String, modifier: Modifier = Modifier) {
     val s = Strings.active
-    val kcal = formatGroupedNumber(figure.kcal.toDouble(), lang)
-    val consumed = formatGroupedNumber(figure.consumedKcal.toDouble(), lang)
+    val kcal = texts.kcal
+    val consumed = texts.consumed
     val target = formatGroupedNumber((figure.targetKcal ?: 0).toDouble(), lang)
     val full = when (figure.kind) {
         KcalFigure.Kind.REMAINING -> s.todayHeaderRemaining(kcal, consumed, target)
         KcalFigure.Kind.BEYOND -> s.todayHeaderBeyond(kcal, consumed, target)
         KcalFigure.Kind.CONSUMED -> s.todayHeaderConsumed(kcal)
     }
-    // Every template starts with {kcal}; the part after " · " is the consumed / target reminder.
-    val rest = if (full.startsWith(kcal)) full.substring(kcal.length) else " $full"
+    // The figure stands wherever the language puts it; the part after " · " is the consumed / target reminder.
+    val at = full.indexOf(kcal)
+    val lead = if (at >= 0) full.substring(0, at) else ""
+    val rest = if (at >= 0) full.substring(at + kcal.length) else " $full"
     val split = rest.indexOf(" · ")
     val words = if (split >= 0) rest.substring(0, split) else rest
     val tail = if (split >= 0) rest.substring(split) else ""
@@ -172,6 +176,7 @@ private fun KeyFigure(figure: KcalFigure, lang: String, modifier: Modifier = Mod
         figure.ringFraction?.let { KcalRing(it, strokeWidth = 2.5.dp, modifier = Modifier.size(18.dp)) }
         Text(
             buildAnnotatedString {
+                withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = PnColor.InkDefault)) { append(lead) }
                 withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 21.sp, color = PnColor.InkDefault)) { append(kcal) }
                 withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = PnColor.InkDefault)) { append(words) }
                 withStyle(SpanStyle(fontSize = 14.sp, color = PnColor.InkSoft)) { append(tail) }
@@ -194,7 +199,7 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 
 /** The lines of an empty slot's offer, one under the other; a tap on one copies its [YesterdayOffer.source]. */
 @Composable
-private fun YesterdayOffers(offers: List<YesterdayOffer>, lang: String, onCopy: (MealSlot) -> Unit) {
+internal fun YesterdayOffers(offers: List<YesterdayOffer>, lang: String, onCopy: (MealSlot) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         offers.forEach { offer -> YesterdayOfferLine(offer, lang) { onCopy(offer.source) } }
     }
@@ -210,12 +215,13 @@ private fun YesterdayOffers(offers: List<YesterdayOffer>, lang: String, onCopy: 
 private fun YesterdayOfferLine(offer: YesterdayOffer, lang: String, onClick: () -> Unit) {
     val strings = Strings.active
     val label = when {
-        !offer.namesSource -> strings.SLOT_SAME_AS_YESTERDAY
-        offer.source == MealSlot.LUNCH -> strings.SLOT_SAME_AS_YESTERDAY_LUNCH
-        else -> strings.SLOT_SAME_AS_LAST_NIGHT
+        !offer.namesSource -> strings.slotFoodsSameAsYesterday
+        offer.source == MealSlot.LUNCH -> strings.slotFoodsSameAsYesterdayLunch
+        else -> strings.slotFoodsSameAsLastNight
     }
     val foods = offer.meals.flatMap { it.items }.joinToString(" · ") { it.journalLabel() }
-    val summary = "$foods · ${formatKcal(roundHalfUp(offer.meals.sumOf { it.totals.energyKcal }), lang)}"
+    val kcal = energySumOver(offer.meals)
+    val summary = "$foods · ${formatKcal(kcal.rounded, lang, kcal.minimum)}"
     Column(
         modifier = Modifier
             .fillMaxWidth()

@@ -70,6 +70,7 @@ class CorpusIntegrityTest {
             "profile-for-day",
             "self-comparison",
             "day-slot-totals",
+            "nutrient-sum",
             "grouped-number",
             "kcal-text",
             "kcal-figure",
@@ -112,6 +113,7 @@ class CorpusIntegrityTest {
             "tout-sections",
             "unpack-recipe",
             "yield-factor",
+            "resolve-yield",
         )
         val present = VectorCorpus.index().suites.keys
         required.forEach { name ->

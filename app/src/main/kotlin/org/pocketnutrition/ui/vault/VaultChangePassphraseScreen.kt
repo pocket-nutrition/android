@@ -42,6 +42,7 @@ import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.ui.Paragraph
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
+import org.pocketnutrition.ui.Strings
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultSessionGuard
 import org.pocketnutrition.vault.vaultAddressLabel
@@ -62,7 +63,7 @@ internal fun VaultChangePassphraseScreen(
     ownerCheck: DeviceOwnerCheck,
     onBack: () -> Unit,
 ) {
-    val t = VaultStrings.active
+    val t = Strings.active
     LaunchedEffect(Unit) { model.loadTwoFactor() }
     // A change left before it went through is dropped, with the passphrase prepared for it.
     DisposableEffect(Unit) { onDispose { if (model.resetKit == null) model.cancelReset() } }
@@ -76,7 +77,7 @@ internal fun VaultChangePassphraseScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = t.changeTitle,
+                text = t.vaultChangePassphraseTitle,
                 color = PnColor.InkDefault,
                 fontFamily = FontFamily.Serif,
                 fontSize = 22.sp,
@@ -84,7 +85,7 @@ internal fun VaultChangePassphraseScreen(
                 modifier = Modifier.weight(1f),
             )
             if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            if (kit == null) TextButton(onClick = onBack) { Text(t.close, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+            if (kit == null) TextButton(onClick = onBack) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
         }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -92,14 +93,14 @@ internal fun VaultChangePassphraseScreen(
         ) {
             if (kit != null) {
                 EmergencyKit(
-                    title = t.resetKitTitle,
-                    body = t.resetKitBody(kit.revokedDevices),
+                    title = t.vaultResetDoneTitle,
+                    body = t.vaultResetDoneBody(kit.revokedDevices),
                     host = vaultAddressLabel(kit.serverUrl),
                     username = kit.username,
                     shownPassphrase = kit.passphrase.takeIf { kit.isGenerated },
                     passphrase = kit.passphrase,
                     recoveryKey = kit.recoveryKey,
-                    finishLabel = t.resetFinish,
+                    finishLabel = t.vaultResetFinish,
                     isWorking = model.isWorking,
                     onFinish = {
                         model.dismissResetKit()
@@ -116,10 +117,10 @@ internal fun VaultChangePassphraseScreen(
 
 @Composable
 private fun ExplanationCard() {
-    val t = VaultStrings.active
-    Section(t.changeTitle) {
-        Paragraph(t.resetIntro)
-        t.resetEffects.forEach { effect ->
+    val t = Strings.active
+    Section(t.vaultChangePassphraseTitle) {
+        Paragraph(t.vaultResetIntro)
+        t.vaultResetEffects.forEach { effect ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.padding(top = 7.dp).size(5.dp).background(PnColor.InkSoft, CircleShape))
                 Paragraph(effect)
@@ -130,7 +131,7 @@ private fun ExplanationCard() {
 
 @Composable
 private fun NewPassphraseCard(model: VaultAccountModel, sessionGuard: VaultSessionGuard, ownerCheck: DeviceOwnerCheck) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     var chooseOwn by remember { mutableStateOf(false) }
     var own by remember { mutableStateOf("") }
@@ -149,42 +150,42 @@ private fun NewPassphraseCard(model: VaultAccountModel, sessionGuard: VaultSessi
         }
     }
 
-    Section(t.newPassphrase) {
-        ChoiceRow(t.changeGenerate, selected = !chooseOwn) {
+    Section(t.vaultNewPassphrase) {
+        ChoiceRow(t.vaultPassphraseChoiceGenerated, selected = !chooseOwn) {
             chooseOwn = false
             own = ""
             confirmation = ""
             notice = null
             model.clearError()
         }
-        ChoiceRow(t.changeOwn, selected = chooseOwn) {
+        ChoiceRow(t.vaultPassphraseChoiceOwn, selected = chooseOwn) {
             chooseOwn = true
             notice = null
             model.clearError()
         }
         if (chooseOwn) {
-            SecretField(own, { own = it; notice = null }, t.newPassphrase)
-            SecretField(confirmation, { confirmation = it; notice = null }, t.passphraseConfirmLabel)
-            Paragraph(t.passphraseHint)
+            SecretField(own, { own = it; notice = null }, t.vaultNewPassphrase)
+            SecretField(confirmation, { confirmation = it; notice = null }, t.vaultPassphraseConfirmLabel)
+            Paragraph(t.vaultPassphraseHint)
         } else {
-            Paragraph(t.generatedHint)
+            Paragraph(t.vaultGeneratedHint)
         }
         if (needsCode) {
-            Paragraph(t.resetTwoFactorHint)
-            PlainField(code, { code = it }, t.twoFactorCodeOrRecovery, monospace = true)
+            Paragraph(t.vaultResetTwoFactorHint)
+            PlainField(code, { code = it }, t.vaultTwoFactorCodeOrRecovery, monospace = true)
         }
-        PrimaryButton(t.changeTitle, enabled = canSubmit && !model.isWorking, onClick = {
+        PrimaryButton(t.vaultChangePassphraseTitle, enabled = canSubmit && !model.isWorking, onClick = {
             notice = null
             model.clearError()
             // The registration rules, checked before the owner's prompt, so a typo does not cost a prompt.
             vaultNewPassphraseError(own, confirmation)?.takeIf { chooseOwn }?.let {
-                notice = t.error(it)
+                notice = t.vaultError(it)
                 return@PrimaryButton
             }
             scope.launch {
-                when (sessionGuard.authenticating { ownerCheck.authenticate(t.resetLockTitle, t.resetLockBody) }) {
-                    OwnerCheckResult.UNAVAILABLE -> notice = t.resetNoLock
-                    OwnerCheckResult.FAILED -> notice = t.resetAuthFailed
+                when (sessionGuard.authenticating { ownerCheck.authenticate(t.vaultResetConfirmTitle, t.vaultResetReason) }) {
+                    OwnerCheckResult.UNAVAILABLE -> notice = t.vaultResetNeedsPasscode
+                    OwnerCheckResult.FAILED -> notice = t.vaultResetAuthFailed
                     OwnerCheckResult.PASSED -> {
                         val typedCode = code.takeIf { needsCode }
                         code = ""
@@ -202,7 +203,7 @@ private fun NewPassphraseCard(model: VaultAccountModel, sessionGuard: VaultSessi
             }
         })
         notice?.let { Text(it, color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
-        model.error?.let { Text(t.error(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+        model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
     }
 }
 

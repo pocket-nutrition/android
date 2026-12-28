@@ -99,7 +99,7 @@ class DishesTest {
     @Test
     fun `the kcal per portion come from the API's answer, and follow the dish when it changes`() {
         val now = at(8)
-        val dish = Dish.new("Porridge", 2, listOf(milk, oats), now, kcalTotal = 520.0)
+        val dish = Dish.new("Porridge", 2, listOf(milk, oats), now, kcalTotal = exactly(520.0))
         assertEquals(260.0, dish.kcalPerPortion)
 
         // Two portions become four: a quarter of the same total, no request needed.
@@ -112,17 +112,26 @@ class DishesTest {
         val lessMilk = milk.copy(quantity = 150.0)
         val edited = dish.withItems(listOf(lessMilk, oats), now)
         assertNull(edited.kcalPerPortion)
-        assertEquals(225.0, dish.withItems(listOf(lessMilk, oats), now, kcalTotal = 450.0).kcalPerPortion)
+        assertEquals(225.0, dish.withItems(listOf(lessMilk, oats), now, kcalTotal = exactly(450.0)).kcalPerPortion)
 
         // An answer for the foods as they were is dropped; one for the foods as they are is kept.
-        assertNull(edited.withKcal(520.0, dish.items, 2).kcalPerPortion)
-        assertEquals(225.0, edited.withKcal(450.0, edited.items, 2).kcalPerPortion)
-        assertNull(edited.withKcal(450.0, edited.items, 3).kcalPerPortion)
+        assertNull(edited.withKcal(exactly(520.0), dish.items, 2).kcalPerPortion)
+        assertEquals(225.0, edited.withKcal(exactly(450.0), edited.items, 2).kcalPerPortion)
+        assertNull(edited.withKcal(exactly(450.0), edited.items, 3).kcalPerPortion)
+    }
+
+    @Test
+    fun `a minimum follows the dish through its portions, and goes with its figure`() {
+        val now = at(8)
+        val dish = Dish.new("Porridge", 2, listOf(milk, oats), now, kcalTotal = NutrientSum(520.0, minimum = true))
+        assertEquals(NutrientSum(130.0, minimum = true), dish.withServings(4, now).portionKcal)
+        assertEquals(NutrientSum(null, minimum = false), dish.withItems(listOf(milk), now).portionKcal)
     }
 
     @Test
     fun `a dish's total counts the foods the API could compute, and is unknown when it could compute none`() {
-        assertEquals(219.0, dishKcalTotal(listOf(121.0, null, 98.0)))
+        assertEquals(NutrientSum(219.0, minimum = true), dishKcalTotal(listOf(121.0, null, 98.0)))
+        assertEquals(exactly(219.0), dishKcalTotal(listOf(121.0, 98.0)))
         assertNull(dishKcalTotal(listOf(null, null)))
         assertNull(dishKcalTotal(emptyList()))
     }
@@ -164,7 +173,7 @@ class DishesTest {
 
         val rows = listOf(milk.row("a"), oats.row("b"))
         val items = rows.map(DishItem::of)
-        val dish = Dish.new("  Porridge du matin ", 0, items, at(8), kcalTotal = 382.0)
+        val dish = Dish.new("  Porridge du matin ", 0, items, at(8), kcalTotal = exactly(382.0))
         assertEquals("Porridge du matin", dish.name)
         assertEquals(1, dish.servings)
         assertEquals(382.0, dish.kcalPerPortion)
@@ -207,4 +216,33 @@ class DishesTest {
         assertEquals(1.0, row.portionFactor, 0.0)
         assertEquals("ml", row.unit)
     }
+
+    @Test
+    fun `a cooked food of a dish keeps its quantity on a portion button and on a method change`() {
+        val rice = DishItem(
+            ingredientId = "rice_white", label = "riz blanc", quantity = 225.0, unit = "g",
+            cookingMethod = "boiled", measuredState = "cooked",
+            portion = ItemPortion(
+                unit = "g", displayUnit = "g", basePortionG = 225.0 / 2.7, portionFactor = 1.0, unitCount = 1.0,
+                yieldFactors = mapOf("boiled" to 2.7, "steamed" to 2.7, "fried" to 2.5713),
+            ),
+        )
+        val row = rice.row("r").resized(to = 225.0)
+        assertEquals(225.0, row.quantity, 0.0)
+        assertEquals("cooked", row.measuredState)
+        assertEquals(225.0, withPortion(row, 1.0).quantity, 0.0) // was 608
+        assertEquals(214.0, applyMethodChange(row, "fried").quantity, 0.0) // was 579
+        assertEquals(83.0, applyMethodChange(row, "raw").quantity, 0.0)
+
+        // Half the dish, then the same two changes.
+        val half = row.resized(to = 112.5)
+        assertEquals(113.0, withPortion(half, 1.0).quantity, 0.0)
+        assertEquals(107.0, applyMethodChange(half, "fried").quantity, 0.0)
+
+        // Weighed raw, or with no yield, the weight is its own base.
+        assertEquals(80.0, row.copy(measuredState = "raw").resized(to = 80.0).basePortionG, 0.0)
+        assertEquals(80.0, row.copy(yieldFactors = emptyMap()).resized(to = 80.0).basePortionG, 0.0)
+    }
+
+    private fun exactly(kcal: Double) = NutrientSum(kcal, minimum = false)
 }

@@ -71,6 +71,7 @@ import org.pocketnutrition.core.dishFileName
 import org.pocketnutrition.core.encodeDishFile
 import org.pocketnutrition.core.exportDishFile
 import org.pocketnutrition.core.importDishFile
+import org.pocketnutrition.core.isPocketNutritionLink
 import org.pocketnutrition.core.pickLocalized
 import org.pocketnutrition.core.readDishFile
 import org.pocketnutrition.model.MealShortcutsStore
@@ -99,7 +100,7 @@ fun shareDishFile(context: Context, shortcuts: MealShortcutsStore) {
     val folder = File(context.cacheDir, EXPORT_FOLDER).apply { mkdirs() }
     // One file at a time: an older export would only take room.
     folder.listFiles()?.forEach { it.delete() }
-    val written = File(folder, dishFileName(Strings.active.DISH_FILE_NAME_TEMPLATE, now))
+    val written = File(folder, dishFileName(now) { Strings.active.dishFileFileName(it) })
     written.writeText(encodeDishFile(file), Charsets.UTF_8)
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.camera", written)
     val send = Intent(Intent.ACTION_SEND).apply {
@@ -108,12 +109,12 @@ fun shareDishFile(context: Context, shortcuts: MealShortcutsStore) {
         clipData = ClipData.newRawUri(written.name, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(send, Strings.active.DISH_FILE_EXPORT))
+    context.startActivity(Intent.createChooser(send, Strings.active.dishFileExport))
 }
 
-/** The incoming file of a VIEW or SEND intent, if it carries one. */
+/** The incoming file of a VIEW or SEND intent, if it carries one. The app's own links are VIEW intents too. */
 fun dishFileUri(intent: Intent?): Uri? = when (intent?.action) {
-    Intent.ACTION_VIEW -> intent.data
+    Intent.ACTION_VIEW -> intent.data?.takeUnless { isPocketNutritionLink(it.toString()) }
     Intent.ACTION_SEND -> intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
     else -> null
 }
@@ -230,17 +231,17 @@ fun DishFileImportHost(importer: DishFileImporter, shortcuts: MealShortcutsStore
     importer.refusal?.let { reason ->
         AlertDialog(
             onDismissRequest = { importer.refusal = null },
-            title = { Text(strings.DISH_FILE_IMPORT) },
+            title = { Text(strings.dishFileImport) },
             text = {
                 Text(
                     when (reason) {
-                        DishFileRefusal.NEWER_VERSION -> strings.DISH_FILE_ERROR_NEWER
-                        DishFileRefusal.INVALID -> strings.DISH_FILE_ERROR_INVALID
-                        DishFileRefusal.EMPTY -> strings.DISH_FILE_ERROR_EMPTY
+                        DishFileRefusal.NEWER_VERSION -> strings.dishFileErrorNewer
+                        DishFileRefusal.INVALID -> strings.dishFileErrorInvalid
+                        DishFileRefusal.EMPTY -> strings.dishFileErrorEmpty
                     },
                 )
             },
-            confirmButton = { TextButton(onClick = { importer.refusal = null }) { Text(strings.ROW_CONFIRM) } },
+            confirmButton = { TextButton(onClick = { importer.refusal = null }) { Text(strings.rowConfirm) } },
             containerColor = PnColor.SurfacePaper,
         )
     }
@@ -275,7 +276,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
                 .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
         ) {
             Text(
-                strings.DISH_FILE_IMPORT,
+                strings.dishFileImport,
                 color = PnColor.InkDefault,
                 fontFamily = FontFamily.Serif,
                 fontSize = 26.sp,
@@ -313,7 +314,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
                 }
             }
             Text(
-                strings.DISH_FILE_RECALCULATED,
+                strings.dishFileRecalculated,
                 color = PnColor.InkSoft,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 14.dp, bottom = 18.dp),
@@ -333,7 +334,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
                     .clickable(role = Role.Button, onClick = onCancel),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(strings.DISH_FILE_CANCEL, color = PnColor.BrandLeafDeep, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(strings.dishFileCancel, color = PnColor.BrandLeafDeep, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -363,7 +364,7 @@ private fun ImportDishRow(name: String, detail: String, alreadyHere: Boolean, ti
         }
         if (alreadyHere) {
             Text(
-                strings.DISH_FILE_ALREADY_HERE,
+                strings.dishFileAlreadyHere,
                 color = PnColor.InkDefault,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,

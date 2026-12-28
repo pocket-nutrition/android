@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.recognition
 
+import java.io.InputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -35,4 +36,21 @@ fun photoSampleSize(width: Int, height: Int, maxSide: Int = PHOTO_MAX_SIDE): Int
     var sample = 1
     while (max(width, height) / (sample * 2) >= maxSide) sample *= 2
     return sample
+}
+
+/**
+ * Reads an image's size, then decodes it subsampled, each from its own stream. Null when it cannot be opened,
+ * is not an image, or does not decode.
+ *
+ * [readSize] gives a size, never the decoder's own answer: Android returns no bitmap when asked for the size
+ * only, which must not be taken for an unreadable photo.
+ */
+fun <B : Any> decodeSampled(
+    open: () -> InputStream?,
+    readSize: (InputStream) -> Pair<Int, Int>,
+    decode: (InputStream, sampleSize: Int) -> B?,
+): B? {
+    val (width, height) = open()?.use(readSize) ?: return null
+    if (width <= 0 || height <= 0) return null
+    return open()?.use { decode(it, photoSampleSize(width, height)) }
 }

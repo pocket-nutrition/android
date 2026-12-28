@@ -167,12 +167,20 @@ data class Dish(
      * the foods change, rescaled when the servings change.
      */
     val kcalPerPortion: Double? = null,
+    /** The answer had a food with no known energy: [kcalPerPortion] is only a minimum. Written only when true. */
+    val kcalIsMinimum: Boolean = false,
 ) {
+    /** One portion's kcal as a sum: unknown, exact or a minimum. */
+    val portionKcal: NutrientSum get() = NutrientSum(kcalPerPortion, kcalIsMinimum)
+
+    private fun withPortionKcal(total: NutrientSum?): Dish =
+        copy(kcalPerPortion = total?.total?.let { it / servings }, kcalIsMinimum = total?.minimum == true)
+
     /**
      * Other foods: the cached kcal no longer describe them, unless the caller has the API's answer for the new
      * foods ([kcalTotal], the whole dish).
      */
-    fun withItems(incoming: List<DishItem>, nowEpochMs: Long, kcalTotal: Double? = null): Dish {
+    fun withItems(incoming: List<DishItem>, nowEpochMs: Long, kcalTotal: NutrientSum? = null): Dish {
         // The add screen's rows carry no "À vérifier": a food still the same one keeps its flag.
         val newItems = incoming.map { item ->
             val old = items.firstOrNull { it.id == item.id }
@@ -182,11 +190,8 @@ data class Dish(
                 item
             }
         }
-        return copy(
-            items = newItems,
-            updatedAtEpochMs = nowEpochMs,
-            kcalPerPortion = if (newItems != items || kcalTotal != null) kcalTotal?.let { it / servings } else kcalPerPortion,
-        )
+        val changed = copy(items = newItems, updatedAtEpochMs = nowEpochMs)
+        return if (newItems != items || kcalTotal != null) changed.withPortionKcal(kcalTotal) else changed
     }
 
     /**
@@ -218,6 +223,7 @@ data class Dish(
         createdAtEpochMs = nowEpochMs,
         updatedAtEpochMs = nowEpochMs,
         kcalPerPortion = kcalPerPortion,
+        kcalIsMinimum = kcalIsMinimum,
     )
 
     fun markedUsed(nowEpochMs: Long): Dish = copy(lastUsedAtEpochMs = nowEpochMs, useCount = useCount + 1)
@@ -226,9 +232,9 @@ data class Dish(
      * The API's answer for [answeredItems] at [answeredServings], kept only if the dish still has those foods
      * and portions: an answer that lands after an edit describes a dish that no longer exists.
      */
-    fun withKcal(total: Double?, answeredItems: List<DishItem>, answeredServings: Int): Dish {
+    fun withKcal(total: NutrientSum?, answeredItems: List<DishItem>, answeredServings: Int): Dish {
         if (answeredItems != items || answeredServings != servings) return this
-        return copy(kcalPerPortion = total?.let { it / servings })
+        return withPortionKcal(total)
     }
 
     /** [parts] portions of the dish, as meal items: what "+" in the add screen and "Ajouter au dîner" add. */
@@ -239,7 +245,7 @@ data class Dish(
          * A new dish from the add screen's rows (dish mode, or "Enregistrer comme plat"): the name trimmed, at
          * least one portion, and the kcal per portion when the screen already has the API's answer.
          */
-        fun new(name: String, servings: Int, items: List<DishItem>, nowEpochMs: Long, kcalTotal: Double? = null): Dish {
+        fun new(name: String, servings: Int, items: List<DishItem>, nowEpochMs: Long, kcalTotal: NutrientSum? = null): Dish {
             val portions = servings.coerceAtLeast(1)
             return Dish(
                 name = name.trim(),
@@ -247,21 +253,17 @@ data class Dish(
                 items = items,
                 createdAtEpochMs = nowEpochMs,
                 updatedAtEpochMs = nowEpochMs,
-                kcalPerPortion = kcalTotal?.let { it / portions },
-            )
+            ).withPortionKcal(kcalTotal)
         }
     }
 }
 
 /**
- * A dish's whole kcal from the API's per-food answer: the energy of the foods it could compute (null entries,
- * the ones it could not, count for nothing, as in a meal's total). Null when none could be computed: unknown,
- * not 0.
+ * A dish's whole kcal from the API's per-food answer ([nutrientSum]; null entries are foods with no known energy).
+ * Null when none is known.
  */
-fun dishKcalTotal(itemKcal: List<Double?>): Double? {
-    val known = itemKcal.filterNotNull()
-    return if (known.isEmpty()) null else known.sum()
-}
+fun dishKcalTotal(itemKcal: List<Double?>): NutrientSum? =
+    nutrientSum(itemKcal).takeIf { itemKcal.isNotEmpty() && it.total != null }
 
 /**
  * Mes plats' order, which the add screen's Mes plats tab and pill share: starred dishes first, then the most
@@ -317,7 +319,10 @@ val MealIngredient.catalogueId: String? get() = ingredientId.takeUnless { it == 
 
 /**
  * The row at [to], as one portion of that weight: how a dish's food is resized to the portion eaten, its
- * ladder restarting from there.
+ * ladder restarting from there. [to] is in the state the row is weighed in, and the base portion is always
+ * a raw weight, so a cooked weight is divided by its yield.
  */
-fun MealIngredient.resized(to: Double): MealIngredient =
-    copy(quantity = to, basePortionG = to, portionFactor = 1.0, unitCount = 1.0)
+fun MealIngredient.resized(to: Double): MealIngredient {
+    val raw = if (measuredState == "cooked") to / resolveYieldFactor(yieldFactors, cookingMethod) else to
+    return copy(quantity = to, basePortionG = raw, portionFactor = 1.0, unitCount = 1.0)
+}

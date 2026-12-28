@@ -423,10 +423,10 @@ fun applyDishImport(
 
 /**
  * The default file name, "Mes plats 2026-12-02.pndishes": the date as YYYY-MM-DD in the phone's time zone,
- * never localised, so files sort by name. [template] is `dishFile.fileName` with `{date}`.
+ * never localised, so files sort by name. [named] writes the name around it (`dishFile.fileName`).
  */
-fun dishFileName(template: String, epochMs: Long, zone: ZoneId = ZoneId.systemDefault()): String =
-    template.replace("{date}", Instant.ofEpochMilli(epochMs).atZone(zone).toLocalDate().toString())
+fun dishFileName(epochMs: Long, zone: ZoneId = ZoneId.systemDefault(), named: (String) -> String): String =
+    named(Instant.ofEpochMilli(epochMs).atZone(zone).toLocalDate().toString())
 
 /**
  * "200 mL", "125 g": a logged food's quantity in its own unit, whole, as the Récents rows show it. The unit is

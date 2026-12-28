@@ -28,11 +28,13 @@ import java.util.Date
 import java.util.Locale
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
+import org.pocketnutrition.core.appLocale
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryIssue
 import org.pocketnutrition.recognition.EntryState
+import org.pocketnutrition.recognition.openItems
 
 /**
  * A dictation or meal photo that is not a meal yet, shown in the journal at the time it was taken.
@@ -95,12 +97,12 @@ fun JournalCaptureRow(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 when (entry.state) {
-                    EntryState.PENDING_UPLOAD -> Action(strings.VOICE_SEND_NOW, onSendNow)
-                    EntryState.READY -> Action(strings.VOICE_OPEN, onOpen)
-                    EntryState.NEEDS_RETRY -> Action(strings.VOICE_RESEND, onResend)
+                    EntryState.PENDING_UPLOAD -> Action(strings.voiceSendNow, onSendNow)
+                    EntryState.READY -> Action(strings.voiceOpen, onOpen)
+                    EntryState.NEEDS_RETRY -> Action(strings.voiceRetry, onResend)
                     EntryState.PROCESSING, EntryState.UNRECOVERABLE -> Unit
                 }
-                Action(strings.JOURNAL_DELETE, onDelete, muted = true)
+                Action(strings.journalDelete, onDelete, muted = true)
             }
         }
         if (isRecognising) {
@@ -114,19 +116,19 @@ internal fun captureStatus(entry: Entry): String {
     val strings = Strings.active
     return when (entry.state) {
         EntryState.PENDING_UPLOAD -> entry.issue?.let { strings.voiceIssue(it, entry.error, entry.audioFile != null) }
-            ?: strings.VOICE_PENDING
+            ?: strings.voiceStatusPendingUpload
         EntryState.PROCESSING -> entry.issue
             ?.takeIf { it == EntryIssue.REJECTED || it == EntryIssue.SERVER_ERROR }
             ?.let { strings.voiceIssue(it, entry.error, entry.audioFile != null) }
             ?: strings.voiceProcessing(entry.lastStatus)
-        EntryState.READY -> strings.voiceReady(entry.result?.items?.size ?: 0)
+        EntryState.READY -> strings.voiceReadyItems(entry.openItems.size)
         EntryState.NEEDS_RETRY, EntryState.UNRECOVERABLE ->
             strings.voiceIssue(entry.issue ?: EntryIssue.GONE, entry.error, entry.audioFile != null)
     }
 }
 
 private fun timeOf(epochMs: Long): String {
-    val locale = if (LanguageSettings.effective == "en") Locale.US else Locale.FRANCE
+    val locale = appLocale(LanguageSettings.effective)
     return DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(epochMs))
 }
 

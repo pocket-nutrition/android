@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.core
 
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.floor
 
 /**
@@ -18,10 +20,21 @@ fun formatEnglishNumber(value: Double): String {
     return value.toString()
 }
 
+/** Formats [value] in [lang]. The one dispatcher every call site routes through. */
+fun formatNumber(value: Double, lang: String): String = when (lang) {
+    "en" -> formatEnglishNumber(value)
+    "fr" -> formatFrenchNumber(value)
+    else -> formatLocaleNumber(value, lang, grouped = false)
+}
+
 /**
- * Formats [value] in whichever language [lang] names, defaulting to French for anything that is not
- * `"en"`. The one dispatcher every call site routes through — adding a third language means adding a
- * case here, not hunting down every [formatFrenchNumber] call across the app a second time.
+ * A number as the platform writes it in [lang], for the languages no vector pins. Every decimal is kept: the
+ * caller has already rounded.
  */
-fun formatNumber(value: Double, lang: String): String =
-    if (lang == "en") formatEnglishNumber(value) else formatFrenchNumber(value)
+internal fun formatLocaleNumber(value: Double, lang: String, grouped: Boolean): String =
+    NumberFormat.getNumberInstance(Locale.forLanguageTag(lang)).apply {
+        isGroupingUsed = grouped
+        maximumFractionDigits = MAXIMUM_DECIMALS
+    }.format(value)
+
+private const val MAXIMUM_DECIMALS = 15

@@ -47,7 +47,7 @@ internal class DictationSendFlow(
         val host = snackbars ?: return flush()
         var offer: Job? = null
         offer = host.offerUndo(
-            Strings.active.DICTATION_SENT,
+            Strings.active.dictationSent,
             windowMs = null,
             // Replaced by another snackbar (an add from the list): "Annuler" is gone, so the clip goes now.
             onClosed = { if (snackbar === offer) flush() },

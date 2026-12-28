@@ -84,8 +84,15 @@ internal fun JournalScreen(
     /** The Journal's day, held by the caller so it survives the builder opening over the tabs. */
     journalDay: LocalDate = LocalDate.now(ZoneId.systemDefault()),
     onSelectJournalDay: (LocalDate) -> Unit = {},
-    /** A slot's foods: their sheet, swipe delete with "Annuler", "J'ai mangé la même chose qu'hier". */
+    /** Aujourd'hui's day, held by the caller so it moves on when the calendar does. */
+    today: LocalDate = LocalDate.now(ZoneId.systemDefault()),
+    /** A slot's foods: swipe delete with "Annuler", "J'ai mangé la même chose qu'hier". */
     slotFoods: SlotFoodActions,
+    /**
+     * A slot's page (proposal E), on Aujourd'hui's day or the Journal's: its header tapped (no food), or one of its
+     * foods (that food selected).
+     */
+    onOpenMeal: (day: LocalDate, slot: MealSlot, itemId: String?) -> Unit = { _, _, _ -> },
     /** Dictations and meal photos not made into meals yet; shown in their day as meals in progress. */
     captures: List<Entry>,
     onOpenCapture: (Entry) -> Unit,
@@ -115,7 +122,7 @@ internal fun JournalScreen(
 
     val captureActions = CaptureActions(onOpenCapture, onSendCapture, onResendCapture) { captureToDelete = it }
     val slotCallbacks = SlotCallbacks(
-        editSlotFood = slotFoods::open,
+        openMeal = { slot, itemId -> onOpenMeal(if (todayOnly) today else journalDay, slot, itemId) },
         deleteFood = slotFoods::delete,
         saveDish = { dishItems = it },
         deleteMeals = { meals -> meals.forEach(store::delete) },
@@ -125,6 +132,7 @@ internal fun JournalScreen(
 
     if (todayOnly) {
         TodayScreen(
+            today = today,
             meals = store.meals,
             captures = captures,
             targets = targets,
@@ -146,10 +154,10 @@ internal fun JournalScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // About and Settings left this header for the Paramètres tab.
-        TabTitle(Strings.active.TAB_JOURNAL) {
+        TabTitle(Strings.active.tabsJournal) {
             // "Choisir une date": any day up to today.
             IconButton(onClick = { isPickingDay = true }) {
-                PnIcon(R.drawable.ic_calendar_month, tint = PnColor.InkDefault, size = 24.dp, contentDescription = Strings.active.JOURNAL_DAY_CALENDAR_A11Y)
+                PnIcon(R.drawable.ic_calendar_month, tint = PnColor.InkDefault, size = 24.dp, contentDescription = Strings.active.journalDayCalendarA11y)
             }
         }
 
@@ -188,8 +196,6 @@ internal fun JournalScreen(
         }
     }
 
-    SlotFoodSheet(slotFoods)
-
     if (isPickingDay) {
         JournalDayPicker(
             from = journalDay,
@@ -211,7 +217,7 @@ internal fun JournalScreen(
 
     captureToDelete?.let { target ->
         DeleteConfirmation(
-            title = Strings.active.VOICE_DELETE_TITLE,
+            title = Strings.active.voiceDeleteTitle,
             body = Strings.active.voiceDeleteBody(hasAudio = target.audioFile != null, ready = target.state == EntryState.READY),
             onConfirm = {
                 captureToDelete = null
@@ -230,10 +236,10 @@ private fun DeleteConfirmation(title: String, body: String, onConfirm: () -> Uni
         title = { Text(title, color = PnColor.InkDefault) },
         text = { Text(body, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(Strings.active.VOICE_DELETE_CONFIRM, color = PnColor.StatusBad) }
+            TextButton(onClick = onConfirm) { Text(Strings.active.voiceDeleteConfirm, color = PnColor.StatusBad) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.VOICE_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.dishFileCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )
@@ -255,18 +261,18 @@ private fun EmptyJournal(onAddMeal: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Text("🥗", fontSize = 40.sp)
         Text(
-            text = Strings.active.JOURNAL_EMPTY,
+            text = Strings.active.journalEmpty,
             color = PnColor.InkSoft,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
         )
         JournalWaysCard()
-        PrimaryButton(text = Strings.active.JOURNAL_ADD, onClick = onAddMeal)
+        PrimaryButton(text = Strings.active.journalAdd, onClick = onAddMeal)
         // Shown on the empty state rather than buried in a settings screen: the one moment the user is
         // deciding whether to trust the app with a diary is before they start one. One sentence whether or
         // not a vault is linked, as on iOS: it is true either way.
         Text(
-            text = Strings.active.JOURNAL_PRIVACY,
+            text = Strings.active.journalPrivacy,
             color = PnColor.InkSoft,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
@@ -355,15 +361,15 @@ private fun JournalDayPicker(from: LocalDate, onPicked: (LocalDate) -> Unit, onD
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPicked(Instant.ofEpochMilli(it).atZone(zone).toLocalDate()) }
                 onDismiss()
-            }) { Text(strings.ROW_CONFIRM, color = PnColor.BrandLeafDeep) }
+            }) { Text(strings.rowConfirm, color = PnColor.BrandLeafDeep) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.SLOT_MENU_CANCEL, color = PnColor.InkSoft) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.slotMenuCancel, color = PnColor.InkSoft) } },
         colors = colors,
     ) {
         DatePicker(
             state = state,
             colors = colors,
-            title = { Text(strings.JOURNAL_DAY_CALENDAR_A11Y, modifier = Modifier.padding(start = 24.dp, top = 16.dp), color = PnColor.InkSoft) },
+            title = { Text(strings.journalDayCalendarA11y, modifier = Modifier.padding(start = 24.dp, top = 16.dp), color = PnColor.InkSoft) },
             showModeToggle = false,
         )
     }

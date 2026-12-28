@@ -42,16 +42,16 @@ import org.pocketnutrition.R
 import org.pocketnutrition.api.FeedbackCorrection
 import org.pocketnutrition.api.FeedbackRequest
 import org.pocketnutrition.api.IngredientDetail
-import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.api.PocketNutritionApi
+import org.pocketnutrition.api.ReportSender
 import org.pocketnutrition.core.FEEDBACK_CATEGORIES
 import org.pocketnutrition.core.FeedbackErrorDef
 import org.pocketnutrition.core.FeedbackInput
 import org.pocketnutrition.core.MealIngredient
+import org.pocketnutrition.core.ReportRefusedException
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.feedbackCurrentValue
-import org.pocketnutrition.core.feedbackText
 
 // "Signaler": reporting an inaccuracy on one food of the meal, from its open row in the tray. Moved out of
 // the add screen's file unchanged. As iOS `IngredientFeedbackSheet`.
@@ -65,8 +65,16 @@ private enum class FeedbackStatus { IDLE, SENDING, DONE, ERROR }
  * (accordion + draft + pending corrections + send status) that would otherwise crowd the row.
  */
 @Composable
-internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
+internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable (onClose: () -> Unit) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val sender = remember { ReportSender() }
+
+    // A report needs a vault account: without one the sheet says so instead of showing the form. Null while
+    // the stored session is read. Read again when the vault screen closes.
+    var hasAccount by remember { mutableStateOf<Boolean?>(null) }
+    var showVault by remember { mutableStateOf(false) }
+    LaunchedEffect(showVault) { if (!showVault) hasAccount = sender.hasAccount() }
+    if (showVault) VaultDialog(vaultSetup) { showVault = false }
 
     // Fills in the nutrition/identity hints feedbackCurrentValue cannot answer from `item` alone —
     // see that function's doc comment. A nice-to-have enrichment, not a gate: the sheet renders and
@@ -135,9 +143,10 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
             // Same reason as the analyse/search calls in the parent screen: cancellation is rethrown
             // rather than shown, since it fires only when the sheet is dismissed mid-request.
             try {
-                PocketNutritionApi.submitFeedback(
+                sender.send(
                     FeedbackRequest(
                         name = item.label,
+                        ingredientId = item.ingredientId.takeIf { it.isNotEmpty() },
                         corrections = corrections.toList(),
                         comment = comment.trim().takeIf { it.isNotEmpty() },
                         cookingMethod = item.cookingMethod,
@@ -150,8 +159,8 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                 status = FeedbackStatus.DONE
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (failure: Exception) {
-                errorMessage = Strings.active.failureText(failure)
+            } catch (failure: ReportRefusedException) {
+                errorMessage = Strings.active.reportRefusalText(failure.refusal)
                 status = FeedbackStatus.ERROR
             }
         }
@@ -171,11 +180,15 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
         )
 
-        if (status == FeedbackStatus.DONE) {
-            Text(Strings.active.FEEDBACK_SUCCESS, color = PnColor.InkDefault, fontSize = 14.sp)
+        if (hasAccount == false) {
+            Text(Strings.active.feedbackAccountTitle, color = PnColor.InkDefault, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(Strings.active.feedbackAccountBody, color = PnColor.InkSoft, fontSize = 14.sp)
+            PrimaryButton(text = Strings.active.feedbackAccountAction, onClick = { showVault = true })
+        } else if (status == FeedbackStatus.DONE) {
+            Text(Strings.active.feedbackSuccess, color = PnColor.InkDefault, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
         } else {
-            Text(Strings.active.FEEDBACK_INTRO, color = PnColor.InkSoft, fontSize = 12.sp)
+            Text(Strings.active.feedbackIntro, color = PnColor.InkSoft, fontSize = 12.sp)
 
             if (corrections.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -189,13 +202,12 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // French sets a no-break space before the colon; English has none.
-                            val colon = if (LanguageSettings.effective == "en") ": " else "\u00A0: "
-                            val valueText = correction.value?.let {
-                                "$colon$it${correction.unit?.let { unit -> " $unit" } ?: ""}"
-                            } ?: ""
+                            val field = "${category.label(Strings.active)} › ${error.label(Strings.active)}"
                             Text(
-                                text = "${feedbackText(category.fr, LanguageSettings.effective)} › ${feedbackText(error.fr, LanguageSettings.effective)}$valueText",
+                                text = correction.value?.let {
+                                    val unit = correction.unit?.let { unit -> " $unit" }.orEmpty()
+                                    Strings.active.feedbackCorrection(field = field, value = it + unit)
+                                } ?: field,
                                 color = PnColor.StatusBad,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f),
@@ -206,7 +218,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                                 fontSize = 16.sp,
                                 modifier = Modifier
                                     .clickable { corrections.removeAt(index) }
-                                    .semantics { contentDescription = Strings.active.FEEDBACK_REMOVE_CORRECTION }
+                                    .semantics { contentDescription = Strings.active.feedbackRemoveCorrection }
                                     .padding(4.dp),
                             )
                         }
@@ -234,7 +246,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(feedbackText(category.fr, LanguageSettings.effective), color = PnColor.InkDefault, fontSize = 14.sp)
+                            Text(category.label(Strings.active), color = PnColor.InkDefault, fontSize = 14.sp)
                             PnIcon(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more, tint = PnColor.InkSoft, size = 18.dp)
                         }
                         if (open) {
@@ -244,10 +256,10 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                             ) {
                                 category.errors.forEach { error ->
                                     val active = draftCategory == category.code && draftError?.code == error.code
-                                    val current = feedbackCurrentValue(error.hint, item, ingredientDetail)
+                                    val current = feedbackCurrentValue(error.hint, item, ingredientDetail, Strings.active)
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            text = feedbackText(error.fr, LanguageSettings.effective) + (current?.let { " · " + Strings.active.feedbackCurrent(it) } ?: ""),
+                                            text = error.label(Strings.active) + (current?.let { " · " + Strings.active.feedbackCurrent(it) } ?: ""),
                                             color = if (active) PnColor.BrandLeafDeep else PnColor.InkSoft,
                                             fontSize = 12.sp,
                                             modifier = Modifier
@@ -267,7 +279,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                                                 onClick = { addCorrection() },
                                                 enabled = draftValue.isNotBlank(),
                                             ) {
-                                                Text(Strings.active.FEEDBACK_ADD)
+                                                Text(Strings.active.feedbackAdd)
                                             }
                                         }
                                     }
@@ -286,29 +298,31 @@ internal fun FeedbackSheetContent(item: MealIngredient, onClose: () -> Unit) {
                         if (status == FeedbackStatus.ERROR) status = FeedbackStatus.IDLE
                     }
                 },
-                label = { Text(Strings.active.FEEDBACK_COMMENT) },
+                label = { Text(Strings.active.feedbackComment) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 2,
                 maxLines = 4,
             )
 
+            Text(Strings.active.feedbackPrivacyNote, color = PnColor.InkSoft, fontSize = 12.sp)
+
             if (status == FeedbackStatus.ERROR) {
                 Text(
-                    text = Strings.active.error(errorMessage ?: Strings.active.FEEDBACK_FAILURE),
+                    text = errorMessage ?: Strings.active.feedbackFailure,
                     color = PnColor.StatusBad,
                     fontSize = 12.sp,
                 )
             }
 
             PrimaryButton(
-                text = if (status == FeedbackStatus.SENDING) Strings.active.FEEDBACK_SUBMITTING else Strings.active.FEEDBACK_SUBMIT,
+                text = if (status == FeedbackStatus.SENDING) Strings.active.feedbackSubmitting else Strings.active.feedbackSubmit,
                 enabled = canSend,
                 onClick = { submit() },
             )
         }
 
         TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-            Text(Strings.active.FEEDBACK_CLOSE, color = PnColor.InkSoft)
+            Text(Strings.active.feedbackClose, color = PnColor.InkSoft)
         }
 
         Spacer(Modifier.height(8.dp))
@@ -327,8 +341,8 @@ private fun FeedbackDraftInput(
     when (val input = error.input) {
         is FeedbackInput.Select -> {
             var expanded by remember { mutableStateOf(false) }
-            val label = input.options.firstOrNull { it.code == value }?.fr?.let { feedbackText(it, LanguageSettings.effective) }
-                ?: input.options.firstOrNull()?.fr?.let { feedbackText(it, LanguageSettings.effective) }.orEmpty()
+            val label = input.options.firstOrNull { it.code == value }?.label?.invoke(Strings.active)
+                ?: input.options.firstOrNull()?.label?.invoke(Strings.active).orEmpty()
             Box(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -345,7 +359,7 @@ private fun FeedbackDraftInput(
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     input.options.forEach { option ->
                         DropdownMenuItem(
-                            text = { Text(feedbackText(option.fr, LanguageSettings.effective)) },
+                            text = { Text(option.label(Strings.active)) },
                             onClick = {
                                 onValue(option.code)
                                 expanded = false
@@ -414,7 +428,7 @@ private fun FeedbackDraftInput(
                 value = value,
                 onValueChange = onValue,
                 placeholder = if (input.placeholder != null) {
-                    { Text(feedbackText(input.placeholder, LanguageSettings.effective)) }
+                    { Text(input.placeholder.invoke(Strings.active)) }
                 } else {
                     null
                 },

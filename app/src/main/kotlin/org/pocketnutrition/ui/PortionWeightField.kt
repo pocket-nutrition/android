@@ -139,6 +139,6 @@ internal fun DoneButton(onClick: () -> Unit) {
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(Strings.active.ROW_CONFIRM, color = PnColor.InkOnInverse, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(Strings.active.rowConfirm, color = PnColor.InkOnInverse, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

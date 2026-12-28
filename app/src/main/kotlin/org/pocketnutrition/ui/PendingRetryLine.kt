@@ -31,7 +31,7 @@ import org.pocketnutrition.model.PendingRetry
 import org.pocketnutrition.model.SlotFood
 import org.pocketnutrition.model.secondsLeft
 
-// The one line for foods saved without their figures, under a slot, in a food's sheet and in the
+// The one line for foods saved without their figures, under a slot, in the meal page's editor and in the
 // add screen's strip:
 //
 //     ☁ Hors ligne · nouvel essai dans 24 s            Réessayer
@@ -59,11 +59,11 @@ internal fun PendingRetryLine(foods: List<SlotFood>, pending: PendingFigures, mo
         is PendingRetry.Phase.Waiting -> {
             val seconds = phase.secondsLeft(nowMs) ?: 0
             when (phase.reason) {
-                PendingReason.OFFLINE -> strings.slotFoodRetryOffline(seconds) to strings.SLOT_FOOD_RETRY_OFFLINE_A11Y
-                PendingReason.UNREACHABLE -> strings.slotFoodRetryUnreachable(seconds) to strings.SLOT_FOOD_RETRY_UNREACHABLE_A11Y
+                PendingReason.OFFLINE -> strings.slotFoodsRetryOffline(seconds) to strings.slotFoodsRetryOfflineA11y
+                PendingReason.UNREACHABLE -> strings.slotFoodsRetryUnreachable(seconds) to strings.slotFoodsRetryUnreachableA11y
             }
         }
-        PendingRetry.Phase.Attempting, PendingRetry.Phase.Idle -> strings.SLOT_FOOD_COMPUTING to strings.SLOT_FOOD_COMPUTING
+        PendingRetry.Phase.Attempting, PendingRetry.Phase.Idle -> strings.slotFoodsComputing to strings.slotFoodsComputing
     }
     val canRetry = phase is PendingRetry.Phase.Waiting
     Row(
@@ -88,7 +88,7 @@ internal fun PendingRetryLine(foods: List<SlotFood>, pending: PendingFigures, mo
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                strings.RETRY,
+                strings.errorsRetry,
                 color = if (canRetry) PnColor.BrandLeafDeep else PnColor.InkSoft,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,

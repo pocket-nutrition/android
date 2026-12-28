@@ -4,21 +4,24 @@ package org.pocketnutrition.ui
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.pocketnutrition.EN_TEXTS
+import org.pocketnutrition.FR_TEXTS
 import org.pocketnutrition.api.ApiException
 import org.pocketnutrition.api.BarcodeProduct
 import org.pocketnutrition.core.IngredientSuggestion
+import org.pocketnutrition.core.ReportRefusal
+import org.pocketnutrition.core.ReportRefusedException
 
 /** The barcode flow's stages after a detection, the same four outcomes as iOS `BarcodeScanFlowView`. */
 class BarcodeScanStateTest {
 
     private val product = BarcodeProduct(IngredientSuggestion("3017620422003", "Pâte à tartiner"), hasValues = true)
-    private val wording: (Exception) -> String = { FrStrings.failureText(it) ?: it.toString() }
+    private val wording: (Exception) -> String = { FR_TEXTS.failureText(it) ?: it.toString() }
 
     private fun BarcodeScanState.scan(code: String, lookup: suspend (String) -> BarcodeProduct?) =
         runBlocking { lookUp(code, lookup, wording) }
@@ -59,7 +62,7 @@ class BarcodeScanStateTest {
 
         assertEquals(ScanStage.NotFound, state.stage)
         assertEquals(CODE, state.notFoundCode)
-        assertFalse(state.isReportSent)
+        assertEquals(MissingReport.Idle, state.report)
     }
 
     @Test
@@ -136,35 +139,77 @@ class BarcodeScanStateTest {
         }
     }
 
+    private fun BarcodeScanState.send(send: suspend (String) -> Unit) = runBlocking { reportMissing(send) }
+
     @Test
     fun `a missing product is reported once`() {
         val state = BarcodeScanState(hasCamera = true)
+        val sent = mutableListOf<String>()
         state.scan(CODE) { null }
 
-        assertEquals(CODE, state.report())
-        assertTrue(state.isReportSent)
-        assertNull(state.report())
+        state.send {
+            assertEquals(MissingReport.Sending, state.report)
+            sent += it
+        }
+        assertEquals(MissingReport.Sent, state.report)
+        state.send { sent += it }
+
+        assertEquals(listOf(CODE), sent)
     }
 
     @Test
     fun `the report stays sent for the same code and is offered again for another`() {
         val state = BarcodeScanState(hasCamera = true)
         state.scan(CODE) { null }
-        state.report()
+        state.send {}
 
         state.retry()
         state.scan(CODE) { null }
-        assertTrue("the same code was already reported", state.isReportSent)
+        assertEquals("the same code was already reported", MissingReport.Sent, state.report)
 
         state.retry()
         state.scan(OTHER_CODE) { null }
-        assertFalse(state.isReportSent)
-        assertEquals(OTHER_CODE, state.report())
+        assertEquals(MissingReport.Idle, state.report)
+    }
+
+    @Test
+    fun `without an account the report waits for one, then goes out`() {
+        val state = BarcodeScanState(hasCamera = true)
+        state.scan(CODE) { null }
+
+        state.send { throw ReportRefusedException(ReportRefusal.AccountNeeded) }
+        assertEquals(MissingReport.AccountNeeded, state.report)
+        state.send {}
+        assertEquals(MissingReport.Sent, state.report)
+    }
+
+    @Test
+    fun `a refused report says why and can be tried again`() {
+        val state = BarcodeScanState(hasCamera = true)
+        state.scan(CODE) { null }
+
+        state.send { throw ReportRefusedException(ReportRefusal.Quota(60)) }
+        assertEquals(MissingReport.Refused(ReportRefusal.Quota(60)), state.report)
+        state.send {}
+        assertEquals(MissingReport.Sent, state.report)
+    }
+
+    @Test
+    fun `an answer about one product is not shown for the next one`() {
+        val state = BarcodeScanState(hasCamera = true)
+        state.scan(CODE) { null }
+        state.send {
+            state.retry()
+            state.lookUp(OTHER_CODE, { null }, wording)
+        }
+
+        assertEquals(OTHER_CODE, state.notFoundCode)
+        assertEquals(MissingReport.Idle, state.report)
     }
 
     @Test
     fun `nothing is reported before a code was not found`() {
-        assertNull(BarcodeScanState(hasCamera = true).report())
+        BarcodeScanState(hasCamera = true).send { fail("nothing to send") }
     }
 
     private companion object {
@@ -178,15 +223,15 @@ class BarcodeScanWordingTest {
 
     @Test
     fun `searching, not found, failed and unavailable never share a message`() {
-        for (strings in listOf(FrStrings, EnStrings)) {
+        for (strings in listOf(FR_TEXTS, EN_TEXTS)) {
             val messages = listOf(
-                strings.SCAN_LOOKING_UP,
-                strings.SCAN_NOT_FOUND_TITLE,
-                strings.SCAN_NOT_FOUND,
-                strings.SCAN_ERROR_TITLE,
-                strings.SCAN_UNAVAILABLE_TITLE,
-                strings.SCAN_UNAVAILABLE,
-                strings.UNRECOGNISED_NOTE,
+                strings.scanLookingUp,
+                strings.scanNotFoundTitle,
+                strings.scanNotFound,
+                strings.scanErrorTitle,
+                strings.scanUnavailableTitle,
+                strings.scanUnavailable,
+                strings.resultsUnavailable,
             )
             assertEquals(messages.size, messages.toSet().size)
             assertTrue(messages.none { it.isBlank() })

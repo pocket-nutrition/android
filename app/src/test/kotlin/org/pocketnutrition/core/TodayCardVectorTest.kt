@@ -71,6 +71,7 @@ class TodayCardVectorTest {
                 nutrientKey = case.input.getValue("nutrientKey").jsonPrimitive.content,
                 total = case.input.doubleOrNull("total"),
                 target = target,
+                minimum = case.input["minimum"]?.jsonPrimitive?.boolean ?: false,
             )
             val e = case.expected.jsonObject
             val want = NutrientLine(

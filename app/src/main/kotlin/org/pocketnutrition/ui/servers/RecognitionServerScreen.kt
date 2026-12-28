@@ -46,7 +46,7 @@ import org.pocketnutrition.ui.showsCaptureVaultLock
  * (addScreen.vaultLine, servers.activateVault); "Comment ça marche", folded; the server in use, as its own card
  * from GET /notices or, when it gives none, as its address; "Utiliser un autre serveur", folded
  * ([OtherRecognitionServer]). The card is the one stored by [ServerNotices]: this screen reads it, and only a
- * save asks the server again, as before (#237).
+ * save asks the server again, as before.
  *
  * [vaultLinkKey] changes when the vault is linked or unlinked, so the reminder follows.
  */
@@ -59,10 +59,10 @@ internal fun RecognitionServerScreen(vaultLinkKey: Any?, onBack: () -> Unit, onA
     LaunchedEffect(Unit) { ServerNotices.store?.ensureLoaded() }
     val card = ServerNotices.store?.entryFor(serverBase)?.card
 
-    ServersSubScreen(strings.SERVERS_RECOGNITION_TITLE, onBack) {
+    ServersSubScreen(strings.serversRecognitionTitle, onBack) {
         if (needsVault) VaultReminder(onActivateVault)
-        FoldingCard(strings.SERVERS_HOW_TITLE) {
-            listOf(strings.SERVERS_HOW_STEP1, strings.SERVERS_HOW_STEP2, strings.SERVERS_HOW_STEP3).forEachIndexed { index, step ->
+        FoldingCard(strings.serversHowTitle) {
+            listOf(strings.serversHowStep1, strings.serversHowStep2, strings.serversHowStep3).forEachIndexed { index, step ->
                 NumberedStep(index + 1, step)
             }
         }
@@ -94,9 +94,9 @@ private fun VaultReminder(onActivateVault: () -> Unit) {
             Box(modifier = Modifier.size(40.dp).background(PnColor.SurfaceCard, CircleShape), contentAlignment = Alignment.Center) {
                 PnIcon(R.drawable.ic_lock, tint = PnColor.InkDefault, size = 22.dp)
             }
-            Text(Strings.active.ADD_VAULT_LINE, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(Strings.active.addScreenVaultLine, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
-        PrimaryButton(text = Strings.active.SERVERS_ACTIVATE_VAULT, onClick = onActivateVault)
+        PrimaryButton(text = Strings.active.serversActivateVault, onClick = onActivateVault)
     }
 }
 
@@ -123,7 +123,7 @@ private fun ServerAboutCard(card: ServerCard, baseUrl: String, status: ServerSta
     Column(modifier = Modifier.serversCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                strings.RECOGNITION_SERVER_ABOUT_TITLE,
+                strings.recognitionServerAboutTitle,
                 color = PnColor.InkDefault,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -147,7 +147,7 @@ private fun ServerAboutCard(card: ServerCard, baseUrl: String, status: ServerSta
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(strings.RECOGNITION_SERVER_PRIVACY_POLICY, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(strings.recognitionServerPrivacyPolicy, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 PnIcon(R.drawable.ic_open_in_new, tint = PnColor.BrandLeafDeep, size = 16.dp)
             }
         }

@@ -32,7 +32,8 @@ arithmetic is not somewhere to accept a shim.
 contract/                 # VENDORED from pocket-nutrition/contracts — never edit by hand
   kotlin/Tokens.kt        #   generated design tokens, compiled into :app
   data/vectors/*.json     #   the shared behavioural corpus, a test resource
-  data/strings/fr.json    #   the FR copy deck
+  kotlin/Strings.kt       #   every text of the app, generated from the copy deck, compiled into :app
+  data/strings/test/      #   the shared cases of the copy deck, a test resource
 CONTRACTS_VERSION         # the pinned contracts version
 scripts/sync-contracts.sh # --update / --verify
 app/                      # the single module, for now

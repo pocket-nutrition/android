@@ -39,11 +39,11 @@ internal fun JournalWaysCard(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(s.JOURNAL_WAYS_TITLE, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Way(R.drawable.ic_search, s.JOURNAL_WAY_SEARCH, s.JOURNAL_WAY_SEARCH_DETAIL)
-        Way(R.drawable.ic_mic, s.JOURNAL_WAY_VOICE, s.JOURNAL_WAY_VOICE_DETAIL)
-        Way(R.drawable.ic_photo_camera, s.JOURNAL_WAY_PHOTO, s.JOURNAL_WAY_PHOTO_DETAIL)
-        Way(R.drawable.ic_barcode_scanner, s.JOURNAL_WAY_BARCODE, s.JOURNAL_WAY_BARCODE_DETAIL)
+        Text(s.journalWaysTitle, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Way(R.drawable.ic_search, s.journalWaySearch, s.journalWaySearchDetail)
+        Way(R.drawable.ic_mic, s.journalWayVoice, s.journalWayVoiceDetail)
+        Way(R.drawable.ic_photo_camera, s.journalWayPhoto, s.journalWayPhotoDetail)
+        Way(R.drawable.ic_barcode_scanner, s.journalWayBarcode, s.journalWayBarcodeDetail)
     }
 }
 

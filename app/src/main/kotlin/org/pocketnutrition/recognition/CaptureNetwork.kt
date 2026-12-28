@@ -114,7 +114,7 @@ suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (B
                     val stored = store.find(id)
                     if (stored == null) {
                         // Deleted while uploading: the ticket would be orphaned on the server.
-                        runCatching { RecognitionApi.delete(config, ticket.id, ticket.secret) }
+                        val _ = runCatching { RecognitionApi.delete(config, ticket.id, ticket.secret) }
                         throw UploadSupersededException()
                     }
                     if (!store.upsert(stored.uploaded(ticket, System.currentTimeMillis(), grant.recordId))) {
@@ -143,7 +143,7 @@ suspend fun driveStoredCapture(store: EntryStore, localId: String, onOffline: (B
                 if (recordId == null || inbox == null) VaultCollected.Unreadable else inbox.collect(recordId)
             }
         },
-        onUpdate = { store.upsert(it) },
+        onUpdate = store::follow,
         onOffline = onOffline,
         onUnauthorized = {},
         reload = { store.find(it.localId)?.takeUnless { stored -> untilUploaded && stored.state != EntryState.PENDING_UPLOAD } },
@@ -190,7 +190,7 @@ fun deleteCapture(store: EntryStore, coordinator: CaptureCoordinator, localId: S
     if (removed && ticketId != null && (fresh.state != EntryState.READY || fresh.ticketDeletePending)) {
         scope.launch {
             val config = withContext(Dispatchers.IO) { RecognitionSettings.config }
-            withContext(NonCancellable) { runCatching { RecognitionApi.delete(config, ticketId, secret) } }
+            withContext(NonCancellable) { val _ = runCatching { RecognitionApi.delete(config, ticketId, secret) } }
         }
     }
 }

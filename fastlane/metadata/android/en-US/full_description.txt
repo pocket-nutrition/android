@@ -5,7 +5,7 @@ From store-bought to home-cooked, Pocket Nutrition does the math. It is a food j
 • You cook, and you want the values of what is on your plate, not of the raw ingredients. Meat loses water, rice soaks it up, heat destroys some vitamins: each food is adjusted to how it was cooked.
 • You want to log a day in a few seconds: scan, search, reuse yesterday’s meal or one of your dishes.
 • You keep an eye on one nutrient: protein, fiber, salt, iron, vitamin D…
-• You want your journal to stay yours: no account is needed, and nothing identifies you.
+• You want your journal to stay yours: no account is needed to keep it.
 
 <b>What you can track</b>
 
@@ -13,7 +13,7 @@ Energy and 23 nutrients: protein, carbohydrates, sugars, fiber, water, fat and i
 
 <b>Where the values come from</b>
 
-The values are estimates computed by a nutrition server from each food, its weight and its cooking method. It relies on public food composition tables: Ciqual (ANSES), CoFID (McCance and Widdowson) and USDA FoodData Central. Packaged products come from Open Food Facts and keep the values of their label. Searching and computing need an internet connection.
+The values are estimates computed by a nutrition server from each food, its weight and its cooking method. It relies on the public food tables of more than ten countries, including Ciqual (France), CoFID (United Kingdom), USDA (United States) and BLS (Germany). Packaged products come from Open Food Facts and keep the values of their label. Found a wrong value? Report it from the food (account required). Searching and computing need an internet connection.
 
 <b>Features</b>
 

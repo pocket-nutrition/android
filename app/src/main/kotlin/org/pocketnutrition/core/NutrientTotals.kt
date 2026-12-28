@@ -9,12 +9,13 @@ package org.pocketnutrition.core
 // nutrients of some foods, and treating that as zero would make a day look poorer in iron than it was.
 // Stored as a flat JSON object of known keys (a plain `Map<String, Double>`).
 
-/** The 24 nutrient fields of `NutritionalProfileResponse`, in the schema's order. */
+/** The 25 nutrient fields of `NutritionalProfileResponse`, in the schema's order. */
 val NUTRIENT_KEYS: List<String> = listOf(
     "energyKcal", "proteinG", "fatG", "carbohydratesG", "fiberG", "waterG", "sugarsG",
     "calciumMg", "ironMg", "magnesiumMg", "sodiumMg", "vitaminCMg", "saturatedFatG",
     "monounsaturatedFatG", "polyunsaturatedFatG", "cholesterolMg", "potassiumMg", "phosphorusMg",
     "zincMg", "vitaminAUg", "vitaminDUg", "vitaminB6Mg", "vitaminB12Ug", "niacinMg",
+    "alcoholG",
 )
 
 private val KNOWN_NUTRIENTS = NUTRIENT_KEYS.toSet()

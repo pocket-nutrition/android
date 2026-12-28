@@ -48,12 +48,12 @@ private const val WEEK_DAYS = 7L
 private val WEEKLY_KEYS = setOf("vitaminDUg", "vitaminB12Ug")
 
 private fun groupTitle(group: NutrientGroup): String {
-    val s = TargetStrings.active
+    val s = Strings.active
     return when (group) {
-        NutrientGroup.ENERGY_MACROS -> s.groupEnergyMacros
-        NutrientGroup.FATS -> s.groupFats
-        NutrientGroup.MINERALS -> s.groupMinerals
-        NutrientGroup.VITAMINS -> s.groupVitamins
+        NutrientGroup.ENERGY_MACROS -> s.nutrientGroupsMacros
+        NutrientGroup.FATS -> s.nutrientGroupsFats
+        NutrientGroup.MINERALS -> s.nutrientGroupsMinerals
+        NutrientGroup.VITAMINS -> s.nutrientGroupsVitamins
     }
 }
 
@@ -72,23 +72,23 @@ fun DayDetailScreen(
     onOpenTrends: (String) -> Unit,
     onOpenExplanation: () -> Unit,
 ) {
-    val s = TargetStrings.active
+    val s = Strings.active
     val state = controller.stateFor(day)
     val meals = controller.mealsOn(day)
     val targets = state.targets.associateBy { it.nutrientKey }
     TargetsPage(title = formatDay(day).replaceFirstChar { it.uppercase() }, onBack = onBack) {
         Text(s.dayDetailTitle, color = PnColor.InkSoft, fontSize = 13.sp)
         when (state) {
-            DayTargetsState.NeedsConnection -> Note(s.needsConnection)
-            is DayTargetsState.Unsupported -> Note(s.unsupported(state.reason))
+            DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
+            is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
             else -> Unit
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            LinkAction(s.seeWeek, onClick = onOpenWeek)
-            LinkAction(s.explanationTitle, onClick = onOpenExplanation)
+            LinkAction(s.weekTitle, onClick = onOpenWeek)
+            LinkAction(s.targetsExplanationTitle, onClick = onOpenExplanation)
         }
         if (chosen.isNotEmpty()) {
-            TargetsCard(Strings.active.NUTRIENTS_SHOWN_TITLE) {
+            TargetsCard(Strings.active.nutrientsShownTitle) {
                 progressForDay(state, meals, chosen).forEachIndexed { index, p ->
                     if (index > 0) HorizontalDivider(color = PnColor.InkLine)
                     NutrientDetailRow(p, targets[p.nutrientKey], meals, onOpenWeek, onOpenTrends)
@@ -117,7 +117,7 @@ private fun NutrientDetailRow(
     onOpenWeek: () -> Unit,
     onOpenTrends: (String) -> Unit,
 ) {
-    val s = TargetStrings.active
+    val s = Strings.active
     val key = progress.nutrientKey
     Column(
         modifier = Modifier.fillMaxWidth().clickable { onOpenTrends(key) }.padding(vertical = 6.dp),
@@ -127,34 +127,35 @@ private fun NutrientDetailRow(
             if (target != null && progress.status != ProgressStatus.NO_TARGET) TargetRing(progress, target, size = 34.dp, stroke = 4.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(displayName(key), color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                val total = progress.total?.let { formatAmount(key, progress.unit, it) }
-                    ?: if (progress.isUnknown) s.unknownValue else "–"
+                val total = totalText(progress)
+                    ?: if (progress.isUnknown) s.dayDetailUnknownValue else "–"
                 val against = target?.let { " / ${targetText(it)} (${kindOf(it)})" }.orEmpty()
                 Text(total + against, color = PnColor.InkSoft, fontSize = 12.sp)
                 // Sodium itself, in mg, under the salt figure.
                 if (key == SODIUM_KEY && progress.total != null) {
-                    Text("${s.nutrientName(key)} ${formatAmount(key, progress.unit, progress.total, asSalt = false)}", color = PnColor.InkSoft, fontSize = 11.sp)
+                    Text("${s.nutrientName(key)} ${totalText(progress, asSalt = false)}", color = PnColor.InkSoft, fontSize = 11.sp)
                 }
             }
             // Unknown is never "0 % · below target": the value already reads "unknown".
             if (!progress.isUnknown || progress.status == ProgressStatus.NO_TARGET) {
-                Text(s.status(progress.status), color = PnColor.InkSoft, fontSize = 11.sp)
+                Text(s.statusName(progress.status), color = PnColor.InkSoft, fontSize = 11.sp)
             }
         }
-        if (progress.totalMeals > 0 && progress.knownMeals < progress.totalMeals) Note(s.coverage(progress.knownMeals, progress.totalMeals))
+        if (progress.totalMeals > 0 && progress.knownMeals < progress.totalMeals) Note(s.targetsCoverage(progress.knownMeals, progress.totalMeals))
         val upper = target?.upperLimit
-        if (progress.aboveUpperLimit && upper != null) Note(s.aboveUpperLimit(formatAmount(key, progress.unit, upper, asSalt = false)))
+        if (progress.aboveUpperLimit && upper != null) Note(s.targetsAboveUpperLimit(formatAmount(key, progress.unit, upper, asSalt = false)))
         val top = topContributors(meals, key)
         if (top.isNotEmpty()) {
-            Note(s.mostFrom + " " + top.joinToString(" · ") { (meal, value) -> "${meal.items.joinToString(", ") { it.label }} ${formatAmount(key, progress.unit, value)}" })
+            Note(s.dayDetailTopContributors)
+            Note(top.joinToString(" · ") { (meal, value) -> "${meal.items.joinToString(", ") { it.label }} ${formatAmount(key, progress.unit, value)}" })
         }
-        if (key in WEEKLY_KEYS) LinkAction(s.weeklyNutrientNote + " " + s.seeWeek, leadsOn = true, onClick = onOpenWeek)
+        if (key in WEEKLY_KEYS) LinkAction(s.dayDetailReadWeekly, leadsOn = true, onClick = onOpenWeek)
     }
 }
 
 @Composable
 fun WeekScreen(controller: DailyTargetsController, endDay: LocalDate, onBack: () -> Unit, onOpenTrends: (String) -> Unit) {
-    val s = TargetStrings.active
+    val s = Strings.active
     val days = (WEEK_DAYS - 1 downTo 0).map { endDay.minusDays(it) }
     val perDay = days.map { controller.stateFor(it) to controller.mealsOn(it) }
     TargetsPage(title = s.weekTitle, onBack = onBack) {
@@ -170,7 +171,7 @@ fun WeekScreen(controller: DailyTargetsController, endDay: LocalDate, onBack: ()
                         Column(modifier = Modifier.weight(1f)) {
                             Text(displayName(avg.key), color = PnColor.InkDefault, fontSize = 14.sp)
                             Note(
-                                (avg.averageTotal?.let { formatAmount(avg.key, unit, it) } ?: "–") + " · " + s.weekDays(avg.daysWithData),
+                                (avg.averageTotal?.let { formatAmount(avg.key, unit, it) } ?: "–") + " · " + s.weekDaysWithData(avg.daysWithData),
                             )
                         }
                         Text(avg.averagePercent?.let { "$it %" } ?: "", color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -185,7 +186,7 @@ private val TREND_RANGES = listOf(7, 30, 90)
 
 @Composable
 fun TrendsScreen(controller: DailyTargetsController, key: String, endDay: LocalDate, onBack: () -> Unit) {
-    val s = TargetStrings.active
+    val s = Strings.active
     var range by rememberSaveable { mutableIntStateOf(TREND_RANGES.first()) }
     val unit = TargetUnit.ofKey(key)
     val byDay = controller.mealsByDay()
@@ -195,18 +196,18 @@ fun TrendsScreen(controller: DailyTargetsController, key: String, endDay: LocalD
     val targetLine = days.map { day -> controller.stateFor(day).targets.firstOrNull { it.nutrientKey == key }?.let { it.min ?: it.max }?.let(scale) }
     TargetsPage(title = "${s.trendsTitle} · ${displayName(key)}", onBack = onBack) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TREND_RANGES.forEach { n -> ChoicePill(s.lastDays(n), selected = range == n) { range = n } }
+            TREND_RANGES.forEach { n -> ChoicePill(s.trendsRange(n), selected = range == n) { range = n } }
         }
         TargetsCard(null) {
             if (totals.all { it == null }) {
-                Note(s.noDataYet)
+                Note(s.dayDetailNothingLogged)
             } else {
                 LineChart(values = totals, line = targetLine, modifier = Modifier.fillMaxWidth().height(180.dp).semantics {
-                    contentDescription = "${displayName(key)}, ${s.lastDays(range)}"
+                    contentDescription = "${displayName(key)}, ${s.trendsRange(range)}"
                 })
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Note("● ${displayName(key)} (${if (key == SODIUM_KEY) "g" else unit.symbol})")
-                    Note("┄ ${s.targetLine}")
+                    Note("┄ ${s.trendsTarget}")
                 }
             }
         }

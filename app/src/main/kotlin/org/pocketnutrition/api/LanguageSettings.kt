@@ -6,10 +6,11 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.edit
 import java.util.Locale
+import org.pocketnutrition.core.strings.SHIPPED_CATALOG
 
 /**
- * The app's active display language: French or English, either following the device's own
- * language or pinned by an explicit choice in the "Langue"/"Language" section of `AboutScreen`.
+ * The app's active display language: one of the languages of the copy deck, either following the device's own
+ * language or pinned by an explicit choice in the "Langue"/"Language" section of Settings.
  *
  * WHY THIS IS BACKED BY `mutableStateOf`, UNLIKE [ApiSettings]
  * [ApiSettings] is read imperatively, at request time, and nothing needs to know when it changes.
@@ -41,16 +42,15 @@ object LanguageSettings {
         overrideState.value = p.getString(KEY_OVERRIDE, null)
     }
 
-    /** An explicit `"fr"`/`"en"` override, or `null` when following the device. */
+    /** The code of the language chosen by hand, or `null` when following the device. */
     val override: String? get() = overrideState.value
 
     /**
-     * What the app actually displays right now: the override when one is set, otherwise French only
-     * when the device's own language is French — English for every other device language, which is
-     * the "English unless the device is French" rule this object exists to implement.
+     * What the app displays right now: the override when one is set, otherwise the device's own language once the
+     * deck has had a complete translation of it, otherwise English.
      */
     val effective: String
-        get() = overrideState.value ?: if (Locale.getDefault().language == "fr") "fr" else "en"
+        get() = SHIPPED_CATALOG.effectiveLanguage(chosen = overrideState.value, device = Locale.getDefault().toLanguageTag())
 
     /** Sets an explicit override, or clears it back to "follow the device" when [lang] is `null`. */
     fun setOverride(lang: String?) {

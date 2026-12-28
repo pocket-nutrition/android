@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui.targets
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.ProgressTarget
 import org.pocketnutrition.core.TargetUnit
+import org.pocketnutrition.core.appLocale
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.formatNumber
@@ -45,6 +47,7 @@ import org.pocketnutrition.core.roundForUnit
 import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.model.saltGramsFromSodiumMg
 import org.pocketnutrition.ui.PnIcon
+import org.pocketnutrition.ui.Strings
 
 // Formatting and small building blocks shared by the daily-targets screens. Every figure shown is rounded
 // with the platform's half-up rule before it is formatted.
@@ -65,18 +68,18 @@ internal fun formatAmount(key: String, unit: TargetUnit, value: Double, asSalt: 
     }
 
 internal fun displayName(key: String, asSalt: Boolean = true): String =
-    if (asSalt && key == SODIUM_KEY) TargetStrings.active.salt else TargetStrings.active.nutrientName(key)
+    if (asSalt && key == SODIUM_KEY) Strings.active.nutrientsSalt else Strings.active.nutrientName(key)
 
 /** "goal", "range" or "limit", from the shape of the target; energy (min = max) is a goal, as on iOS. */
 internal fun kindOf(target: ProgressTarget): String {
-    val s = TargetStrings.active
+    val s = Strings.active
     val min = target.min
     val max = target.max
     return when {
-        min != null && max != null && min == max -> s.kindGoal
-        min != null && max != null -> s.kindRange
-        min != null -> s.kindGoal
-        else -> s.kindLimit
+        min != null && max != null && min == max -> s.targetsKindGoal
+        min != null && max != null -> s.targetsKindRange
+        min != null -> s.targetsKindGoal
+        else -> s.targetsKindLimit
     }
 }
 
@@ -100,8 +103,9 @@ internal fun targetText(target: ProgressTarget, asSalt: Boolean = true): String 
 }
 
 internal fun formatDay(day: LocalDate): String {
-    val locale = if (LanguageSettings.effective == "en") Locale.US else Locale.FRANCE
-    return SimpleDateFormat("EEEE d MMMM", locale).format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
+    val locale = appLocale(LanguageSettings.effective)
+    val pattern = if (locale.language in setOf("en", "fr")) "EEEE d MMMM" else DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
+    return SimpleDateFormat(pattern, locale).format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
 }
 
 /** A full-screen page with the app's header style and a scrolling body. */
@@ -126,7 +130,7 @@ internal fun TargetsPage(title: String, onBack: () -> Unit, content: @Composable
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             TextButton(onClick = onBack) {
-                Text(TargetStrings.active.close, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
+                Text(Strings.active.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
             }
         }
         Column(

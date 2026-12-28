@@ -47,11 +47,11 @@ fun slotFoods(meals: List<SavedMeal>, slot: MealSlot, zone: ZoneId = ZoneId.syst
         .flatMap { meal -> meal.items.map { SlotFood(meal.id, it, isAwaitingFigures(it, meal)) } }
 
 /**
- * A record still waiting for its figures (`pending`, totals all zero: a food just added or edited, not computed
- * yet). Left out of the day's and the slot's sums, so a slot holding only such foods shows no "0 kcal" and no
+ * A record still waiting for its figures (`pending`, totals unknown: a food just added or edited, not computed
+ * yet; an older version wrote zeros). Left out of the day's and the slot's sums, so a slot holding only such foods shows no "0 kcal" and no
  * "P 0 g". As iOS `MealRecordPayload.isAwaitingFigures`.
  */
-val SavedMeal.isAwaitingFigures: Boolean get() = isPending && totals == Macros.Zero
+val SavedMeal.isAwaitingFigures: Boolean get() = isPending && (totals == Macros.Unknown || totals == Macros.Zero)
 
 /** Whether a food waits for the server: its record is `pending` and the food has no figures of its own. */
 fun isAwaitingFigures(item: MealItem, meal: SavedMeal): Boolean = meal.isPending && foodFigures(item) == null
@@ -72,22 +72,38 @@ fun mealHolding(itemId: String, meals: List<SavedMeal>): SavedMeal? =
 // ── Figures ──────────────────────────────────────────────────────────────────
 
 /**
- * What a food contributes to its meal's totals, from its own figures: its macros, a quick add's typed energy,
+ * What a food knows of its own energy and macros: the server's figures, a quick add's typed energy only,
  * nothing for a food the server could not compute. Null for a computed food saved without per-food macros (a
  * meal saved before them): its share of the meal is not known.
  */
 fun foodFigures(item: MealItem): Macros? {
-    if (!item.available) return Macros.Zero
-    if (item.ingredientId == null && item.energyKcal != null) return Macros(item.energyKcal, 0.0, 0.0, 0.0)
+    if (!item.available) return Macros.Unknown
+    if (item.ingredientId == null && item.energyKcal != null) return Macros(energyKcal = item.energyKcal)
     return item.macros
 }
 
 /** A meal's totals summed from its foods' own figures; null when one food's share is not known. */
 fun figureTotals(items: List<MealItem>): Macros? {
-    var sum = Macros.Zero
+    var sum = Macros.Unknown
     for (item in items) sum += foodFigures(item) ?: return null
     return sum
 }
+
+/**
+ * A meal's energy and macros: from its foods' own figures, so that a quick add saved with zeros by an older version
+ * still knows its energy only, else its saved totals. As iOS `recordTotals`.
+ */
+fun recordTotals(meal: SavedMeal): Macros =
+    if (meal.items.isEmpty()) meal.totals else figureTotals(meal.items) ?: meal.totals
+
+/**
+ * Whether a food carries the note "Données incomplètes": the server answered, but its energy, protein, fat or
+ * carbohydrate is unknown. Never a quick add, nor an unavailable food, which has its own text.
+ */
+val MealItem.hasIncompleteFigures: Boolean get() = available && !isQuickAdd && macros?.isIncomplete == true
+
+/** The server answered and does not know this food's energy: "—", not "calcul…" nor nothing. */
+val MealItem.isEnergyUnknown: Boolean get() = available && !isQuickAdd && macros != null && macros.energyKcal == null
 
 /** The server's answer for one food of a meal (`POST /nutrition`, per item). */
 data class FoodAnswer(val isAvailable: Boolean, val macros: Macros, val nutrients: Map<String, Double>) {
@@ -107,12 +123,12 @@ fun requestedFoods(meal: SavedMeal): List<MealItem> = meal.items.filterNot { it.
 fun answering(meal: SavedMeal, answers: List<FoodAnswer>, updatedAtEpochMs: Long): SavedMeal? {
     if (answers.size != requestedFoods(meal).size) return null
     val remaining = answers.iterator()
-    var totals = Macros.Zero
+    var totals = Macros.Unknown
     var nutrients = emptyMap<String, Double>()
     val items = meal.items.map { item ->
         if (item.isQuickAdd) {
             val energy = item.energyKcal ?: 0.0
-            totals += Macros(energy, 0.0, 0.0, 0.0)
+            totals += Macros(energyKcal = energy)
             nutrients = sumNutrients(nutrients, mapOf("energyKcal" to energy))
             return@map item
         }
@@ -167,12 +183,12 @@ fun addingFoods(
             val energy = item.energyKcal ?: 0.0
             SavedMeal(
                 id = newId(), savedAtEpochMs = savedAt, updatedAtEpochMs = nowEpochMs, items = listOf(item),
-                totals = Macros(energy, 0.0, 0.0, 0.0), slot = slot, nutrients = mapOf("energyKcal" to energy),
+                totals = Macros(energyKcal = energy), slot = slot, nutrients = mapOf("energyKcal" to energy),
             )
         } else {
             SavedMeal(
                 id = newId(), savedAtEpochMs = savedAt, updatedAtEpochMs = nowEpochMs, items = listOf(item.awaitingFigures()),
-                totals = Macros.Zero, slot = slot, nutrients = null, pending = true,
+                totals = Macros.Unknown, slot = slot, nutrients = null, pending = true,
             )
         }
     },
@@ -181,7 +197,7 @@ fun addingFoods(
 // ── Editing, deleting ────────────────────────────────────────────────
 
 /**
- * A food's portion or cooking changed in its sheet. In a record of that one food, the record is rewritten
+ * A food's portion or cooking changed in its editor. In a record of that one food, the record is rewritten
  * `pending`, the food without figures. In an older meal of several foods, the food is split out into its own
  * `pending` record [newMealId], in the same slot and at the same time, and the meal goes on without it (as
  * [removingFood]). Null when the food is not in the meal, or is a quick add (nothing to compute).
@@ -197,14 +213,14 @@ fun editingFood(
     val edited = item.awaitingFigures()
     if (meal.items.size == 1) {
         val rewritten = meal.copy(
-            items = listOf(edited), totals = Macros.Zero, nutrients = null, updatedAtEpochMs = nowEpochMs, pending = true,
+            items = listOf(edited), totals = Macros.Unknown, nutrients = null, updatedAtEpochMs = nowEpochMs, pending = true,
         )
         return JournalPatch(upserts = listOf(rewritten))
     }
     val patch = removingFood(item.id, meal, nowEpochMs) ?: return null
     val split = SavedMeal(
         id = newMealId, savedAtEpochMs = meal.savedAtEpochMs, updatedAtEpochMs = nowEpochMs, items = listOf(edited),
-        totals = Macros.Zero, slot = meal.effectiveSlot(zone), nutrients = null, pending = true,
+        totals = Macros.Unknown, slot = meal.effectiveSlot(zone), nutrients = null, pending = true,
     )
     return patch.copy(upserts = patch.upserts + split)
 }
@@ -319,8 +335,10 @@ private fun MealItem.awaitingFigures(): MealItem = copy(macros = null, available
 
 /** Never below zero: a meal's figures, rounded when they were saved, can be a hair under one food's. */
 private fun Macros.minusFloored(other: Macros) = Macros(
-    energyKcal = maxOf(0.0, energyKcal - other.energyKcal),
-    proteinG = maxOf(0.0, proteinG - other.proteinG),
-    carbohydratesG = maxOf(0.0, carbohydratesG - other.carbohydratesG),
-    fatG = maxOf(0.0, fatG - other.fatG),
+    energyKcal = minusFloored(energyKcal, other.energyKcal),
+    proteinG = minusFloored(proteinG, other.proteinG),
+    carbohydratesG = minusFloored(carbohydratesG, other.carbohydratesG),
+    fatG = minusFloored(fatG, other.fatG),
 )
+
+private fun minusFloored(value: Double?, other: Double?): Double? = value?.let { maxOf(0.0, it - (other ?: 0.0)) }

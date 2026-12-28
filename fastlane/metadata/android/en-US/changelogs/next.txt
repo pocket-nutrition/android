@@ -1,0 +1,7 @@
+- Creating an encrypted vault works again
+- Portions weighed after cooking count their real weight
+- A page for each meal; dictated meals list the foods to check
+- Alcohol is counted; unknown values are no longer shown as 0
+- Set up your own server from a link or a QR code
+- More than ten national food tables, credited in About
+- Reports need a vault account and stay private

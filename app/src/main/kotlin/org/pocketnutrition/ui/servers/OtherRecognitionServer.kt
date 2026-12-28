@@ -35,9 +35,9 @@ private fun refusalText(result: RecognitionSettings.SaveResult): String? {
     val strings = Strings.active
     return when (result) {
         RecognitionSettings.SaveResult.SAVED -> null
-        RecognitionSettings.SaveResult.KEY_INVALID -> strings.VOICE_KEY_INVALID
-        RecognitionSettings.SaveResult.URL_INVALID -> strings.SERVERS_ADDRESS_INVALID
-        RecognitionSettings.SaveResult.STORAGE_FAILED -> strings.SERVERS_KEY_SAVE_FAILED
+        RecognitionSettings.SaveResult.KEY_INVALID -> strings.serversKeyInvalid
+        RecognitionSettings.SaveResult.URL_INVALID -> strings.serversAddressInvalid
+        RecognitionSettings.SaveResult.STORAGE_FAILED -> strings.serversKeySaveFailed
     }
 }
 
@@ -60,8 +60,8 @@ internal fun OtherRecognitionServer(canGoBackToOfficial: Boolean, onServerChange
     // The key lives behind the Keystore: never touched on the main thread.
     LaunchedEffect(Unit) { hasKey = withContext(Dispatchers.IO) { RecognitionSettings.hasApiKey } }
 
-    FoldingCard(strings.SERVERS_OTHER_SERVER, strings.SERVERS_OTHER_SERVER_HINT) {
-        FieldLabel(strings.SERVERS_ADDRESS_LABEL)
+    FoldingCard(strings.serversOtherServer, strings.serversOtherServerHint) {
+        FieldLabel(strings.serversAddressLabel)
         OutlinedTextField(
             value = url,
             onValueChange = {
@@ -73,14 +73,14 @@ internal fun OtherRecognitionServer(canGoBackToOfficial: Boolean, onServerChange
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
-        FieldLabel(strings.SERVERS_API_KEY_LABEL)
+        FieldLabel(strings.serversApiKeyLabel)
         OutlinedTextField(
             value = key,
             onValueChange = {
                 key = it
                 message = null
             },
-            placeholder = if (hasKey) ({ Text(strings.SERVERS_KEY_KEEP_HINT) }) else null,
+            placeholder = if (hasKey) ({ Text(strings.serversKeyKeepHint) }) else null,
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
@@ -90,9 +90,9 @@ internal fun OtherRecognitionServer(canGoBackToOfficial: Boolean, onServerChange
             ),
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(strings.SERVERS_OWN_SERVER_TRUST_HINT, color = PnColor.InkSoft, fontSize = 13.sp)
+        Text(strings.serversOwnServerTrustHint, color = PnColor.InkSoft, fontSize = 13.sp)
         message?.let { Text(it.text, color = if (it.isError) PnColor.StatusBad else PnColor.StatusOk, fontSize = 12.sp) }
-        PrimaryButton(text = strings.SERVERS_SAVE, onClick = {
+        PrimaryButton(text = strings.serversSave, onClick = {
             val urlToSave = url
             val keyToSave = key
             scope.launch {
@@ -105,7 +105,7 @@ internal fun OtherRecognitionServer(canGoBackToOfficial: Boolean, onServerChange
                 url = urlToSave.trim()
                 key = ""
                 hasKey = withContext(Dispatchers.IO) { RecognitionSettings.hasApiKey }
-                message = SaveMessage(strings.SERVERS_SAVED, isError = false)
+                message = SaveMessage(strings.serversSaved, isError = false)
                 onServerChanged()
                 // A server was just added: what it says about itself is asked at once.
                 val config = withContext(Dispatchers.IO) { RecognitionSettings.config }

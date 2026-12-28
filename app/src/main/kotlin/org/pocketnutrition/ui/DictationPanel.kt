@@ -98,16 +98,16 @@ internal fun DictationPanel(host: CaptureHost, slotName: String) {
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = PnColor.BrandLeafDeep, contentColor = PnColor.InkOnInverse),
             ) {
-                Text(strings.DICTATION_SEND, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                Text(strings.dictationSend, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             }
             TextButton(
                 onClick = host::tapErase,
                 modifier = Modifier
                     .padding(top = 6.dp)
                     .heightIn(min = 48.dp)
-                    .semantics { contentDescription = strings.DICTATION_ERASE_A11Y },
+                    .semantics { contentDescription = strings.dictationEraseA11y },
             ) {
-                Text(strings.DICTATION_ERASE, color = PnColor.StatusBad, fontSize = 17.sp)
+                Text(strings.dictationErase, color = PnColor.StatusBad, fontSize = 17.sp)
             }
         }
     }
@@ -134,7 +134,7 @@ private fun PanelTitle(title: String) {
 @Composable
 private fun PanelHint(nearLimit: Boolean) {
     val strings = Strings.active
-    val text = if (nearLimit) strings.DICTATION_HINT_LIMIT else strings.DICTATION_HINT
+    val text = if (nearLimit) strings.dictationHintLimit else strings.dictationHint
     val spoken = if (nearLimit) "${strings.dictationRemainingA11y(WARNING_REMAINING)} $text" else text
     Text(
         text,
@@ -243,13 +243,13 @@ private fun EraseConfirmDialog(host: CaptureHost) {
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = host::keepRecording,
-        title = { Text(strings.DICTATION_ERASE_CONFIRM_TITLE, color = PnColor.InkDefault) },
-        text = { Text(strings.DICTATION_ERASE_CONFIRM_BODY, color = PnColor.InkSoft) },
+        title = { Text(strings.dictationEraseConfirmTitle, color = PnColor.InkDefault) },
+        text = { Text(strings.dictationEraseConfirmBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = host::confirmErase) { Text(strings.DICTATION_ERASE, color = PnColor.StatusBad) }
+            TextButton(onClick = host::confirmErase) { Text(strings.dictationErase, color = PnColor.StatusBad) }
         },
         dismissButton = {
-            TextButton(onClick = host::keepRecording) { Text(strings.DICTATION_ERASE_KEEP, color = PnColor.InkSoft) }
+            TextButton(onClick = host::keepRecording) { Text(strings.dictationEraseKeep, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

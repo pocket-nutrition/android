@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.core
 
+import org.pocketnutrition.core.strings.AppTexts
+
 // Aujourd'hui's figures (meal-logging topics 1, 1b and 1d): the day's key kcal figure, salt from sodium, the
 // value text of each nutrient line of "Bilan du jour", and which lines the card draws. Ported from the
 // sandbox reference (`todayCard.ts`), mirrored by iOS `TodayCard.swift`; the `kcal-figure`,
@@ -51,6 +53,21 @@ fun kcalFigure(consumedKcal: Double, targetKcal: Double?): KcalFigure {
     }
 }
 
+/** The key figure's two numbers as they print, without their unit. */
+data class KcalFigureTexts(val kcal: String, val consumed: String)
+
+/**
+ * "≥" goes on what was eaten, and on the kcal past the target, which are then a minimum too. The kcal left are a
+ * difference, not a sum: they stay plain. Both are "—" when no food of the day knows its energy.
+ */
+fun kcalFigureTexts(figure: KcalFigure, eaten: NutrientSum, lang: String): KcalFigureTexts {
+    if (eaten.total == null) return KcalFigureTexts(UNKNOWN_FIGURE, UNKNOWN_FIGURE)
+    return KcalFigureTexts(
+        kcal = formatWhole(figure.kcal, lang, eaten.minimum && figure.kind != KcalFigure.Kind.REMAINING),
+        consumed = formatWhole(figure.consumedKcal, lang, eaten.minimum),
+    )
+}
+
 // ── Salt ────────────────────────────────────────────────────────────────────
 
 /** Salt in grams from sodium in mg: sodiumMg x 2.5 / 1000, in that order, rounded half-up to one decimal. */
@@ -86,8 +103,15 @@ private fun lineUnit(key: String): String = when {
  * kcal and g whole, mg and µg one decimal, all half-up; sodium becomes salt in g, one decimal (its target
  * too). Unknown total: "—". No target: "17 g". Limit (max only): "0,5 g · limite 5 g". Any other target:
  * "17 / 25 g" against min, else max, the same reference as day-progress's percent.
+ * A total that is only a minimum ([nutrientSum]) gets "≥" in front: "≥ 17 / 25 g".
  */
-fun nutrientLine(lang: String, nutrientKey: String, total: Double?, target: LineTarget?): NutrientLine {
+fun nutrientLine(
+    lang: String,
+    nutrientKey: String,
+    total: Double?,
+    target: LineTarget?,
+    minimum: Boolean = false,
+): NutrientLine {
     val isSalt = nutrientKey == "sodiumMg"
     val unit = if (isSalt) "g" else lineUnit(nutrientKey)
     fun round(value: Double): Double = when {
@@ -99,14 +123,15 @@ fun nutrientLine(lang: String, nutrientKey: String, total: Double?, target: Line
     val min = target?.min
     val max = target?.max
 
-    if (total == null) return NutrientLine("—", bar = false, limit = false)
-    if (min == null && max == null) return NutrientLine("${show(total)}\u00A0$unit", bar = false, limit = false)
+    if (total == null) return NutrientLine(UNKNOWN_FIGURE, bar = false, limit = false)
+    val eaten = minimumText(show(total), minimum)
+    if (min == null && max == null) return NutrientLine("$eaten\u00A0$unit", bar = false, limit = false)
     if (min == null && max != null) {
-        val word = if (lang == "en") "limit" else "limite"
-        return NutrientLine("${show(total)}\u00A0$unit · $word ${show(max)}\u00A0$unit", bar = true, limit = true)
+        val text = AppTexts(lang).dayCardLineLimit(value = "$eaten\u00A0$unit", limit = "${show(max)}\u00A0$unit")
+        return NutrientLine(text, bar = true, limit = true)
     }
     val reference = min ?: max ?: 0.0
-    return NutrientLine("${show(total)} / ${show(reference)}\u00A0$unit", bar = true, limit = false)
+    return NutrientLine("$eaten / ${show(reference)}\u00A0$unit", bar = true, limit = false)
 }
 
 // ── Card lines ──────────────────────────────────────────────────────────────
@@ -141,11 +166,6 @@ fun cardLines(chosen: List<String>, lang: String): CardLines {
     val keys = chosen.filter { it != "energyKcal" }.distinct()
     val shown = keys.take(MAX_CARD_LINES)
     val hidden = keys.size - shown.size
-    val english = lang == "en"
-    val more = when (hidden) {
-        0 -> null
-        1 -> if (english) "See 1 more" else "Voir l’autre"
-        else -> if (english) "See $hidden more" else "Voir les $hidden autres"
-    }
+    val more = if (hidden == 0) null else AppTexts(lang).dayCardSeeOthers(hidden)
     return CardLines(if (keys.size <= 3) CardLines.Layout.COMPACT else CardLines.Layout.LIST, shown, hidden, more)
 }

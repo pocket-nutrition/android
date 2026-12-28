@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.InputStream
 
 class PhotoMediaTest {
 
@@ -47,5 +48,25 @@ class PhotoMediaTest {
         assertEquals(2, photoSampleSize(4032, 3024))
         assertEquals(1, photoSampleSize(1500, 1000))
         assertEquals(4, photoSampleSize(4096, 3072))
+    }
+
+    @Test
+    fun `a readable photo is measured, then decoded from a second stream at the matching subsampling`() {
+        val streams = mutableListOf<InputStream>()
+        val decoded = decodeSampled(
+            open = { byteArrayOf(1).inputStream().also { streams += it } },
+            readSize = { 4096 to 3072 },
+            decode = { stream, sample -> "bitmap/$sample from stream ${streams.indexOf(stream)}" },
+        )
+        assertEquals("bitmap/4 from stream 1", decoded)
+    }
+
+    @Test
+    fun `a photo that cannot be opened, measured or decoded gives nothing`() {
+        val open = { byteArrayOf(1).inputStream() }
+        assertNull(decodeSampled(open = { null }, readSize = { 10 to 10 }, decode = { _, _ -> "bitmap" }))
+        // What Android reports for a file that is not an image.
+        assertNull(decodeSampled(open = open, readSize = { -1 to -1 }, decode = { _, _ -> "bitmap" }))
+        assertNull(decodeSampled<String>(open = open, readSize = { 10 to 10 }, decode = { _, _ -> null }))
     }
 }

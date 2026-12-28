@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.sumNutrients
 
@@ -41,10 +42,13 @@ class UnavailableItemTest {
     }
 
     @Test
-    fun `meal totals and nutrients ignore an unavailable item`() {
+    fun `an unavailable item adds nothing to the totals, and makes them a minimum`() {
         val unknown = rice(available = false)
         val profiles = listOf(rice(), unknown)
-        assertEquals(Macros.of(rice()), Macros.sumOf(profiles))
+        val sums = MacroSums.of(profiles)
+        assertEquals(NutrientSum(rice().energyKcal, minimum = true), sums.energyKcal)
+        assertEquals(NutrientSum(rice().proteinG, minimum = true), sums.proteinG)
+        assertEquals(NutrientSum(null, minimum = false), MacroSums.of(listOf(unknown)).energyKcal)
         assertEquals(rice().nutrients(), profiles.map { it.nutrients() }.fold(emptyMap(), ::sumNutrients))
     }
 

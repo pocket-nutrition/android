@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 /**
  * Turns a picked or taken photo into the JPEG sent for analysis.
@@ -20,10 +21,7 @@ object PhotoEncoder {
     private const val QUALITY = 80
 
     fun jpeg(resolver: ContentResolver, uri: Uri): ByteArray? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        val options = BitmapFactory.Options().apply { inSampleSize = photoSampleSize(bounds.outWidth, bounds.outHeight) }
-        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+        val decoded = decodeSampled({ resolver.openInputStream(uri) }, ::readSize, ::decode) ?: return null
         val rotation = resolver.openInputStream(uri)?.use { rotationDegrees(ExifInterface(it)) } ?: 0
         val (width, height) = photoTargetSize(decoded.width, decoded.height) ?: return null
         val matrix = Matrix().apply {
@@ -36,6 +34,15 @@ object PhotoEncoder {
             out.toByteArray()
         }
     }.getOrNull()
+
+    private fun readSize(stream: InputStream): Pair<Int, Int> {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(stream, null, bounds)
+        return bounds.outWidth to bounds.outHeight
+    }
+
+    private fun decode(stream: InputStream, sampleSize: Int): Bitmap? =
+        BitmapFactory.decodeStream(stream, null, BitmapFactory.Options().apply { inSampleSize = sampleSize })
 
     private fun rotationDegrees(exif: ExifInterface): Int =
         when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {

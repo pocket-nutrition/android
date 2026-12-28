@@ -46,7 +46,6 @@ import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.Strings
-import org.pocketnutrition.ui.targets.TargetStrings
 
 /**
  * A screen of the Servers sub-menu: a back arrow and the serif title, as Nutriments affichés, then a scrolling
@@ -64,7 +63,7 @@ internal fun ServersSubScreen(title: String, onBack: () -> Unit, content: @Compo
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = TargetStrings.active.back }) {
+            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = Strings.active.questionnaireBack }) {
                 PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 24.dp)
             }
             Text(
@@ -122,8 +121,8 @@ internal fun StatusChip(text: String, tone: ChipTone, locked: Boolean = false) {
 internal fun ServerStatusChip(status: ServerStatus) {
     val strings = Strings.active
     when (status) {
-        ServerStatus.OFFICIAL -> StatusChip(strings.SERVERS_STATUS_OFFICIAL, ChipTone.OK)
-        ServerStatus.CUSTOM -> StatusChip(strings.SERVERS_STATUS_CUSTOM, ChipTone.WARN)
+        ServerStatus.OFFICIAL -> StatusChip(strings.serversStatusOfficial, ChipTone.OK)
+        ServerStatus.CUSTOM -> StatusChip(strings.serversStatusCustom, ChipTone.WARN)
     }
 }
 
@@ -180,7 +179,7 @@ internal fun FoldingCard(
 internal fun AddressBlock(host: String, status: ServerStatus) {
     Row(verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(Strings.active.SERVERS_ADDRESS_LABEL, color = PnColor.InkSoft, fontSize = 13.sp)
+            Text(Strings.active.serversAddressLabel, color = PnColor.InkSoft, fontSize = 13.sp)
             Text(host, color = PnColor.InkDefault, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         ServerStatusChip(status)
@@ -206,6 +205,6 @@ internal fun BackToOfficialButton(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PnIcon(R.drawable.ic_undo, tint = PnColor.BrandLeaf, size = 18.dp)
-        Text(Strings.active.SERVERS_BACK_TO_OFFICIAL, color = PnColor.BrandLeaf, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(Strings.active.serversBackToOfficial, color = PnColor.BrandLeaf, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }

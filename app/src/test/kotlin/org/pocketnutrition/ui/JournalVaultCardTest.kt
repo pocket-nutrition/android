@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.pocketnutrition.ui.vault.VaultEn
-import org.pocketnutrition.ui.vault.VaultFr
+import org.pocketnutrition.EN_TEXTS
+import org.pocketnutrition.FR_TEXTS
 
 /** The journal's card offering the vault, under iOS's conditions and in its words. */
 class JournalVaultCardTest {
@@ -25,10 +25,10 @@ class JournalVaultCardTest {
 
     @Test
     fun `the card reads as on iOS`() {
-        assertEquals("Activez votre coffre-fort", VaultFr.journalCardTitle)
-        assertEquals("Activer", VaultFr.journalCardAction)
-        assertEquals("Plus tard", VaultFr.journalCardLater)
-        assertEquals("Activate your vault", VaultEn.journalCardTitle)
-        assertEquals("Not now", VaultEn.journalCardLater)
+        assertEquals("Activez votre coffre-fort", FR_TEXTS.journalVaultCardTitle)
+        assertEquals("Activer", FR_TEXTS.journalVaultCardAction)
+        assertEquals("Plus tard", FR_TEXTS.journalVaultCardLater)
+        assertEquals("Activate your vault", EN_TEXTS.journalVaultCardTitle)
+        assertEquals("Not now", EN_TEXTS.journalVaultCardLater)
     }
 }

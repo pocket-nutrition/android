@@ -7,6 +7,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.pocketnutrition.EN_TEXTS
+import org.pocketnutrition.FR_TEXTS
+import org.pocketnutrition.core.strings.AppTexts
 
 /**
  * Guards the about screen's two claims that go stale by themselves.
@@ -22,10 +25,10 @@ import org.junit.Test
  * dependency group nobody has mapped fails here, naming the group, rather than shipping an
  * attribution list that quietly omits it.
  *
- * The second claim is subtler: [AppStrings.ABOUT_PRIVACY_SUMMARY] on its own reads as "nothing ever
+ * The second claim is subtler: [AppTexts.aboutPrivacySummary] on its own reads as "nothing ever
  * leaves the phone", which is false — the app searches and analyses over the network, and with a vault
  * account it sends recordings, photos and an encrypted copy of the journal. It is only honest beside
- * [AppStrings.ABOUT_PRIVACY_NETWORK] and [AppStrings.ABOUT_PRIVACY_VAULT]. A well-meaning edit that
+ * [AppTexts.aboutPrivacyNetwork] and [AppTexts.aboutPrivacyVault]. A well-meaning edit that
  * trims the screen to one line would turn a true summary into a false privacy claim, so the three
  * paragraphs are asserted rather than trusted.
  *
@@ -109,8 +112,8 @@ class AboutScreenTest {
 
     @Test
     fun `the third-party list is worded in the language of the app`() {
-        val french = thirdPartyLines(FrStrings)
-        val english = thirdPartyLines(EnStrings)
+        val french = thirdPartyLines(FR_TEXTS)
+        val english = thirdPartyLines(EN_TEXTS)
 
         assertEquals("AndroidX et Jetpack Compose (dont CameraX) — Apache License 2.0", french.first())
         assertEquals("AndroidX and Jetpack Compose (including CameraX) — Apache License 2.0", english.first())
@@ -128,7 +131,7 @@ class AboutScreenTest {
         // From `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` and the native
         // libraries inside the AARs (libsodium in lazysodium, libffi in JNA's dispatcher, libyuv in
         // CameraX core). A transitive dependency is invisible to the catalogue check above.
-        val rendered = thirdPartyLines(EnStrings).joinToString(" ")
+        val rendered = thirdPartyLines(EN_TEXTS).joinToString(" ")
         listOf(
             "AndroidX", "CameraX", "Kotlin", "kotlinx.coroutines", "kotlinx.serialization", "Compose Multiplatform",
             "JetBrains Java Annotations", "Coil", "Accompanist", "OkHttp", "Okio", "ZXing", "JNA",
@@ -154,11 +157,21 @@ class AboutScreenTest {
     @Test
     fun `the data sources carry each licence's credit and link, in both languages`() {
         LANGUAGES.forEach { strings ->
-            val credits = strings.ABOUT_SOURCES.joinToString(" ")
+            val credits = strings.aboutSources.joinToString(" ")
             listOf(
                 "https://ciqual.anses.fr",
                 "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
                 "https://fdc.nal.usda.gov",
+                "https://www.blsdb.de",
+                "https://www.rivm.nl/en/dutch-food-composition-database",
+                "https://www.matvaretabellen.no/en/",
+                "https://www.livsmedelsverket.se/",
+                "https://doi.org/10.11583/DTU.32312844",
+                "https://fineli.fi/",
+                "https://matis.is/",
+                "https://www.alimentinutrizione.it",
+                "https://www.efsa.europa.eu/en/microstrategy/food-composition-data-2026",
+                "https://creativecommons.org/licenses/by/4.0/",
                 "https://world.openfoodfacts.org",
                 "https://opendatacommons.org/licenses/odbl/1-0/",
                 "https://creativecommons.org/licenses/by-sa/3.0/",
@@ -166,31 +179,31 @@ class AboutScreenTest {
             ).forEach { expected -> assertTrue("data sources lack $expected", credits.contains(expected)) }
             // The photos are CC BY-SA, not ODbL: the credit names both, the photos under CC BY-SA.
             assertTrue(credits.contains("CC BY-SA"))
-            assertTrue(strings.ABOUT_SOURCES_NO_ENDORSEMENT.contains("Pocket Nutrition"))
+            assertTrue(strings.aboutSourcesNoEndorsement.contains("Pocket Nutrition"))
         }
     }
 
     @Test
     fun `the licence card links the MPL and names the servers' licence in the settled wording`() {
         LANGUAGES.forEach { strings ->
-            assertTrue(strings.ABOUT_LICENCE_BODY.contains("(https://www.mozilla.org/MPL/2.0/)"))
-            assertTrue(strings.ABOUT_LICENCE_SERVERS.contains("https://www.gnu.org/licenses/agpl-3.0.html"))
-            assertTrue(strings.ABOUT_LICENCE_SERVERS.contains("https://github.com/pocket-nutrition"))
-            assertTrue(strings.ABOUT_LAZYSODIUM_SOURCE.contains("https://github.com/terl/lazysodium-android"))
-            assertTrue(strings.ABOUT_WORDLIST_CREDIT.contains("© Electronic Frontier Foundation"))
-            assertTrue(strings.ABOUT_WORDLIST_CREDIT.contains("(https://www.eff.org/dice)"))
-            assertTrue(strings.ABOUT_WORDLIST_CREDIT.contains("(https://creativecommons.org/licenses/by/3.0/us/)"))
+            assertTrue(strings.aboutLicenceBody.contains("(https://www.mozilla.org/MPL/2.0/)"))
+            assertTrue(strings.aboutLicenceServers.contains("https://www.gnu.org/licenses/agpl-3.0.html"))
+            assertTrue(strings.aboutLicenceServers.contains("https://github.com/pocket-nutrition"))
+            assertTrue(strings.aboutLazysodiumSource.contains("https://github.com/terl/lazysodium-android"))
+            assertTrue(strings.aboutWordlistCredit.contains("© Electronic Frontier Foundation"))
+            assertTrue(strings.aboutWordlistCredit.contains("(https://www.eff.org/dice)"))
+            assertTrue(strings.aboutWordlistCredit.contains("(https://creativecommons.org/licenses/by/3.0/us/)"))
         }
-        assertTrue(EnStrings.ABOUT_LICENCE_SERVERS.contains("GNU Affero General Public License v3 or later"))
-        assertTrue(FrStrings.ABOUT_LICENCE_SERVERS.contains("GNU Affero General Public License v3 ou ultérieure"))
+        assertTrue(EN_TEXTS.aboutLicenceServers.contains("GNU Affero General Public License v3 or later"))
+        assertTrue(FR_TEXTS.aboutLicenceServers.contains("GNU Affero General Public License v3 ou ultérieure"))
     }
 
     @Test
     fun `every link in the About copy parses as a link`() {
         val markdown = LANGUAGES.flatMap { strings ->
-            strings.ABOUT_SOURCES + listOf(
-                strings.ABOUT_LICENCE_BODY, strings.ABOUT_LICENCE_SERVERS,
-                strings.ABOUT_LAZYSODIUM_SOURCE, strings.ABOUT_WORDLIST_CREDIT,
+            strings.aboutSources + listOf(
+                strings.aboutLicenceBody, strings.aboutLicenceServers,
+                strings.aboutLazysodiumSource, strings.aboutWordlistCredit,
             )
         }
         markdown.forEach { text ->
@@ -219,19 +232,19 @@ class AboutScreenTest {
     @Test
     fun `the privacy text says there is an optional account, in both languages`() {
         // It read "No account" / "Aucun compte" long after the cloud vault shipped.
-        assertFalse(EnStrings.ABOUT_PRIVACY_SUMMARY.contains("No account", ignoreCase = true))
-        assertFalse(FrStrings.ABOUT_PRIVACY_SUMMARY.contains("Aucun compte", ignoreCase = true))
-        assertTrue(EnStrings.ABOUT_PRIVACY_SUMMARY.contains("vault account is optional"))
-        assertTrue(FrStrings.ABOUT_PRIVACY_SUMMARY.contains("compte coffre-fort dans le cloud est facultatif"))
+        assertFalse(EN_TEXTS.aboutPrivacySummary.contains("No account", ignoreCase = true))
+        assertFalse(FR_TEXTS.aboutPrivacySummary.contains("Aucun compte", ignoreCase = true))
+        assertTrue(EN_TEXTS.aboutPrivacySummary.contains("vault account is optional"))
+        assertTrue(FR_TEXTS.aboutPrivacySummary.contains("compte coffre-fort dans le cloud est facultatif"))
     }
 
     @Test
     fun `the privacy text covers voice recordings and meal photos, in both languages`() {
         listOf("voice recording", "meal photo", "48 hours", "7 days").forEach { fact ->
-            assertTrue("the English privacy text no longer mentions: $fact", EnStrings.ABOUT_PRIVACY_VAULT.contains(fact))
+            assertTrue("the English privacy text no longer mentions: $fact", EN_TEXTS.aboutPrivacyVault.contains(fact))
         }
         listOf("enregistrement vocal", "photo de repas", "48 heures", "7 jours").forEach { fact ->
-            assertTrue("the French privacy text no longer mentions: $fact", FrStrings.ABOUT_PRIVACY_VAULT.contains(fact))
+            assertTrue("the French privacy text no longer mentions: $fact", FR_TEXTS.aboutPrivacyVault.contains(fact))
         }
     }
 
@@ -252,7 +265,7 @@ class AboutScreenTest {
     private companion object {
         val GROUP_RE = Regex("""group\s*=\s*"([^"]+)"""")
 
-        val LANGUAGES = listOf(FrStrings, EnStrings)
+        val LANGUAGES = listOf(FR_TEXTS, EN_TEXTS)
 
         /** "et" and "dont" as whole words: what joined the names when the list was French only. */
         val FRENCH_JOINING_WORD = Regex("""\b(et|dont)\b""")

@@ -108,8 +108,9 @@ data class AddItem(
  * WEIGHT SEMANTICS, WHICH ARE THE EASY THING TO GET WRONG
  * [quantity] alone is ambiguous — [measuredState] says whether it is a raw or a cooked weight, and
  * [basePortionG] is always the raw anchor the portion controls scale from. A yield factor converts
- * between the two and is applied in exactly one direction: raw base to cooked weight. Read [quantity]
- * without [measuredState] and you will eventually divide by a yield factor twice.
+ * between the two: a portion given cooked is divided by it once, when the row is built, and the raw
+ * base is multiplied by it to show a cooked weight. Read [quantity] without [measuredState] and you will
+ * eventually divide by a yield factor twice.
  *
  * A `data class` with `copy()` is the direct equivalent of the reference implementation's
  * `{ ...ingredient, quantity }`, and keeps [applyMethodChange] from restating seventeen constructor
@@ -128,8 +129,8 @@ data class MealIngredient(
     /** The raw anchor. Never a cooked weight, whatever [measuredState] says about [quantity]. */
     val basePortionG: Double,
     /**
-     * Multiplier on [basePortionG]. `1` means "one portion"; `0` means the user typed a weight
-     * directly and the portion ladder no longer describes this row — which is why every branch of
+     * Multiplier on [basePortionG]. `1` means "one portion"; `0` means the weight was typed
+     * or comes from a recipe, and the portion ladder no longer describes this row — which is why every branch of
      * [applyMethodChange] tests `> 0` rather than truthiness.
      */
     val portionFactor: Double,

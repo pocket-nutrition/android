@@ -78,13 +78,13 @@ sealed interface CameraPermissionDialog {
 fun CameraPrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.SCAN_EXPLAIN_TITLE, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.SCAN_EXPLAIN_BODY, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.scanExplainerTitle, color = PnColor.InkDefault) },
+        text = { Text(Strings.active.scanExplainerBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onContinue) { Text(Strings.active.SCAN_EXPLAIN_CONTINUE, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.SCAN_EXPLAIN_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.scanExplainerNotNow, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )
@@ -95,13 +95,13 @@ fun CameraPrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 fun CameraSettingsDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.SCAN_SETTINGS_TITLE, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.SCAN_SETTINGS_BODY, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.scanSettingsTitle, color = PnColor.InkDefault) },
+        text = { Text(Strings.active.scanSettingsBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onOpenSettings) { Text(Strings.active.SCAN_SETTINGS_OPEN, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onOpenSettings) { Text(Strings.active.scanSettingsOpenSettings, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.SCAN_SETTINGS_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.targetsCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

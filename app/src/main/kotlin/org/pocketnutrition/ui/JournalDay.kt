@@ -36,9 +36,9 @@ import java.util.Locale
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.Sums
+import org.pocketnutrition.core.appLocale
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.formatGroupedNumber
-import org.pocketnutrition.core.formatKcal
 import org.pocketnutrition.model.JournalStore
 import org.pocketnutrition.model.WeekStripDay
 import org.pocketnutrition.model.loggedDays
@@ -52,7 +52,7 @@ import org.pocketnutrition.recognition.Entry
  * The day's meals and sums and the slot itself ([SlotSection]) are in JournalSlots.kt, shared with Aujourd'hui.
  * The figures follow the `day-slot-totals` rule (each rounded once from its own sum) and print
  * through [formatGroupedNumber]. No time is shown (decision 13): a meal's time stays stored, for order and the
- * vault record, and a food moves to another slot from its sheet.
+ * vault record.
  */
 @Composable
 internal fun JournalDayList(
@@ -61,7 +61,7 @@ internal fun JournalDayList(
     selectedDay: LocalDate,
     onSelectDay: (LocalDate) -> Unit,
     onAdd: (MealSlot, LocalDate) -> Unit,
-    /** A food's sheet, its delete, the slot menu: the same as on Aujourd'hui. */
+    /** A slot's page, a food's delete, the slot menu: the same as on Aujourd'hui. */
     callbacks: SlotCallbacks,
     onOpenCapture: (Entry) -> Unit,
     onSendCapture: (Entry) -> Unit,
@@ -132,7 +132,7 @@ private fun DayLine(day: LocalDate, sums: Sums, showsMacros: Boolean, lang: Stri
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            if (sums.meals > 0) Text(formatKcal(sums.energyKcal, lang), color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (sums.meals > 0) Text(sums.kcalText(lang), color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         if (sums.meals > 0 && showsMacros) MacroLine(sums, lang)
     }
@@ -144,11 +144,11 @@ private fun DayLine(day: LocalDate, sums: Sums, showsMacros: Boolean, lang: Stri
  */
 @Composable
 private fun WeekStrip(days: List<WeekStripDay>, lang: String, onSelect: (LocalDate) -> Unit) {
-    val locale = if (lang == "en") Locale.US else Locale.FRANCE
+    val locale = appLocale(lang)
     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         days.forEach { day ->
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                val label = journalLongDate(day.date, lang).let { if (day.isLogged) Strings.active.journalDayLoggedA11y(it) else it }
+                val label = journalLongDate(day.date, lang).let { if (day.isLogged) Strings.active.journalDayLoggedDayA11y(it) else it }
                 val pill = RoundedCornerShape(50)
                 Column(
                     modifier = Modifier

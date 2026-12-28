@@ -86,7 +86,7 @@ class ServerNoticesStore(
     private fun write(value: Map<String, ServerNoticesEntry>) {
         file.parentFile?.mkdirs()
         val temporary = File(file.parentFile, "${file.name}.tmp")
-        runCatching {
+        val _ = runCatching {
             temporary.writeText(recognitionJson.encodeToString(serializer, value))
             temporary.renameTo(file)
         }

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.core
 
+import org.pocketnutrition.core.strings.AppTexts
+
 /**
  * One quick button under the value field.
  *
@@ -62,8 +64,7 @@ fun shortcutProfile(
         }
 
     if (increments.isEmpty()) return baseMultipliers(lang) + tail
-    val onePartLabel = if (lang == "en") "1 Serving" else "1 Part"
-    return listOf(Shortcut.Multiplier(label = onePartLabel, factor = 1.0)) + increments + tail
+    return listOf(Shortcut.Multiplier(label = AppTexts(lang).portionAnchorsOnePart, factor = 1.0)) + increments + tail
 }
 
 /** The "Le paquet" chip, or null without a pack, with an empty one, or when it already is "1 Part". */
@@ -77,7 +78,7 @@ private fun packShortcut(
     val amount = roundHalfUp(measure(pack, displayUnit))
     if (amount < 1) return null
     if (basePortionG != null && amount == roundHalfUp(basePortionG)) return null
-    return Shortcut.Pack(label = if (lang == "en") "Whole pack" else "Le paquet", grams = amount)
+    return Shortcut.Pack(label = AppTexts(lang).portionAnchorsWholePack, grams = amount)
 }
 
 private const val PACKAGE_UNIT = "package"
@@ -103,20 +104,14 @@ private fun measure(unit: ServingUnit, displayUnit: String): Double =
  * is "1 Part", where the ladder uses "Petite" and "1 part" with a lowercase p. Two similar-looking
  * sets that are not the same set, in either language.
  */
-private fun baseMultipliers(lang: String): List<Shortcut> =
-    if (lang == "en") BASE_MULTIPLIERS_EN else BASE_MULTIPLIERS_FR
-
-private val BASE_MULTIPLIERS_FR = listOf(
-    Shortcut.Multiplier("Demi", 0.5),
-    Shortcut.Multiplier("1 Part", 1.0),
-    Shortcut.Multiplier("Double", 2.0),
-)
-
-private val BASE_MULTIPLIERS_EN = listOf(
-    Shortcut.Multiplier("Half", 0.5),
-    Shortcut.Multiplier("1 Serving", 1.0),
-    Shortcut.Multiplier("Double", 2.0),
-)
+private fun baseMultipliers(lang: String): List<Shortcut> {
+    val texts = AppTexts(lang)
+    return listOf(
+        Shortcut.Multiplier(texts.portionAnchorsHalf, 0.5),
+        Shortcut.Multiplier(texts.portionAnchorsOnePart, 1.0),
+        Shortcut.Multiplier(texts.portionAnchorsDouble, 2.0),
+    )
+}
 
 /** One anchor plus three increments fills the row. */
 private const val MAXIMUM_INCREMENTS = 3

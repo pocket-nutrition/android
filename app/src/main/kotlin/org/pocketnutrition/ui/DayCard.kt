@@ -43,6 +43,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.pocketnutrition.core.KcalFigureTexts
+import org.pocketnutrition.core.kcalFigureTexts
+import org.pocketnutrition.model.energySumOver
+import org.pocketnutrition.model.journalNutrients
+import org.pocketnutrition.model.nutrientSumOver
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.CardLines
@@ -54,13 +59,10 @@ import org.pocketnutrition.core.cardLines
 import org.pocketnutrition.core.dayProgress
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
-import org.pocketnutrition.core.formatGroupedNumber
 import org.pocketnutrition.core.formatKcal
 import org.pocketnutrition.core.kcalFigure
 import org.pocketnutrition.core.nutrientLine
 import org.pocketnutrition.model.SavedMeal
-import org.pocketnutrition.model.knownTotal
-import org.pocketnutrition.model.mealNutrients
 
 /**
  * What "Bilan du jour" shows (meal-logging topics 1 and 1b): the key figure, then the chosen nutrients' lines
@@ -83,6 +85,9 @@ internal class DayCardModel(meals: List<SavedMeal>, targets: List<DayTarget>?, c
     )
 
     val figure: KcalFigure
+
+    /** The figure's numbers as they print: "≥" on a minimum, "—" when unknown. */
+    val texts: KcalFigureTexts
     val lines: List<Line>
     val layout: CardLines.Layout
 
@@ -95,14 +100,16 @@ internal class DayCardModel(meals: List<SavedMeal>, targets: List<DayTarget>?, c
     init {
         val byKey = targets.orEmpty().associateBy { it.nutrientKey }
         val energyTarget = byKey["energyKcal"]?.let { it.min ?: it.max }
-        figure = kcalFigure(meals.sumOf { it.totals.energyKcal }, energyTarget)
+        val eaten = energySumOver(meals)
+        figure = kcalFigure(eaten.total ?: 0.0, energyTarget)
+        texts = kcalFigureTexts(figure, eaten, lang)
         val picked = cardLines(chosen, lang)
-        val progress = dayProgress(targets.orEmpty(), meals.map(::mealNutrients), picked.shown).associateBy { it.nutrientKey }
+        val progress = dayProgress(targets.orEmpty(), journalNutrients(meals), picked.shown).associateBy { it.nutrientKey }
         lines = picked.shown.map { key ->
             val target = byKey[key]?.let { LineTarget(it.min, it.max) }
             // A day with no meal yet is 0, not unknown; a day whose meals all lack the nutrient is unknown.
-            val total = if (meals.isEmpty()) 0.0 else knownTotal(meals, key)
-            val value = nutrientLine(lang, key, total, target)
+            val sum = nutrientSumOver(meals, key)
+            val value = nutrientLine(lang, key, sum.total, target, sum.minimum)
             val fill = if (value.bar) minOf((progress[key]?.percent ?: 0) / 100.0, 1.0) else null
             Line(key, nutrientShortName(key), value, fill)
         }
@@ -127,7 +134,7 @@ internal fun DayCard(model: DayCardModel, onOpenDetail: () -> Unit) {
     ) {
         val summaryModifier = if (model.opensDetail) {
             Modifier
-                .clickable(role = Role.Button, onClickLabel = Strings.active.DAY_CARD_OPEN_DETAIL_A11Y, onClick = onOpenDetail)
+                .clickable(role = Role.Button, onClickLabel = Strings.active.dayCardOpenDetailA11y, onClick = onOpenDetail)
         } else {
             Modifier
         }
@@ -155,10 +162,10 @@ private fun Summary(model: DayCardModel) {
         hasRing && model.layout == CardLines.Layout.COMPACT -> RingCompact(model)
         hasRing -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                KcalRingFigure(model.figure)
+                KcalRingFigure(model.figure, model.texts)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(Strings.active.DAY_CARD_CONSUMED, color = PnColor.InkSoft, fontSize = 13.sp)
-                    ConsumedOverTarget(model.figure)
+                    Text(Strings.active.dayCardConsumed, color = PnColor.InkSoft, fontSize = 13.sp)
+                    ConsumedOverTarget(model.figure, model.texts)
                 }
                 Chevron()
             }
@@ -179,10 +186,10 @@ private fun RingCompact(model: DayCardModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        KcalRingFigure(model.figure)
+        KcalRingFigure(model.figure, model.texts)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { ConsumedOverTarget(model.figure) }
+                Box(Modifier.weight(1f)) { ConsumedOverTarget(model.figure, model.texts) }
                 if (model.opensDetail) Chevron()
             }
             model.lines.forEach { line ->
@@ -200,10 +207,10 @@ private fun RingCompact(model: DayCardModel) {
 
 /** The ring with the kcal left (or past the target) inside it. */
 @Composable
-private fun KcalRingFigure(figure: KcalFigure) {
+private fun KcalRingFigure(figure: KcalFigure, texts: KcalFigureTexts) {
     val s = Strings.active
     val lang = LanguageSettings.effective
-    val kcal = formatGroupedNumber(figure.kcal.toDouble(), lang)
+    val kcal = texts.kcal
     val target = formatKcal(figure.targetKcal ?: 0, lang)
     val label = if (figure.kind == KcalFigure.Kind.BEYOND) s.dayCardRingA11yBeyond(kcal, target) else s.dayCardRingA11yRemaining(kcal, target)
     Box(
@@ -214,7 +221,7 @@ private fun KcalRingFigure(figure: KcalFigure) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 12.dp)) {
             Text(kcal, color = PnColor.InkDefault, fontFamily = FontFamily.Serif, fontSize = 22.sp, maxLines = 1)
             Text(
-                if (figure.kind == KcalFigure.Kind.BEYOND) s.DAY_CARD_RING_BEYOND else s.DAY_CARD_RING_REMAINING,
+                if (figure.kind == KcalFigure.Kind.BEYOND) s.dayCardRingBeyond else s.dayCardRingRemaining,
                 color = PnColor.InkSoft,
                 fontSize = 11.sp,
             )
@@ -224,12 +231,12 @@ private fun KcalRingFigure(figure: KcalFigure) {
 
 /** "1 215 / 2 100 kcal", the eaten figure in serif. */
 @Composable
-private fun ConsumedOverTarget(figure: KcalFigure) {
+private fun ConsumedOverTarget(figure: KcalFigure, texts: KcalFigureTexts) {
     val lang = LanguageSettings.effective
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, color = PnColor.InkDefault)) {
-                append(formatGroupedNumber(figure.consumedKcal.toDouble(), lang))
+                append(texts.consumed)
             }
             withStyle(SpanStyle(fontSize = 13.sp, color = PnColor.InkSoft)) {
                 append(" / ${formatKcal(figure.targetKcal ?: 0, lang)}")
@@ -249,15 +256,14 @@ private fun Chevron() {
  */
 @Composable
 private fun ConsumedSummary(model: DayCardModel) {
-    val lang = LanguageSettings.effective
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(Strings.active.DAY_CARD_CONSUMED_TODAY, color = PnColor.InkSoft, fontSize = 13.sp)
+                Text(Strings.active.dayCardConsumedToday, color = PnColor.InkSoft, fontSize = 13.sp)
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 46.sp, color = PnColor.InkDefault)) {
-                            append(formatGroupedNumber(model.figure.consumedKcal.toDouble(), lang))
+                            append(model.texts.consumed)
                         }
                         withStyle(SpanStyle(fontSize = 20.sp, color = PnColor.InkSoft)) { append("  kcal") }
                     },

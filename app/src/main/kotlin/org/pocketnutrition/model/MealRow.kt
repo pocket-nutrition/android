@@ -16,7 +16,8 @@ import org.pocketnutrition.core.buildAnchors
 import org.pocketnutrition.core.buildMealIngredient
 import org.pocketnutrition.core.catalogueId
 import org.pocketnutrition.core.describeQuantity
-import org.pocketnutrition.core.pickLocalized
+import org.pocketnutrition.core.pickLocalizedText
+import org.pocketnutrition.core.resized
 import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.core.savedItemRow
 import org.pocketnutrition.core.stepLabel
@@ -128,7 +129,7 @@ fun MealIngredient.summary(lang: String): QuantityDescription {
             // a case with no servingMode that still takes that branch — so passing them is what makes
             // "≈ 2 carottes" possible at all.
             itemUnitG = itemUnit?.grams,
-            itemLabel = itemUnit?.let { pickLocalized(it.labels, lang) },
+            itemLabel = itemUnit?.let { pickLocalizedText(it.labels, lang) },
             portionG = basePortionG,
             displayUnit = displayUnit,
         ),
@@ -178,7 +179,8 @@ fun IngredientSuggestion.asMealRow(id: String = UUID.randomUUID().toString()): M
         imageUrl = imageUrl,
         servingMode = servingMode,
     )
-    return fallback.lockedToRawIfIndustrial(isProduct)
+    // `resized` gives the base portion as the raw weight it has to be when the portion is weighed cooked.
+    return (if (unit == "g") fallback.resized(to = base) else fallback).lockedToRawIfIndustrial(isProduct)
 }
 
 /**

@@ -53,7 +53,7 @@ class SlotFoodsTest {
         savedAtEpochMs = time,
         updatedAtEpochMs = time,
         items = items,
-        totals = items.mapNotNull { it.macros }.fold(Macros.Zero, Macros::plus),
+        totals = items.mapNotNull { it.macros }.fold(Macros.Unknown, Macros::plus),
         slot = slot,
         nutrients = nutrients,
     )
@@ -133,10 +133,10 @@ class SlotFoodsTest {
         assertEquals(listOf("r1", "r3"), patch.toCompute)
         val first = patch.upserts[0]
         assertTrue(first.items[0].macros == null && first.items[0].available)
-        assertTrue(first.totals == Macros.Zero && first.nutrients == null)
+        assertTrue(first.totals == Macros.Unknown && first.nutrients == null)
         val typed = patch.upserts[1]
         assertTrue(typed.pending == null && typed.items == listOf(quick))
-        assertEquals(Macros(120.0, 0.0, 0.0, 0.0), typed.totals)
+        assertEquals(Macros(energyKcal = 120.0), typed.totals)
         assertEquals(mapOf("energyKcal" to 120.0), typed.nutrients)
     }
 
@@ -175,7 +175,7 @@ class SlotFoodsTest {
         assertEquals(1, patch.upserts.size)
         assertTrue(edited.id == "m" && edited.savedAtEpochMs == original.savedAtEpochMs && edited.updatedAtEpochMs == at(14))
         assertTrue(edited.items.map { it.quantityG } == listOf(200.0) && edited.items[0].macros == null)
-        assertTrue(edited.totals == Macros.Zero && edited.nutrients == null)
+        assertTrue(edited.totals == Macros.Unknown && edited.nutrients == null)
         assertNull(editingFood(food("absent", 1.0), original, at(14), "n"))
     }
 
@@ -191,7 +191,7 @@ class SlotFoodsTest {
         val split = patch.upserts[1]
         assertTrue(split.slot == MealSlot.LUNCH && split.savedAtEpochMs == original.savedAtEpochMs && split.updatedAtEpochMs == at(14))
         assertTrue(split.items.map { it.id } == listOf("riz") && split.items[0].quantityG == 200.0 && split.items[0].macros == null)
-        assertTrue(split.totals == Macros.Zero && split.nutrients == null)
+        assertTrue(split.totals == Macros.Unknown && split.nutrients == null)
         val lunch = slotFoods(patch.upserts, MealSlot.LUNCH, zone)
         assertEquals(listOf("saumon", "riz"), lunch.map { it.item.id })
         assertEquals(listOf(false, true), lunch.map { it.isAwaitingFigures })
@@ -235,7 +235,7 @@ class SlotFoodsTest {
         val m = meal("m", at(12), MealSlot.LUNCH, listOf(food("a", 100.0), quick, food("b", 50.0)))
         assertEquals(listOf("a", "b"), requestedFoods(m).map { it.id })
         val answers = listOf(
-            FoodAnswer(false, Macros.Zero, emptyMap()),
+            FoodAnswer(false, Macros.Unknown, emptyMap()),
             FoodAnswer(true, macros(60.0), mapOf("energyKcal" to 60.0)),
         )
         val answered = checkNotNull(answering(m, answers, at(13)))

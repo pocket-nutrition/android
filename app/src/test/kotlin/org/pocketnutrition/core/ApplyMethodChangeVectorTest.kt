@@ -47,12 +47,11 @@ class ApplyMethodChangeVectorTest {
     }
 
     /**
-     * Branch 3 leaves `measuredState` alone: the weight was cooked before and is still cooked after, just
-     * cooked differently. Asserted by name because "fixing" it to `cooked` is a no-op today and would be
-     * a lie the moment branch 3 became reachable from a raw weight.
+     * Branch 3 on a food with a yield for the new method: the weight was cooked before and is still cooked
+     * after, just cooked differently. Without a yield it becomes raw, which the vectors pin.
      */
     @Test
-    fun `a method swap on a cooked weight leaves the measured state alone`() {
+    fun `a method swap on a cooked weight stays cooked when the new method has a yield`() {
         val row = MealIngredient(
             id = "row-1", label = "riz", ingredientId = "rice",
             cookingMethod = "boiled", quantity = 200.0, unit = "g", measuredState = "cooked",
@@ -63,7 +62,7 @@ class ApplyMethodChangeVectorTest {
 
         val steamed = applyMethodChange(row, "steamed")
 
-        assertEquals("branch 3 must not rewrite measuredState", "cooked", steamed.measuredState)
+        assertEquals("a yield for the new method keeps the weight cooked", "cooked", steamed.measuredState)
         assertEquals("steamed", steamed.cookingMethod)
         // 200 boiled -> 80 raw equivalent -> 160 steamed. Rounding lands once, at the end.
         assertEquals(160.0, steamed.quantity, 0.0)

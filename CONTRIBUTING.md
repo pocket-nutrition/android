@@ -40,11 +40,11 @@ Android build-tools for x86_64.
 ## The `contract/` directory
 
 `contract/` is **vendored, generated content from `pocket-nutrition/contracts`** — the repository that
-also feeds the iOS client and the sandbox. It contains the generated design-token Kotlin
-(`contract/kotlin/Tokens.kt`) and the shared behavioural test corpus (`contract/data/vectors/*.json`,
-`contract/data/strings/fr.json`), pinned to the version recorded in `CONTRACTS_VERSION`.
+also feeds the iOS client and the sandbox. It contains the generated design tokens and app
+texts (`contract/kotlin/Tokens.kt`, `contract/kotlin/Strings.kt`) and the shared behavioural test corpus
+(`contract/data/`), pinned to the version recorded in `CONTRACTS_VERSION`.
 
-**Never hand-edit anything under `contract/`.** If a design token or a behavioural vector is wrong or
+**Never hand-edit anything under `contract/`.** If a design token, a text or a behavioural vector is wrong or
 missing, fix it upstream in `pocket-nutrition/contracts`, tag a new contracts release, bump
 `CONTRACTS_VERSION` here, and re-vendor:
 

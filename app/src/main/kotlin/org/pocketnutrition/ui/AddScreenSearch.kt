@@ -36,9 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -83,10 +83,10 @@ internal fun AddHeader(
     ) {
         if (state.mode.isDish) {
             IconButton(onClick = onClose) {
-                PnIcon(R.drawable.ic_close, tint = PnColor.InkDefault, size = 26.dp, contentDescription = Strings.active.SEARCH_CANCEL)
+                PnIcon(R.drawable.ic_close, tint = PnColor.InkDefault, size = 26.dp, contentDescription = Strings.active.searchCancel)
             }
         } else {
-            IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = Strings.active.ADD_CLOSE }) {
+            IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = Strings.active.addScreenClose }) {
                 PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 26.dp)
             }
         }
@@ -118,11 +118,11 @@ private fun ScreenMenu(canSaveDish: Boolean, onQuickAdd: () -> Unit, onSaveDish:
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.MEAL_MENU_A11Y)
+            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.mealBuilderMenuA11y)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = PnColor.SurfaceCard) {
             DropdownMenuItem(
-                text = { Text(strings.ADD_MENU_QUICK_ADD, color = PnColor.InkDefault) },
+                text = { Text(strings.addScreenMenuQuickAdd, color = PnColor.InkDefault) },
                 leadingIcon = { PnIcon(R.drawable.ic_bolt_fill, tint = PnColor.InkSoft) },
                 onClick = {
                     expanded = false
@@ -130,7 +130,7 @@ private fun ScreenMenu(canSaveDish: Boolean, onQuickAdd: () -> Unit, onSaveDish:
                 },
             )
             DropdownMenuItem(
-                text = { Text(strings.SAVE_AS_DISH) },
+                text = { Text(strings.slotMenuSaveAsDish) },
                 leadingIcon = { PnIcon(R.drawable.ic_download, tint = PnColor.InkSoft) },
                 enabled = canSaveDish,
                 onClick = {
@@ -148,13 +148,13 @@ internal fun DishDiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = onKeep,
-        title = { Text(strings.DISH_DISCARD_TITLE, color = PnColor.InkDefault) },
-        text = { Text(strings.DISH_DISCARD_BODY, color = PnColor.InkSoft) },
+        title = { Text(strings.addScreenDishDiscardTitle, color = PnColor.InkDefault) },
+        text = { Text(strings.addScreenDishDiscardBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onDiscard) { Text(strings.DISH_DISCARD_CONFIRM, color = PnColor.StatusBad) }
+            TextButton(onClick = onDiscard) { Text(strings.addScreenDishDiscardConfirm, color = PnColor.StatusBad) }
         },
         dismissButton = {
-            TextButton(onClick = onKeep) { Text(strings.DISH_DISCARD_KEEP, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onKeep) { Text(strings.addScreenDishDiscardKeep, color = PnColor.BrandLeafDeep) }
         },
         containerColor = PnColor.SurfaceCard,
     )
@@ -197,7 +197,11 @@ internal fun SearchField(
     isSearching: Boolean,
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A new value gives the field the keyboard. */
+    focusRequest: Int = 0,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(focusRequest) { if (focusRequest > 0) focusRequester.requestFocus() }
     val strings = Strings.active
     val hideKeyboard = rememberHideKeyboard()
     val interactionSource = remember { MutableInteractionSource() }
@@ -229,10 +233,10 @@ internal fun SearchField(
             textStyle = TextStyle(color = PnRole.InputDefaultForeground, fontSize = 16.sp),
             cursorBrush = SolidColor(PnRole.InputFocusBorderColor),
             interactionSource = interactionSource,
-            modifier = Modifier.weight(1f).padding(vertical = 14.dp),
+            modifier = Modifier.weight(1f).focusRequester(focusRequester).padding(vertical = 14.dp),
             decorationBox = { inner ->
                 Box {
-                    if (value.isEmpty()) Text(strings.SEARCH_PLACEHOLDER, color = PnColor.InkSoft, fontSize = 16.sp, maxLines = 1)
+                    if (value.isEmpty()) Text(strings.searchPlaceholder, color = PnColor.InkSoft, fontSize = 16.sp, maxLines = 1)
                     inner()
                 }
             },
@@ -244,7 +248,7 @@ internal fun SearchField(
                     .size(36.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = { onValueChange("") })
-                    .semantics { contentDescription = strings.ADD_CLEAR_SEARCH_A11Y },
+                    .semantics { contentDescription = strings.addScreenClearSearchA11y },
                 contentAlignment = Alignment.Center,
             ) {
                 PnIcon(R.drawable.ic_cancel_fill, tint = PnColor.InkSoft, size = 20.dp)
@@ -266,27 +270,27 @@ internal fun QuickAddDialog(onAdd: (Int) -> Unit, onDismiss: () -> Unit) {
     val kcal = parseQuickAddKcal(text)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.ADD_MENU_QUICK_ADD, color = PnColor.InkDefault) },
+        title = { Text(strings.addScreenMenuQuickAdd, color = PnColor.InkDefault) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(strings.ADD_QUICK_ADD_FIELD) },
+                    label = { Text(strings.addScreenQuickAddField) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.focusRequester(focus),
                 )
-                Text(strings.QUICK_ADD_NOTE, color = PnColor.InkSoft, fontSize = 13.sp)
+                Text(strings.quickAddNote, color = PnColor.InkSoft, fontSize = 13.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = { kcal?.let(onAdd) }, enabled = kcal != null) {
-                Text(strings.FEEDBACK_ADD, color = if (kcal != null) PnColor.BrandLeafDeep else PnColor.InkSoft)
+                Text(strings.feedbackAdd, color = if (kcal != null) PnColor.BrandLeafDeep else PnColor.InkSoft)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.SEARCH_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.searchCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

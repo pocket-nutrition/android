@@ -170,6 +170,17 @@ class VaultAccountModel(
         rememberServerUrl(url)
     }
 
+    /**
+     * Another vault was chosen outside the vault screen (a server link): forgets the server checked before and what
+     * was started there, so the form never shows one address and sends to another. The screen checks the new one.
+     */
+    fun forgetServer() {
+        serverInfo = null
+        checkedServer = null
+        cancelTwoFactor()
+        discardPendingAccount()
+    }
+
     // ── Log in ───────────────────────────────────────────────────────────────
 
     /** [twoFactorCode] is what the person typed in the code field, once [needsTwoFactor] asked for it. */

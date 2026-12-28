@@ -18,8 +18,12 @@ fun englishPlural(label: String, count: Double): String =
     if (count != 1.0 && !label.endsWith("s")) label + "s" else label
 
 /**
- * Pluralises [label] for [count] in whichever language [lang] names, defaulting to French for
- * anything that is not `"en"`. The one dispatcher every call site routes through.
+ * Pluralises a food's label for [count] with the rule of the language the label is written in, which is not always
+ * the app's: a German app shows "cuillère" when Knowledge has no German name yet. A language without a rule here
+ * keeps the label as it is; its real plurals belong in Knowledge.
  */
-fun pluralize(label: String, count: Double, lang: String): String =
-    if (lang == "en") englishPlural(label, count) else frenchPlural(label, count)
+fun pluralize(label: LocalizedText, count: Double): String = when (label.lang) {
+    "en" -> englishPlural(label.text, count)
+    "fr" -> frenchPlural(label.text, count)
+    else -> label.text
+}

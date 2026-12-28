@@ -46,6 +46,7 @@ import org.pocketnutrition.R
 import org.pocketnutrition.BuildConfig
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
+import org.pocketnutrition.core.strings.AppTexts
 
 /**
  * What the app owes the person holding it.
@@ -69,8 +70,8 @@ import org.pocketnutrition.core.design.PnRadius
  *
  * WHAT THIS SCREEN MUST NOT DO
  * The copy is a *summary* of the hosted policy; if the two disagree, the app is making a privacy
- * claim nobody reviewed. [Strings.active.ABOUT_PRIVACY_SUMMARY] is deliberately shown with
- * [Strings.active.ABOUT_PRIVACY_NETWORK] and [Strings.active.ABOUT_PRIVACY_VAULT]: the first paragraph
+ * claim nobody reviewed. [Strings.active.aboutPrivacySummary] is deliberately shown with
+ * [Strings.active.aboutPrivacyNetwork] and [Strings.active.aboutPrivacyVault]: the first paragraph
  * alone reads as "nothing ever leaves the phone", which is false — searching and analysing both make
  * requests, and with a vault account recordings, photos and an encrypted journal copy leave it too.
  * Ship the three or none.
@@ -103,7 +104,7 @@ private fun AboutContent(onClose: () -> Unit, onOpenApacheText: () -> Unit) {
             .safeDrawingPadding()
             .background(PnColor.SurfacePaper),
     ) {
-        ScreenHeader(title = Strings.active.ABOUT_TITLE, onClose = onClose)
+        ScreenHeader(title = Strings.active.aboutTitle, onClose = onClose)
 
         Column(
             modifier = Modifier
@@ -119,7 +120,7 @@ private fun AboutContent(onClose: () -> Unit, onOpenApacheText: () -> Unit) {
             ) {
                 AppIcon(modifier = Modifier.padding(bottom = 8.dp).size(72.dp))
                 Text(
-                    text = Strings.active.BRAND,
+                    text = Strings.active.appBrand,
                     color = PnColor.InkDefault,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -132,25 +133,25 @@ private fun AboutContent(onClose: () -> Unit, onOpenApacheText: () -> Unit) {
                 )
             }
 
-            Section(Strings.active.ABOUT_PRIVACY_TITLE) {
-                Paragraph(Strings.active.ABOUT_PRIVACY_SUMMARY)
-                Paragraph(Strings.active.ABOUT_PRIVACY_NETWORK)
-                Paragraph(Strings.active.ABOUT_PRIVACY_VAULT)
-                LinkRow(Strings.active.ABOUT_PRIVACY_LINK, PRIVACY_POLICY_URL)
+            Section(Strings.active.aboutPrivacyTitle) {
+                Paragraph(Strings.active.aboutPrivacySummary)
+                Paragraph(Strings.active.aboutPrivacyNetwork)
+                Paragraph(Strings.active.aboutPrivacyVault)
+                LinkRow(Strings.active.aboutPrivacyLink, PRIVACY_POLICY_URL)
             }
 
             ContactSection()
 
-            Section(Strings.active.ABOUT_SOURCES_TITLE) {
-                Paragraph(Strings.active.ABOUT_SOURCES_INTRO)
-                Strings.active.ABOUT_SOURCES.forEach { RichParagraph(it) }
-                Paragraph(Strings.active.ABOUT_SOURCES_NO_ENDORSEMENT)
+            Section(Strings.active.aboutSourcesTitle) {
+                Paragraph(Strings.active.aboutSourcesIntro)
+                Strings.active.aboutSources.forEach { RichParagraph(it) }
+                Paragraph(Strings.active.aboutSourcesNoEndorsement)
             }
 
-            Section(Strings.active.ABOUT_LICENCE_TITLE) {
-                RichParagraph(Strings.active.ABOUT_LICENCE_BODY)
-                LinkRow(Strings.active.ABOUT_SOURCE_LINK, SOURCE_URL)
-                RichParagraph(Strings.active.ABOUT_LICENCE_SERVERS)
+            Section(Strings.active.aboutLicenceTitle) {
+                RichParagraph(Strings.active.aboutLicenceBody)
+                LinkRow(Strings.active.aboutSourceLink, SOURCE_URL)
+                RichParagraph(Strings.active.aboutLicenceServers)
             }
 
             ThirdPartySection(onOpenApacheText)
@@ -167,12 +168,12 @@ private fun ContactSection() {
     val context = LocalContext.current
     // Saved, so a rotation after the fallback still says where the address went.
     var isAddressCopied by rememberSaveable { mutableStateOf(false) }
-    Section(Strings.active.ABOUT_CONTACT_TITLE) {
-        Paragraph(Strings.active.ABOUT_CONTACT_BODY)
+    Section(Strings.active.aboutContactTitle) {
+        Paragraph(Strings.active.aboutContactBody)
         ActionRow(SUPPORT_ADDRESS, trailingIcon = R.drawable.ic_mail) {
             if (!writeToSupport(context)) isAddressCopied = true
         }
-        if (isAddressCopied) Paragraph(Strings.active.ABOUT_CONTACT_COPIED)
+        if (isAddressCopied) Paragraph(Strings.active.aboutContactCopied)
     }
 }
 
@@ -194,17 +195,17 @@ private fun writeToSupport(context: Context): Boolean =
 /** What, other than our own code, is in the binary, and the notices its licences ask to carry. */
 @Composable
 private fun ThirdPartySection(onOpenApacheText: () -> Unit) {
-    Section(Strings.active.ABOUT_THIRD_PARTY_TITLE) {
-        Paragraph(Strings.active.ABOUT_THIRD_PARTY_INTRO)
+    Section(Strings.active.aboutThirdPartyTitle) {
+        Paragraph(Strings.active.aboutThirdPartyIntro)
         thirdPartyLines(Strings.active).forEach { line ->
             Text(text = line, color = PnColor.InkDefault, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
         }
-        ActionRow(Strings.active.ABOUT_APACHE_TEXT_LINK, onClick = onOpenApacheText)
-        RichParagraph(Strings.active.ABOUT_LAZYSODIUM_SOURCE)
-        RichParagraph(Strings.active.ABOUT_WORDLIST_CREDIT)
+        ActionRow(Strings.active.aboutApacheTextLink, onClick = onOpenApacheText)
+        RichParagraph(Strings.active.aboutLazysodiumSource)
+        RichParagraph(Strings.active.aboutWordlistCredit)
 
         Text(
-            text = Strings.active.ABOUT_NOTICES_TITLE,
+            text = Strings.active.aboutNoticesTitle,
             color = PnColor.InkDefault,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -275,7 +276,7 @@ private fun ScreenHeader(title: String, onClose: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onClose) {
-            Text(Strings.active.ABOUT_CLOSE, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
+            Text(Strings.active.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
         }
     }
 }
@@ -387,5 +388,5 @@ internal val THIRD_PARTY_COMPONENTS = listOf(
 )
 
 /** The third-party list as shown, one line per component, in the language of [strings]. */
-internal fun thirdPartyLines(strings: AppStrings): List<String> =
+internal fun thirdPartyLines(strings: AppTexts): List<String> =
     THIRD_PARTY_COMPONENTS.map { strings.aboutThirdParty(it.names, it.including, it.partOf, it.licence) }

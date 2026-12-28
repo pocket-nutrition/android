@@ -43,7 +43,7 @@ data class AddStrip(
     fun dismiss(): AddStrip = AddStrip()
 
     /**
-     * The slot's foods changed: once one of the strip's foods is gone (deleted from the tray or from its sheet), the
+     * The slot's foods changed: once one of the strip's foods is gone (deleted on the meal's page), the
      * add it describes is no longer whole and the strip folds.
      */
     fun slotChanged(ids: List<String>): AddStrip =
@@ -57,11 +57,12 @@ data class AddStrip(
     fun kcal(at: Double): Int? = kcalPerUnit?.let { roundHalfUp(it * at) }
 
     companion object {
-        /** The first line's kcal for several foods: their sum once every one has its figures, else null. */
-        fun totalKcal(figures: List<Double?>): Int? {
-            if (figures.isEmpty() || figures.any { it == null }) return null
-            return roundHalfUp(figures.sumOf { it ?: 0.0 })
-        }
+        /**
+         * The first line's kcal for several foods: their sum ([nutrientSum]) once the server has answered for every
+         * one, else null. A null figure is a food with no known energy.
+         */
+        fun totalKcal(figures: List<Double?>, isAwaiting: Boolean): NutrientSum? =
+            if (figures.isEmpty() || isAwaiting) null else nutrientSum(figures)
     }
 }
 

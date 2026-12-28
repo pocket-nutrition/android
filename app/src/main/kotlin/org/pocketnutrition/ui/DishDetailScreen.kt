@@ -63,6 +63,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
+import org.pocketnutrition.core.NutrientSum
+import org.pocketnutrition.core.UNKNOWN_FIGURE
+import org.pocketnutrition.core.appLocale
+import org.pocketnutrition.core.formatWhole
+import org.pocketnutrition.core.strings.AppTexts
+import org.pocketnutrition.model.MacroSums
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.api.NutritionalProfile
@@ -80,7 +86,6 @@ import org.pocketnutrition.model.DishNutrition
 import org.pocketnutrition.model.Macros
 import org.pocketnutrition.model.MealShortcutsStore
 import org.pocketnutrition.model.asSlotItem
-import org.pocketnutrition.ui.targets.TargetStrings
 
 /** The servings stepper's bounds. */
 private const val MAX_DISH_SERVINGS = 99
@@ -181,10 +186,10 @@ private fun DishDetailContent(
             TitleRow(dish.name, onRename = { renaming = dish.name })
             ServingsCard(dish.servings, onChange = { shortcuts.setServings(dish.id, it.coerceIn(1, MAX_DISH_SERVINGS)) })
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionCaption(strings.DISHES_INGREDIENTS_HEADER)
+                SectionCaption(strings.dishesIngredientsHeader)
                 FoodsCard(
                     dish = dish,
-                    kcal = { index -> current?.getOrNull(index)?.takeIf { it.available }?.energyKcal },
+                    profile = { index -> current?.getOrNull(index) },
                     onOpen = { onEdit(it.id) },
                     onRemove = { item -> shortcuts.updateItems(dish.id, dish.items.filter { it.id != item.id }) },
                     onAdd = { onEdit(null) },
@@ -192,7 +197,7 @@ private fun DishDetailContent(
                 // A food imported by its name only (the shared dish file): says why it is flagged.
                 if (dish.items.any { it.toCheck }) {
                     Text(
-                        strings.DISH_FILE_LABEL_FALLBACK,
+                        strings.dishFileLabelFallback,
                         color = PnColor.InkSoft,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 4.dp),
@@ -200,11 +205,12 @@ private fun DishDetailContent(
                 }
             }
             TotalCard(
-                kcalPerPortion = dish.kcalPerPortion,
-                portion = current?.let { portionMacros(it, dish.servings) },
+                portionKcal = dish.portionKcal,
+                share = 1.0 / dish.servings,
+                dishMacros = current?.takeIf { answer -> answer.any { it.available } }?.let(MacroSums::of),
                 isLoading = profiles == null && loadError == null && dish.items.isNotEmpty(),
             )
-            loadError?.let { Text(strings.error(it), color = PnColor.OnSoftBad, fontSize = 13.sp) }
+            loadError?.let { Text(strings.errorsPrefix(it), color = PnColor.OnSoftBad, fontSize = 13.sp) }
         }
         AddToMealBar(dish, shortcuts, slotFoods, onAddedToMeal)
     }
@@ -223,28 +229,20 @@ private fun DishDetailContent(
         AlertDialog(
             onDismissRequest = { isConfirmingDelete = false },
             title = { Text(strings.dishesDeleteConfirm(dish.name), color = PnColor.InkDefault) },
-            text = { Text(strings.DISHES_DELETE_BODY, color = PnColor.InkSoft) },
+            text = { Text(strings.dishesDeleteBody, color = PnColor.InkSoft) },
             confirmButton = {
                 TextButton(onClick = {
                     isConfirmingDelete = false
                     shortcuts.delete(dish.id)
                     onBack()
-                }) { Text(strings.DISHES_DELETE, color = PnColor.StatusBad) }
+                }) { Text(strings.dishesDelete, color = PnColor.StatusBad) }
             },
             dismissButton = {
-                TextButton(onClick = { isConfirmingDelete = false }) { Text(strings.SEARCH_CANCEL, color = PnColor.InkSoft) }
+                TextButton(onClick = { isConfirmingDelete = false }) { Text(strings.searchCancel, color = PnColor.InkSoft) }
             },
             containerColor = PnColor.SurfaceCard,
         )
     }
-}
-
-/** One portion of the API's answer: the countable foods' macros, divided by the servings. Null when none counts. */
-private fun portionMacros(profiles: List<NutritionalProfile>, servings: Int): Macros? {
-    if (profiles.none { it.available }) return null
-    val total = Macros.sumOf(profiles)
-    val share = 1.0 / servings
-    return Macros(total.energyKcal * share, total.proteinG * share, total.carbohydratesG * share, total.fatG * share)
 }
 
 /** "‹" on the left; the star and "⋮" (Dupliquer, Supprimer) on the right. */
@@ -263,14 +261,14 @@ private fun DetailBar(
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = TargetStrings.active.back }) {
+        IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = Strings.active.questionnaireBack }) {
             PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 28.dp)
         }
         Box(Modifier.weight(1f))
         IconButton(
             onClick = onStar,
             modifier = Modifier.semantics {
-                contentDescription = (if (isStarred) strings.FAVOURITE_REMOVE else strings.FAVOURITE_ADD) + ", " + dish.name
+                contentDescription = (if (isStarred) strings.addScreenFavouriteRemove else strings.addScreenFavouriteAdd) + ", " + dish.name
             },
         ) {
             PnIcon(
@@ -281,11 +279,11 @@ private fun DetailBar(
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {
-                PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.DISH_MENU_A11Y)
+                PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.dishMenuA11y)
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = PnColor.SurfaceCard) {
                 DropdownMenuItem(
-                    text = { Text(strings.DISHES_DUPLICATE, color = PnColor.InkDefault) },
+                    text = { Text(strings.dishesDuplicate, color = PnColor.InkDefault) },
                     leadingIcon = { PnIcon(R.drawable.ic_add, tint = PnColor.InkSoft) },
                     onClick = {
                         menuOpen = false
@@ -293,7 +291,7 @@ private fun DetailBar(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(strings.DISHES_DELETE, color = PnColor.StatusBad) },
+                    text = { Text(strings.dishesDelete, color = PnColor.StatusBad) },
                     leadingIcon = { PnIcon(R.drawable.ic_delete, tint = PnColor.StatusBad) },
                     onClick = {
                         menuOpen = false
@@ -319,7 +317,7 @@ private fun TitleRow(name: String, onRename: () -> Unit) {
             modifier = Modifier.weight(1f, fill = false).semantics { heading() },
         )
         IconButton(onClick = onRename) {
-            PnIcon(R.drawable.ic_edit, tint = PnColor.BrandLeafDeep, size = 24.dp, contentDescription = Strings.active.DISHES_RENAME_A11Y)
+            PnIcon(R.drawable.ic_edit, tint = PnColor.BrandLeafDeep, size = 24.dp, contentDescription = Strings.active.dishesRenameA11y)
         }
     }
 }
@@ -337,7 +335,7 @@ private fun ServingsCard(servings: Int, onChange: (Int) -> Unit) {
             .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(strings.DISHES_SERVINGS_LABEL, color = PnColor.InkDefault, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(strings.dishesServingsLabel, color = PnColor.InkDefault, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Row(
             modifier = Modifier
                 .background(PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Pill))
@@ -345,7 +343,7 @@ private fun ServingsCard(servings: Int, onChange: (Int) -> Unit) {
                 .semantics(mergeDescendants = true) { stateDescription = strings.dishesServings(servings) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StepperButton(R.drawable.ic_remove, strings.PORTION_DECREASE_A11Y, enabled = servings > 1) { onChange(servings - 1) }
+            StepperButton(R.drawable.ic_remove, strings.portionDecrease, enabled = servings > 1) { onChange(servings - 1) }
             Text(
                 strings.dishesServings(servings),
                 color = PnColor.InkDefault,
@@ -354,7 +352,7 @@ private fun ServingsCard(servings: Int, onChange: (Int) -> Unit) {
                 modifier = Modifier.widthIn(min = 84.dp),
                 textAlign = TextAlign.Center,
             )
-            StepperButton(R.drawable.ic_add, strings.PORTION_INCREASE_A11Y, enabled = servings < MAX_DISH_SERVINGS) { onChange(servings + 1) }
+            StepperButton(R.drawable.ic_add, strings.portionIncrease, enabled = servings < MAX_DISH_SERVINGS) { onChange(servings + 1) }
         }
     }
 }
@@ -378,7 +376,8 @@ private fun StepperButton(icon: Int, description: String, enabled: Boolean, onCl
 @Composable
 private fun FoodsCard(
     dish: Dish,
-    kcal: (index: Int) -> Double?,
+    /** The answer for the dish as it is now; null while that answer is pending. */
+    profile: (index: Int) -> NutritionalProfile?,
     onOpen: (DishItem) -> Unit,
     onRemove: (DishItem) -> Unit,
     onAdd: () -> Unit,
@@ -395,7 +394,8 @@ private fun FoodsCard(
     ) {
         dish.items.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 16.dp))
-            val itemKcal = kcal(index)
+            val macros = profile(index)?.let(Macros::of)
+            val itemKcal = macros?.energyKcal
             Box {
                 Row(
                     modifier = Modifier
@@ -404,7 +404,7 @@ private fun FoodsCard(
                             role = Role.Button,
                             onClick = { onOpen(item) },
                             onLongClick = { menuFor = item.id },
-                            onLongClickLabel = strings.MEAL_REMOVE,
+                            onLongClickLabel = strings.mealBuilderRemove,
                         )
                         .semantics(mergeDescendants = true) {}
                         .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -424,16 +424,17 @@ private fun FoodsCard(
                             if (item.toCheck) ToCheckBadge()
                         }
                         Text(dishPortionText(item), color = PnColor.InkSoft, fontSize = 13.sp)
+                        if (profile(index)?.available == true && macros?.isIncomplete == true) IncompleteNote()
                     }
                     Text(
-                        itemKcal?.let { "${roundHalfUp(it)} kcal" } ?: "—",
+                        itemKcal?.let { "${roundHalfUp(it)} kcal" } ?: UNKNOWN_FIGURE,
                         color = if (itemKcal == null) PnColor.InkSoft else PnColor.InkDefault,
                         fontSize = 15.sp,
                     )
                 }
                 DropdownMenu(expanded = menuFor == item.id, onDismissRequest = { menuFor = null }, containerColor = PnColor.SurfaceCard) {
                     DropdownMenuItem(
-                        text = { Text(strings.MEAL_REMOVE, color = PnColor.StatusBad) },
+                        text = { Text(strings.mealBuilderRemove, color = PnColor.StatusBad) },
                         onClick = {
                             menuFor = null
                             onRemove(item)
@@ -453,7 +454,7 @@ private fun FoodsCard(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             PnIcon(R.drawable.ic_add, tint = PnColor.BrandLeafDeep, size = 22.dp)
-            Text(strings.DISHES_ADD_INGREDIENT, color = PnColor.BrandLeafDeep, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(strings.dishesAddIngredient, color = PnColor.BrandLeafDeep, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -462,7 +463,7 @@ private fun FoodsCard(
 @Composable
 private fun ToCheckBadge() {
     Text(
-        Strings.active.DISHES_TO_CHECK,
+        Strings.active.dishesToCheck,
         color = PnColor.OnSoftWarn,
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
@@ -474,16 +475,17 @@ private fun ToCheckBadge() {
 }
 
 /** "100 g", "200 mL", "58 g · bouilli": the food's quantity in its own unit, and its cooking unless raw. */
-internal fun dishPortionText(item: DishItem, lang: String = LanguageSettings.effective, strings: AppStrings = Strings.active): String {
+internal fun dishPortionText(item: DishItem, lang: String = LanguageSettings.effective, strings: AppTexts = Strings.active): String {
     val quantity = "${formatNumber(item.quantity, lang)} ${if (item.unit == "ml") "mL" else "g"}"
     if (item.cookingMethod.isEmpty() || item.cookingMethod == "raw") return quantity
     return "$quantity · ${strings.cookingMethod(item.cookingMethod).lowercase()}"
 }
 
-/** "357 kcal la portion" and "P 34 g · G 10 g · L 19 g", one portion of the API's answer, on cream. */
+/** "357 kcal la portion" and "P 34 g · G 10 g · L 19 g", one portion ([share]) of the API's answer, on cream. */
 @Composable
-private fun TotalCard(kcalPerPortion: Double?, portion: Macros?, isLoading: Boolean) {
+private fun TotalCard(portionKcal: NutrientSum, share: Double, dishMacros: MacroSums?, isLoading: Boolean) {
     val strings = Strings.active
+    val lang = LanguageSettings.effective
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -494,18 +496,16 @@ private fun TotalCard(kcalPerPortion: Double?, portion: Macros?, isLoading: Bool
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            kcalPerPortion?.let { "${roundHalfUp(it)}" } ?: "—",
+            formatWhole(portionKcal.rounded, lang, portionKcal.minimum),
             color = PnColor.InkDefault,
             fontFamily = FontFamily.Serif,
             fontSize = 30.sp,
         )
-        Text(strings.DISHES_KCAL_PER_PORTION, color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Text(strings.dishesKcalPerPortion, color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         when {
-            portion != null -> Text(
-                strings.journalDayMacroSummary(
-                    protein = "${roundHalfUp(portion.proteinG)}",
-                    carbs = "${roundHalfUp(portion.carbohydratesG)}",
-                    fat = "${roundHalfUp(portion.fatG)}",
+            dishMacros != null -> Text(
+                macroSummaryText(
+                    dishMacros.proteinG.scaled(share), dishMacros.carbohydratesG.scaled(share), dishMacros.fatG.scaled(share), lang,
                 ),
                 color = PnColor.InkSoft,
                 fontSize = 13.sp,
@@ -544,7 +544,7 @@ private fun AddToMealBar(dish: Dish, shortcuts: MealShortcutsStore, slotFoods: S
         )
         Box {
             TextButton(onClick = { slotMenuOpen = true }) {
-                Text(strings.DISHES_CHOOSE_OTHER_MEAL, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(strings.dishesChooseOtherMeal, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             DropdownMenu(expanded = slotMenuOpen, onDismissRequest = { slotMenuOpen = false }, containerColor = PnColor.SurfaceCard) {
                 MealSlot.inDayOrder.forEach { candidate ->
@@ -564,7 +564,7 @@ private fun AddToMealBar(dish: Dish, shortcuts: MealShortcutsStore, slotFoods: S
 
 /** "19:30", or "7:30 PM" on a phone set to the 12-hour clock. */
 private fun timeText(epochMs: Long, is24Hour: Boolean): String {
-    val locale = if (LanguageSettings.effective == "fr") Locale.FRENCH else Locale.ENGLISH
+    val locale = appLocale(LanguageSettings.effective)
     val pattern = if (is24Hour) "HH:mm" else "h:mm a"
     return DateTimeFormatter.ofPattern(pattern, locale).format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
 }
@@ -586,22 +586,22 @@ private fun RenameDialog(initial: String, onSave: (String) -> Unit, onDismiss: (
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.DISHES_RENAME_A11Y, color = PnColor.InkDefault) },
+        title = { Text(strings.dishesRenameA11y, color = PnColor.InkDefault) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(strings.DISH_NAME_FIELD) },
+                label = { Text(strings.dishNameField) },
                 singleLine = true,
             )
         },
         confirmButton = {
             TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) {
-                Text(strings.DISH_SAVE, color = if (name.isNotBlank()) PnColor.BrandLeafDeep else PnColor.InkSoft)
+                Text(strings.dishSave, color = if (name.isNotBlank()) PnColor.BrandLeafDeep else PnColor.InkSoft)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.SEARCH_CANCEL, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.searchCancel, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

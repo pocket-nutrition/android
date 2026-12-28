@@ -7,6 +7,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
+import org.pocketnutrition.core.appLocale
 
 // The Journal's week strip (meal-logging topic 2): seven days, Monday first, on a strict seven-column grid.
 // Pure so the unit tests cover which days it shows, which one is selected, which ones are dimmed and which
@@ -42,12 +43,13 @@ fun weekStrip(selected: LocalDate, today: LocalDate, loggedDays: Set<LocalDate>)
 /**
  * The date pickers' locale for the app language [lang]: its usual one (en-US, fr-FR), with weeks starting on
  * Monday as in the week strip. en-US alone starts them on Sunday. The `fw` extension keeps US formats; a
- * system that ignores it gets en-GB, whose weeks start on Monday.
+ * system that ignores it gets en-GB, whose weeks start on Monday. Another language gets the same extension.
  */
 fun mondayFirstPickerLocale(lang: String): Locale {
-    if (lang != "en") return Locale.FRANCE
-    val us = Locale.Builder().setLocale(Locale.US).setUnicodeLocaleKeyword("fw", "mon").build()
-    return if (WeekFields.of(us).firstDayOfWeek == DayOfWeek.MONDAY) us else Locale.UK
+    if (lang == "fr") return Locale.FRANCE
+    val mondayFirst = Locale.Builder().setLocale(appLocale(lang)).setUnicodeLocaleKeyword("fw", "mon").build()
+    if (lang != "en") return mondayFirst
+    return if (WeekFields.of(mondayFirst).firstDayOfWeek == DayOfWeek.MONDAY) mondayFirst else Locale.UK
 }
 
 /** The local day of each saved meal time. */

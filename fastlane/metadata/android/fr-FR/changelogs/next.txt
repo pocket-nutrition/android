@@ -1,0 +1,7 @@
+- La création d’un coffre-fort chiffré refonctionne
+- Les portions pesées cuites gardent leur vrai poids
+- Une page par repas ; un repas dicté liste les aliments à vérifier
+- L’alcool est compté ; une valeur inconnue n’est plus affichée 0
+- Votre serveur se règle par un lien ou un QR code
+- Plus de dix tables nationales, citées dans À propos
+- Les signalements demandent un compte et restent privés

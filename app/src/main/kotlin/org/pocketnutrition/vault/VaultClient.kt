@@ -113,6 +113,15 @@ class VaultClient(private val baseUrl: String) : VaultServer {
         call(listOf("drops"), "POST", body = vaultJson.encodeToString(VaultDropRequest.serializer(), request), key = apiKey),
     )
 
+    /**
+     * Trades the device key for a one-hour token that can only send reports, to [audience] only. Only `ReportSender` needs it, so
+     * it is not in [VaultServer].
+     */
+    suspend fun createContributorToken(apiKey: String, audience: String): VaultContributorToken = decode(
+        VaultContributorToken.serializer(),
+        call(listOf("contributor-tokens"), "POST", body = stringBody("audience" to audience), key = apiKey),
+    )
+
     override suspend fun sync(apiKey: String, since: Long): VaultSyncPage =
         decode(VaultSyncPage.serializer(), call(listOf("sync"), "GET", key = apiKey, query = listOf("since" to since.toString())))
 

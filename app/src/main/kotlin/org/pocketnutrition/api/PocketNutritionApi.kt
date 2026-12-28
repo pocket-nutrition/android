@@ -2,17 +2,23 @@
 package org.pocketnutrition.api
 
 import org.pocketnutrition.core.IngredientSuggestion
+import org.pocketnutrition.core.RecipeComponent
 import org.pocketnutrition.core.LocalizedText
+import org.pocketnutrition.core.ReportRefusedException
 import org.pocketnutrition.core.ServingUnit
+import org.pocketnutrition.core.classifyReportRefusal
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.pocketnutrition.core.nutrientTotals
+import org.pocketnutrition.core.strings.AppTexts
 
 // The two endpoints the app needs, and the shapes they exchange. Transcribed from the vendored
 // contract/data/openapi.patched.json rather than from a live response, so a field the server stops
@@ -44,7 +50,7 @@ data class FoodItemRequest(
 /**
  * One item of a `POST /nutrition` response.
  *
- * Carries all 24 nutrient fields of `NutritionalProfileResponse` so a saved meal keeps everything the
+ * Carries all 25 nutrient fields of `NutritionalProfileResponse` so a saved meal keeps everything the
  * engine computed (see [nutrients]); the results screen still renders only the macros. A nutrient the
  * server has no figure for is null, never 0.
  */
@@ -55,10 +61,10 @@ data class NutritionalProfile(
     val unit: String,
     val cookingMethod: String,
     val measuredState: String,
-    val energyKcal: Double,
-    val proteinG: Double,
-    val fatG: Double,
-    val carbohydratesG: Double,
+    val energyKcal: Double? = null,
+    val proteinG: Double? = null,
+    val fatG: Double? = null,
+    val carbohydratesG: Double? = null,
     val fiberG: Double? = null,
     val sugarsG: Double? = null,
     val waterG: Double? = null,
@@ -79,22 +85,22 @@ data class NutritionalProfile(
     val vitaminB6Mg: Double? = null,
     val vitaminB12Ug: Double? = null,
     val niacinMg: Double? = null,
+    val alcoholG: Double? = null,
     /**
-     * False when the server could not compute this item (source "unavailable"): its macros are
-     * placeholder zeros and every other nutrient is null. Such an item's nutrients are unknown, not 0,
-     * so it contributes nothing to any total. Defaults to true for a server that predates the field.
+     * False when the server could not compute this item (source "unavailable"): every one
+     * of its nutrients is unknown, whatever the macros say (zeros before contract 3.0.0), so it adds nothing to
+     * a total and makes it a minimum. Defaults to true for a server that predates the field.
      */
     val available: Boolean = true,
     /**
      * Client-side only, never in a server response: a quick-add row (an energy figure the person typed).
-     * Its macros are placeholders; every nutrient but energy is unknown, which [nutrients] reflects.
+     * Every nutrient but energy is unknown.
      */
     val isQuickAdd: Boolean = false,
 ) {
     /** Every known nutrient of this item, keyed by API field name; unknown ones are absent. */
     fun nutrients(): Map<String, Double> {
         if (!available) return emptyMap()
-        if (isQuickAdd) return nutrientTotals(mapOf("energyKcal" to energyKcal))
         return nutrientTotals(
             mapOf(
                 "energyKcal" to energyKcal, "proteinG" to proteinG, "fatG" to fatG,
@@ -105,7 +111,7 @@ data class NutritionalProfile(
                 "polyunsaturatedFatG" to polyunsaturatedFatG, "cholesterolMg" to cholesterolMg,
                 "potassiumMg" to potassiumMg, "phosphorusMg" to phosphorusMg, "zincMg" to zincMg,
                 "vitaminAUg" to vitaminAUg, "vitaminDUg" to vitaminDUg, "vitaminB6Mg" to vitaminB6Mg,
-                "vitaminB12Ug" to vitaminB12Ug, "niacinMg" to niacinMg,
+                "vitaminB12Ug" to vitaminB12Ug, "niacinMg" to niacinMg, "alcoholG" to alcoholG,
             ),
         )
     }
@@ -114,10 +120,13 @@ data class NutritionalProfile(
         /** The synthetic answer for a quick-add row: energy only, never sent to the server. */
         fun quickAdd(label: String, kcal: Double) = NutritionalProfile(
             name = label, quantity = kcal, unit = "kcal", cookingMethod = "", measuredState = "",
-            energyKcal = kcal, proteinG = 0.0, fatG = 0.0, carbohydratesG = 0.0, isQuickAdd = true,
+            energyKcal = kcal, isQuickAdd = true,
         )
     }
 }
+
+@Serializable
+private data class ReportErrorBody(val error: String? = null)
 
 /** One correction inside a `POST /feedback` request body. */
 @Serializable
@@ -132,10 +141,19 @@ data class FeedbackCorrection(
  * A `POST /feedback` request body: the ingredient being reported, its corrections and/or a free
  * comment, and the cooking context the report was made from.
  *
+ * [ingredientId] is the food on screen, and the server stores the report on it: the name alone can mean
+ * another food ("raisin" is grapes in French, raisins in English). It is null only when
+ * there is no such food, as for a barcode the catalogue does not hold. [name] is what the user saw.
+ *
  * [cookingMethod], [measuredState] and [source] are omitted rather than sent as empty strings when
  * unknown at the call site — a client-minted value is worse than an absent optional field, same
  * rule the sandbox's `postFeedback` follows.
+ *
+ * [sourceSurface] tells triage which client a report came from. It is always encoded
+ * ([EncodeDefault]): the shared [json] instance omits default values, and a report without it is
+ * stored under the server's fallback, which is not this app.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class FeedbackRequest(
     val name: String,
@@ -144,7 +162,14 @@ data class FeedbackRequest(
     val cookingMethod: String? = null,
     val measuredState: String? = null,
     val source: String? = null,
-)
+    val ingredientId: String? = null,
+    @EncodeDefault val sourceSurface: String = SOURCE_SURFACE,
+) {
+    companion object {
+        /** One of the API's allowed surfaces (`FeedbackController.ALLOWED_SOURCE_SURFACES`). */
+        const val SOURCE_SURFACE = "android"
+    }
+}
 
 /** Reference macro-nutrient values per 100 g, inside a `GET /ingredients/{id}` response. */
 @Serializable
@@ -178,6 +203,15 @@ data class IngredientDetail(
     val canEatCooked: Boolean? = null,
     val typicalState: String? = null,
     val referenceNutrition: ReferenceNutrition? = null,
+    // Since contract 4.1.0: what a search result carries, with the same defaults.
+    val servingG: Double? = null,
+    val portionMeasuredState: String? = null,
+    val yieldFactors: Map<String, Double>? = null,
+    val servingMode: String? = null,
+    val brand: String? = null,
+    val productType: String? = null,
+    val imageUrl: String? = null,
+    val recipeComponents: List<RecipeComponent>? = null,
 )
 
 /**
@@ -185,7 +219,7 @@ data class IngredientDetail(
  *
  * None of them carries user-facing wording. The copy deck puts a message in front of the user after
  * `errors.prefix` ("Erreur : {message}" / "Error: {message}"), so that message has to be in the
- * language of the screen: `AppStrings.apiError` words each case, and the text here is for logs only.
+ * language of the screen: `AppTexts.failureText` words each case, and the text here is for logs only.
  */
 sealed class ApiException(message: String) : Exception(message) {
     object Offline : ApiException("offline")
@@ -268,7 +302,7 @@ object PocketNutritionApi {
         val url = "$baseUrl/ingredients/search?q=$encoded&lang=$lang&limit=$limit"
         val raw = requestWithHeaders("GET", url, body = null, wantedHeaders = setOf(SEGMENT_COUNT_HEADER))
         return SearchResponse(
-            rows = json.decodeFromString(raw.body),
+            rows = decodeSearchRows(raw.body),
             segmentCount = raw.headers[SEGMENT_COUNT_HEADER]?.toIntOrNull()?.takeIf { it > 0 } ?: 1,
         )
     }
@@ -279,16 +313,84 @@ object PocketNutritionApi {
      */
     suspend fun analyse(items: List<FoodItemRequest>): List<NutritionalProfile> {
         val body = json.encodeToString(items)
-        return json.decodeFromString(request("POST", "$baseUrl/nutrition", body))
+        return decodeNutritionProfiles(request("POST", "$baseUrl/nutrition", body))
     }
+
+    /** A `200` body of `GET /ingredients/search`; see [decodeOrMalformed]. */
+    internal fun decodeSearchRows(payload: String): List<IngredientSuggestion> =
+        decodeOrMalformed { json.decodeFromString(payload) }
+
+    /** A `200` body of `POST /nutrition`; see [decodeOrMalformed]. */
+    internal fun decodeNutritionProfiles(payload: String): List<NutritionalProfile> =
+        decodeOrMalformed { json.decodeFromString(payload) }
+
+    /**
+     * Runs a decode and maps an unreadable body to [ApiException.Malformed].
+     *
+     * The decode must happen inside this mapping, not after [request] returns: a 2xx body that is not
+     * ours (a captive portal, a proxy page, a server change) would otherwise escape as a raw
+     * [SerializationException], and its English library message would reach the error banner.
+     * `IllegalArgumentException` is caught too because kotlinx reports a missing required field or a
+     * type mismatch through that supertype in some versions.
+     */
+    private inline fun <T> decodeOrMalformed(decode: () -> T): T =
+        try {
+            decode()
+        } catch (e: SerializationException) {
+            throw ApiException.Malformed
+        } catch (e: IllegalArgumentException) {
+            throw ApiException.Malformed
+        }
 
     /**
      * `POST /feedback`. The response body is an untyped bag (`additionalProperties: string`) that
      * nothing here reads, so the call reports success or throws rather than decoding a value.
+     *
+     * [token] is the vault's one-hour token, never the device key. A refusal is a [ReportRefusedException].
      */
-    suspend fun submitFeedback(feedback: FeedbackRequest) {
-        request("POST", "$baseUrl/feedback", json.encodeToString(feedback))
+    suspend fun submitFeedback(feedback: FeedbackRequest, token: String, vaultUrl: String) =
+        postReport("$baseUrl/feedback", encodeFeedback(feedback), token, vaultUrl)
+
+    /** Kept apart from [request]: the refusal's `error` and `Retry-After` say what to tell the person. */
+    internal suspend fun postReport(url: String, body: String, token: String, vaultUrl: String): Unit = withContext(Dispatchers.IO) {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = TIMEOUT_MS
+            readTimeout = TIMEOUT_MS
+            // A redirect would carry the token elsewhere.
+            instanceFollowRedirects = false
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("X-Vault-Url", vaultUrl)
+        }
+        try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val refusal = connection.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+                throw ReportRefusedException(
+                    classifyReportRefusal(status, reportErrorCode(refusal), connection.getHeaderField("Retry-After")),
+                )
+            }
+        } catch (e: IOException) {
+            throw transportFailure(e)
+        } finally {
+            connection.disconnect()
+        }
     }
+
+    /** `error` of a refusal's body, null when the body is not one (a proxy's page). */
+    private fun reportErrorCode(body: String): String? =
+        try {
+            json.decodeFromString<ReportErrorBody>(body).error
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
+    /** The exact `POST /feedback` body, kept separate so a test can pin what goes on the wire. */
+    internal fun encodeFeedback(feedback: FeedbackRequest): String = json.encodeToString(feedback)
 
     /**
      * `GET /ingredients/barcode/{ean13}`. `null` means the barcode is not in the Open Food Facts
@@ -345,9 +447,9 @@ object PocketNutritionApi {
      * (the feedback sheet treats it as "no extra hints available", not an error), same reasoning
      * and same 404-carries-no-body shape as [lookupBarcode].
      */
-    suspend fun ingredientDetail(id: String): IngredientDetail? = withContext(Dispatchers.IO) {
+    suspend fun ingredientDetail(id: String, lang: String? = null): IngredientDetail? = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(id, "UTF-8")
-        val url = "$baseUrl/ingredients/$encoded"
+        val url = "$baseUrl/ingredients/$encoded" + lang?.let { "?lang=" + java.net.URLEncoder.encode(it, "UTF-8") }.orEmpty()
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS

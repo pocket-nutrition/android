@@ -10,6 +10,8 @@ import kotlinx.serialization.json.Json
 import org.pocketnutrition.api.FoodItemRequest
 import org.pocketnutrition.api.NutritionalProfile
 import org.pocketnutrition.core.ItemPortion
+import org.pocketnutrition.core.NutrientSum
+import org.pocketnutrition.core.nutrientSum
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.mealSlotAt
 
@@ -62,36 +64,57 @@ data class MealItem(
 }
 
 /**
- * The four macros the journal shows. The full nutrient set is kept beside them, in
- * [SavedMeal.nutrients], so a later screen can read what the engine computed.
+ * The four macros the journal shows, null when unknown, never 0 (meals saved before 2026-12 hold 0 for an unknown
+ * value). The full nutrient set is kept beside them, in [SavedMeal.nutrients], so a later screen can read what the
+ * engine computed.
  */
 @Serializable
 data class Macros(
-    val energyKcal: Double,
-    val proteinG: Double,
-    val carbohydratesG: Double,
-    val fatG: Double,
+    val energyKcal: Double? = null,
+    val proteinG: Double? = null,
+    val carbohydratesG: Double? = null,
+    val fatG: Double? = null,
 ) {
+    val isIncomplete: Boolean get() = energyKcal == null || proteinG == null || carbohydratesG == null || fatG == null
+
+    /** Sum of the known values: a value is unknown only when unknown on both sides, as in `sumNutrients`. */
     operator fun plus(other: Macros) = Macros(
-        energyKcal + other.energyKcal,
-        proteinG + other.proteinG,
-        carbohydratesG + other.carbohydratesG,
-        fatG + other.fatG,
+        addKnown(energyKcal, other.energyKcal),
+        addKnown(proteinG, other.proteinG),
+        addKnown(carbohydratesG, other.carbohydratesG),
+        addKnown(fatG, other.fatG),
     )
 
     companion object {
         val Zero = Macros(0.0, 0.0, 0.0, 0.0)
+        val Unknown = Macros()
 
-        fun of(profile: NutritionalProfile) = Macros(
-            profile.energyKcal,
-            profile.proteinG,
-            profile.carbohydratesG,
-            profile.fatG,
-        )
+        /** The energy and macros a sum may count: none for an item the server could not compute. */
+        fun of(profile: NutritionalProfile) =
+            if (!profile.available) Unknown
+            else Macros(profile.energyKcal, profile.proteinG, profile.carbohydratesG, profile.fatG)
 
-        /** A meal's total. An item the server could not compute is unknown, so it adds nothing. */
-        fun sumOf(profiles: List<NutritionalProfile>): Macros =
-            profiles.filter { it.available }.map(::of).fold(Zero, Macros::plus)
+        private fun addKnown(a: Double?, b: Double?): Double? = if (a != null && b != null) a + b else a ?: b
+    }
+}
+
+/** The energy and macros of several foods, each summed on its own ([nutrientSum]). As iOS `MacroSums`. */
+data class MacroSums(
+    val energyKcal: NutrientSum,
+    val proteinG: NutrientSum,
+    val carbohydratesG: NutrientSum,
+    val fatG: NutrientSum,
+) {
+    companion object {
+        fun of(profiles: List<NutritionalProfile>): MacroSums {
+            val foods = profiles.map(Macros::of)
+            return MacroSums(
+                energyKcal = nutrientSum(foods.map { it.energyKcal }),
+                proteinG = nutrientSum(foods.map { it.proteinG }),
+                carbohydratesG = nutrientSum(foods.map { it.carbohydratesG }),
+                fatG = nutrientSum(foods.map { it.fatG }),
+            )
+        }
     }
 }
 

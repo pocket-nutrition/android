@@ -72,9 +72,14 @@ object ApiSettings {
 }
 
 /**
- * A URL only counts as a usable override if it has both a scheme and a host — a bare host like
+ * A URL only counts as a usable override if it is `https` and has a host — a bare host like
  * `192.168.1.5` with no scheme would otherwise silently become a relative path with no server at all,
  * which is worse than rejecting it up front.
+ *
+ * `http` is refused: the app does not allow cleartext traffic, so an `http://` server
+ * could never be reached, and the failure would read as "offline". Same rule as the vault and
+ * recognition servers. A saved `http://` override from an older version is ignored by
+ * [ApiSettings.baseUrl], which then uses the official server, as it does for any invalid value.
  *
  * A free function rather than a method on [ApiSettings], so it is unit-testable without a
  * [SharedPreferences] instance — the same split [ApiSettings.init] exists to keep clean.
@@ -86,5 +91,21 @@ fun isValidServerUrl(raw: String): Boolean {
         return false
     }
     val scheme = uri.scheme?.lowercase()
-    return (scheme == "http" || scheme == "https") && uri.host != null
+    return scheme == "https" && uri.host != null
+}
+
+/**
+ * The name a report's token is made for: the host the phone really contacts, with the port when it is not
+ * 443. The nutrition server refuses a token made for another name, so a server that receives one cannot use
+ * it elsewhere. Taken from the address in Settings, never from what a server says about itself. As iOS
+ * `nutritionServerAudience`.
+ */
+fun nutritionServerAudience(baseUrl: String): String? {
+    val uri = try {
+        URI(baseUrl)
+    } catch (e: URISyntaxException) {
+        return null
+    }
+    val host = uri.host?.lowercase() ?: return null
+    return if (uri.port == -1 || uri.port == 443) host else "$host:${uri.port}"
 }

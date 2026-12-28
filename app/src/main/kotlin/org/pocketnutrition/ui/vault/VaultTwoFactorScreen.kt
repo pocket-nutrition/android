@@ -61,6 +61,7 @@ import org.pocketnutrition.ui.Paragraph
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
+import org.pocketnutrition.ui.Strings
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultAccountModel.TwoFactorStep
 import org.pocketnutrition.vault.VaultTwoFactorSetup
@@ -74,7 +75,7 @@ import org.pocketnutrition.vault.VaultTwoFactorStatus
  */
 @Composable
 internal fun VaultTwoFactorScreen(model: VaultAccountModel, onBack: () -> Unit) {
-    val t = VaultStrings.active
+    val t = Strings.active
     LaunchedEffect(Unit) { model.loadTwoFactor() }
     // Recovery codes are shown once; a setup left halfway simply stays pending on the server.
     DisposableEffect(Unit) { onDispose { model.finishTwoFactorStep() } }
@@ -85,7 +86,7 @@ internal fun VaultTwoFactorScreen(model: VaultAccountModel, onBack: () -> Unit) 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = t.twoFactorTitle,
+                text = t.vaultTwoFactorTitle,
                 color = PnColor.InkDefault,
                 fontFamily = FontFamily.Serif,
                 fontSize = 22.sp,
@@ -93,7 +94,7 @@ internal fun VaultTwoFactorScreen(model: VaultAccountModel, onBack: () -> Unit) 
                 modifier = Modifier.weight(1f),
             )
             if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            TextButton(onClick = onBack) { Text(t.close, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+            TextButton(onClick = onBack) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
         }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -106,20 +107,20 @@ internal fun VaultTwoFactorScreen(model: VaultAccountModel, onBack: () -> Unit) 
                     if (status.enabled) DisableCard(model, status) else EnableCard(model)
                 }
             }
-            model.error?.let { Text(t.error(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+            model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
         }
     }
 }
 
 @Composable
 private fun EnableCard(model: VaultAccountModel) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     var passphrase by remember { mutableStateOf("") }
-    Section(t.twoFactorOff) {
-        Paragraph(t.twoFactorIntro)
+    Section(t.vaultTwoFactorOff) {
+        Paragraph(t.vaultTwoFactorIntro)
         PassphraseField(passphrase) { passphrase = it }
-        PrimaryButton(t.twoFactorStart, enabled = passphrase.isNotEmpty() && !model.isWorking, onClick = {
+        PrimaryButton(t.vaultTwoFactorStart, enabled = passphrase.isNotEmpty() && !model.isWorking, onClick = {
             scope.launch {
                 model.startTwoFactorSetup(passphrase)
                 if (model.twoFactorStep is TwoFactorStep.Confirming) passphrase = ""
@@ -130,17 +131,17 @@ private fun EnableCard(model: VaultAccountModel) {
 
 @Composable
 private fun ConfirmCard(model: VaultAccountModel, setup: VaultTwoFactorSetup) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     val qr = remember(setup.otpauthUri) { qrBitmap(setup.otpauthUri) }
-    Section(t.twoFactorSetupTitle) {
-        Paragraph(t.twoFactorSetupBody)
+    Section(t.vaultTwoFactorSetupTitle) {
+        Paragraph(t.vaultTwoFactorSetupBody)
         Box(modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { openAuthenticator(context, setup.otpauthUri) }) {
             IconLabel(
                 R.drawable.ic_key,
-                t.twoFactorOpenApp,
+                t.vaultTwoFactorOpenApp,
                 color = PnColor.BrandLeafDeep,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -151,40 +152,40 @@ private fun ConfirmCard(model: VaultAccountModel, setup: VaultTwoFactorSetup) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(
                     bitmap = it.asImageBitmap(),
-                    contentDescription = t.twoFactorQr,
+                    contentDescription = t.vaultTwoFactorQR,
                     filterQuality = FilterQuality.None,
                     modifier = Modifier.size(180.dp),
                 )
             }
         }
-        Paragraph(t.twoFactorManual)
+        Paragraph(t.vaultTwoFactorManual)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SelectionContainer(modifier = Modifier.weight(1f)) {
                 Text(setup.groupedSecret, color = PnColor.InkDefault, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
             }
             TextButton(onClick = { copySensitive(context, setup.secret) }) {
-                Text(t.copy, color = PnColor.BrandLeafDeep, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t.vaultCopy, color = PnColor.BrandLeafDeep, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        CodeField(code, t.twoFactorCodeLabel) { code = it }
-        PrimaryButton(t.twoFactorConfirm, enabled = code.isNotEmpty() && !model.isWorking, onClick = {
+        CodeField(code, t.vaultTwoFactorCodeLabel) { code = it }
+        PrimaryButton(t.vaultTwoFactorConfirm, enabled = code.isNotEmpty() && !model.isWorking, onClick = {
             scope.launch {
                 model.confirmTwoFactor(code)
                 if (model.twoFactorStep is TwoFactorStep.ShowingRecoveryCodes) code = ""
             }
         })
-        TextButton(onClick = model::finishTwoFactorStep) { Text(t.cancel, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+        TextButton(onClick = model::finishTwoFactorStep) { Text(t.vaultCancel, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
     }
 }
 
 @Composable
 private fun RecoveryCodesCard(model: VaultAccountModel, codes: List<String>) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
-    val text = t.recoveryCodesText(codes)
-    Section(t.recoveryCodesTitle) {
-        Paragraph(t.recoveryCodesBody)
+    val text = t.vaultRecoveryCodesText(codes.joinToString("\n"))
+    Section(t.vaultRecoveryCodesTitle) {
+        Paragraph(t.vaultRecoveryCodesBody)
         SelectionContainer {
             Column(
                 modifier = Modifier.fillMaxWidth().background(PnColor.SurfaceCream, RoundedCornerShape(12.dp)).padding(12.dp),
@@ -195,27 +196,27 @@ private fun RecoveryCodesCard(model: VaultAccountModel, codes: List<String>) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { shareText(context, text) }) {
-                Text(t.kitShare, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(t.vaultKitShare, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             TextButton(onClick = {
                 copySensitive(context, text)
                 copied = true
-            }) { Text(if (copied) t.copied else t.copy, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+            }) { Text(if (copied) t.vaultCopied else t.vaultCopy, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
         }
-        PrimaryButton(t.recoveryCodesDone, onClick = model::finishTwoFactorStep)
+        PrimaryButton(t.vaultRecoveryCodesDone, onClick = model::finishTwoFactorStep)
     }
 }
 
 @Composable
 private fun DisableCard(model: VaultAccountModel, status: VaultTwoFactorStatus) {
-    val t = VaultStrings.active
+    val t = Strings.active
     val scope = rememberCoroutineScope()
     var passphrase by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
-    Section(t.twoFactorOn) {
-        Paragraph(t.twoFactorOnBody(status.recoveryCodesLeft))
+    Section(t.vaultTwoFactorOn) {
+        Paragraph(t.vaultTwoFactorOnBody(status.recoveryCodesLeft))
         PassphraseField(passphrase) { passphrase = it }
-        CodeField(code, t.twoFactorCodeOrRecovery) { code = it }
+        CodeField(code, t.vaultTwoFactorCodeOrRecovery) { code = it }
         TextButton(
             onClick = {
                 scope.launch {
@@ -229,7 +230,7 @@ private fun DisableCard(model: VaultAccountModel, status: VaultTwoFactorStatus) 
             enabled = passphrase.isNotEmpty() && code.isNotEmpty() && !model.isWorking,
         ) {
             Text(
-                t.twoFactorDisable,
+                t.vaultTwoFactorDisable,
                 color = if (passphrase.isNotEmpty() && code.isNotEmpty()) PnColor.StatusBad else PnColor.InkSoft,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -243,7 +244,7 @@ private fun PassphraseField(value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(VaultStrings.active.passphraseLabel) },
+        label = { Text(Strings.active.vaultPassphraseLabel) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
@@ -266,7 +267,7 @@ private fun CodeField(value: String, label: String, onChange: (String) -> Unit) 
 
 /** The otpauth URI opens an installed authenticator; with none, nothing happens (the QR code and the key remain). */
 private fun openAuthenticator(context: Context, uri: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri())) }
+    val _ = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri.toUri())) }
 }
 
 /** The otpauth URI as a QR code, for an authenticator on another device; null if it cannot be encoded. */

@@ -34,7 +34,6 @@ import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.ui.servers.ServersCard
 import org.pocketnutrition.ui.targets.DailyTargetsSettingsSection
-import org.pocketnutrition.ui.vault.VaultStrings
 
 /**
  * Language, the vault, daily targets and the servers, split out of [AboutScreen] so that About and
@@ -59,7 +58,7 @@ fun SettingsScreen(
             .safeDrawingPadding()
             .background(PnColor.SurfacePaper),
     ) {
-        TabTitle(Strings.active.SETTINGS_TITLE, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
+        TabTitle(Strings.active.settingsTitle, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
 
         Column(
             modifier = Modifier
@@ -69,11 +68,11 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LanguageSection()
-            NavigationRow(R.drawable.ic_check_box_fill, Strings.active.NUTRIENTS_SHOWN_TITLE, onClick = onOpenNutrientsShown)
+            NavigationRow(R.drawable.ic_check_box_fill, Strings.active.nutrientsShownTitle, onClick = onOpenNutrientsShown)
             VaultSettingsSection(onOpen = onOpenVault)
             DailyTargetsSettingsSection(onOpen = onOpenDailyTargets)
             ServersCard(onOpen = onOpenServers)
-            NavigationRow(R.drawable.ic_info, Strings.active.ABOUT_TITLE, onClick = onOpenAbout)
+            NavigationRow(R.drawable.ic_info, Strings.active.aboutTitle, onClick = onOpenAbout)
         }
     }
 }
@@ -108,52 +107,17 @@ private fun NavigationRow(@DrawableRes icon: Int, title: String, onClick: () -> 
     }
 }
 
-/**
- * Automatique/Français/English — an every-user setting, at the top of the screen.
- */
+/** An every-user setting, at the top of the screen. */
 @Composable
 private fun LanguageSection() {
-    var selection by remember { mutableStateOf(LanguageSettings.override) }
-
-    Section(Strings.active.ABOUT_LANGUAGE_TITLE) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LanguageOption(Strings.active.ABOUT_LANGUAGE_AUTO, selected = selection == null) {
-                selection = null
-                LanguageSettings.setOverride(null)
-            }
-            LanguageOption(Strings.active.ABOUT_LANGUAGE_FR, selected = selection == "fr") {
-                selection = "fr"
-                LanguageSettings.setOverride("fr")
-            }
-            LanguageOption(Strings.active.ABOUT_LANGUAGE_EN, selected = selection == "en") {
-                selection = "en"
-                LanguageSettings.setOverride("en")
-            }
-        }
-    }
-}
-
-@Composable
-private fun LanguageOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(PnRadius.Default)
-    Text(
-        text = label,
-        color = if (selected) PnColor.InkOnInverse else PnColor.InkDefault,
-        fontSize = 13.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        modifier = Modifier
-            .background(if (selected) PnColor.BrandLeafDeep else PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-    )
+    Section(Strings.active.aboutLanguageTitle) { LanguageList() }
 }
 
 /** The cloud vault, one row: the screen itself holds the account. */
 @Composable
 private fun VaultSettingsSection(onOpen: () -> Unit) {
-    Section(Strings.active.VAULT_TITLE) {
-        Paragraph(VaultStrings.active.settingsBody)
-        PrimaryButton(text = VaultStrings.active.open, onClick = onOpen)
+    Section(Strings.active.vaultTitle) {
+        Paragraph(Strings.active.vaultIntro)
+        PrimaryButton(text = Strings.active.vaultOpen, onClick = onOpen)
     }
 }

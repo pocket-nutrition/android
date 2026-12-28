@@ -24,7 +24,9 @@ DEST="${REPO_ROOT}/contract"
 MAPPING=(
   "tokens/generated/Tokens.kt:kotlin/Tokens.kt"
   "openapi/openapi.patched.json:data/openapi.patched.json"
-  "strings/fr.json:data/strings/fr.json"
+  "strings/generated/Strings.kt:kotlin/Strings.kt"
+  "strings/test/messages.json:data/strings/test/messages.json"
+  "strings/test/de.json:data/strings/test/de.json"
 )
 
 usage() { echo "usage: $0 --update | --verify" >&2; exit 2; }

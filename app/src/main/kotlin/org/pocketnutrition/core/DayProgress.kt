@@ -24,6 +24,9 @@ data class NutrientProgress(
     /** The known total exceeds EFSA's tolerable upper intake level. */
     val aboveUpperLimit: Boolean,
 ) {
+    /** Some meals know the nutrient and some do not: [total] is only a minimum. */
+    val isMinimum: Boolean get() = knownMeals in 1 until totalMeals
+
     /**
      * The day has meals and none of them knows the nutrient. Its [percent] and [status] then describe a known
      * total of 0, which the person never ate: screens read "unknown" instead of a percentage or a status. A

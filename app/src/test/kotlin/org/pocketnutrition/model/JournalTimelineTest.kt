@@ -52,6 +52,15 @@ class JournalTimelineTest {
     }
 
     @Test
+    fun `a capture sits in the day and under the meal it was made for, whatever the time`() {
+        val late = capture("v", nov2(14)).copy(slot = "breakfast", day = "2026-11-01")
+        val day = journalTimeline(emptyList<Meal>(), Meal::atMs, listOf(late), ZoneOffset.UTC).single()
+        assertEquals(LocalDate.of(2026, 11, 1), day.day)
+        val groups = groupBySlot(day, { MealSlot.LUNCH }, Meal::atMs, includeEmptyMainSlots = false, zone = ZoneOffset.UTC)
+        assertEquals(listOf(MealSlot.BREAKFAST), groups.map { it.slot })
+    }
+
+    @Test
     fun `nothing in, nothing out`() {
         assertTrue(journalTimeline(emptyList<Meal>(), Meal::atMs, emptyList(), ZoneOffset.UTC).isEmpty())
     }

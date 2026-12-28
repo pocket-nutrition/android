@@ -10,6 +10,7 @@ import java.time.ZoneId
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.pocketnutrition.core.Dish
+import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.core.DishItem
 import org.pocketnutrition.core.FavouriteFood
 import org.pocketnutrition.core.FavouritesState
@@ -79,14 +80,14 @@ class MealShortcutsStore(private val file: File) {
      * A new dish. [kcalTotal] is the whole dish's energy when the caller already has the API's answer for these
      * foods (the add screen's total, a logged meal's per-food kcal): the list then shows it at once.
      */
-    fun saveDish(name: String, servings: Int, items: List<DishItem>, kcalTotal: Double? = null): Dish {
+    fun saveDish(name: String, servings: Int, items: List<DishItem>, kcalTotal: NutrientSum? = null): Dish {
         val dish = Dish.new(name, servings, items, System.currentTimeMillis(), kcalTotal)
         _dishes.add(dish)
         persist()
         return dish
     }
 
-    fun updateItems(id: String, items: List<DishItem>, kcalTotal: Double? = null) {
+    fun updateItems(id: String, items: List<DishItem>, kcalTotal: NutrientSum? = null) {
         replace(id) { it.withItems(items, System.currentTimeMillis(), kcalTotal) }
     }
 
@@ -123,7 +124,7 @@ class MealShortcutsStore(private val file: File) {
      * The API's answer for a dish, kept only while the dish still has the foods and servings it was asked for
      * ([Dish.withKcal]). Writes only when the cached figure changes.
      */
-    fun cacheKcal(id: String, total: Double?, answeredItems: List<DishItem>, answeredServings: Int) {
+    fun cacheKcal(id: String, total: NutrientSum?, answeredItems: List<DishItem>, answeredServings: Int) {
         replace(id) { it.withKcal(total, answeredItems, answeredServings) }
     }
 

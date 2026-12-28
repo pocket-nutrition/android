@@ -185,8 +185,11 @@ object VaultPassphraseSuggestion {
 object EffLongWordlist {
     const val SIZE = 7776
 
+    /** Absolute: R8 moves this class to another package in a release build, and a relative path moves with it. */
+    private const val RESOURCE = "/org/pocketnutrition/vault/eff_large_wordlist.txt"
+
     val words: List<String> by lazy {
-        val stream = checkNotNull(EffLongWordlist::class.java.getResourceAsStream("eff_large_wordlist.txt")) {
+        val stream = checkNotNull(EffLongWordlist::class.java.getResourceAsStream(RESOURCE)) {
             "EFF wordlist resource missing"
         }
         val list = stream.bufferedReader(Charsets.UTF_8).useLines { lines -> lines.map(String::trim).filter(String::isNotEmpty).toList() }

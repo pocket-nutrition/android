@@ -30,7 +30,7 @@ open class VaultStateFile<T>(private val file: File, private val serializer: KSe
     fun load(): T? = runCatching { vaultJson.decodeFromString(serializer, file.readText()) }.getOrNull()
 
     fun save(state: T) {
-        runCatching {
+        val _ = runCatching {
             file.parentFile?.mkdirs()
             val temporary = File(file.parentFile, "${file.name}.tmp")
             temporary.writeText(vaultJson.encodeToString(serializer, state))

@@ -76,6 +76,17 @@ class VaultRecordSyncTest {
     }
 
     @Test
+    fun `an unknown macro is still unknown after a sync, on this phone and on another one`() {
+        val beer = MealRecordTotals(570.0, null, null, null)
+        val local = meal(idA, 100.0).let { it.copy(items = it.items.map { item -> item.copy(macros = beer) }, totals = beer) }
+        pass(meals(), MealRecordCodec, listOf(local), fresh())
+        assertTrue(checkNotNull(server.plaintextOf(account, keys.userKey, idA)).contains("\"protein_g\":null"))
+        val (other, _) = pass(meals(), MealRecordCodec, emptyList(), fresh())
+        assertEquals(beer, other.upserts.single().totals)
+        assertEquals(beer, other.upserts.single().items.single().macros)
+    }
+
+    @Test
     fun `a meal from another device comes down, across several pages`() {
         listOf(idA, idB, idC).forEach { server.writeAsOtherDevice(account, keys.userKey, it, "meal", MealRecordCodec.encode(meal(it, 200.0))) }
         val (result, state) = pass(meals(), MealRecordCodec, emptyList(), fresh())
@@ -90,7 +101,7 @@ class VaultRecordSyncTest {
         // Newer remote edit replaces an untouched local copy.
         server.writeAsOtherDevice(account, keys.userKey, idA, "meal", MealRecordCodec.encode(meal(idA, 300.0, kcal = 700.0)))
         val (newer, s2) = pass(meals(), MealRecordCodec, listOf(meal(idA, 100.0, kcal = 500.0)), synced)
-        assertEquals(700.0, newer.upserts.single().totals.energyKcal, 0.0)
+        assertEquals(700.0, newer.upserts.single().totals.energyKcal!!, 0.0)
 
         // A local edit newer than the remote one goes up instead of being replaced.
         server.writeAsOtherDevice(account, keys.userKey, idA, "meal", MealRecordCodec.encode(meal(idA, 400.0, kcal = 800.0)))

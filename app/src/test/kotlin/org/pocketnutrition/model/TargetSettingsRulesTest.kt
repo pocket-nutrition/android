@@ -60,7 +60,7 @@ class TargetSettingsRulesTest {
         assertEquals(listOf("energyKcal", "proteinG", "carbohydratesG", "fatG", "fiberG", "sugarsG"), WatchList.DEFAULT.keys)
         assertEquals(listOf("energyKcal", "proteinG", "potassiumMg", "phosphorusMg", "sodiumMg"), WatchListPreset.KIDNEY.keys)
         assertEquals(NUTRIENT_KEYS, WatchListPreset.EVERYTHING.keys)
-        assertEquals(24, WatchListPreset.EVERYTHING.keys.size)
+        assertEquals(25, WatchListPreset.EVERYTHING.keys.size)
     }
 
     @Test

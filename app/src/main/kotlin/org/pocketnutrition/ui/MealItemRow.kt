@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import org.pocketnutrition.core.UNKNOWN_FIGURE
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.MealIngredient
@@ -51,7 +52,7 @@ import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnCooking
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.formatNumber
-import org.pocketnutrition.core.resolveYieldFactor
+import org.pocketnutrition.core.resolveYield
 import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.core.switchMeasuredState
 
@@ -80,6 +81,8 @@ internal fun MealItemRow(
     item: MealIngredient,
     /** The catalogue holds no nutrient values for this row: say so rather than let it read as 0 kcal. */
     isUnavailable: Boolean,
+    /** The server answered without the row's energy, protein, fat or carbohydrate: "Données incomplètes". */
+    isIncomplete: Boolean,
     /**
      * The row's energy from the meal's last `POST /nutrition` answer, shown on its right. Null while the
      * answer is pending, and for an unavailable row.
@@ -93,6 +96,8 @@ internal fun MealItemRow(
     onChange: (MealIngredient) -> Unit,
     onRemove: () -> Unit,
     onEditingWeightChange: (Boolean) -> Unit,
+    /** The vault screen, for a report started without an account. */
+    vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
 ) {
     // Only reachable from the expanded row, same visibility rule as the sandbox's "Signaler" button
     // in IngredientCard: it belongs with the detail view, not the compact summary line.
@@ -122,7 +127,7 @@ internal fun MealItemRow(
                 if (isExpanded) Modifier
                 else Modifier
                     .clickable(role = Role.Button, onClick = onToggleExpand)
-                    .semantics { stateDescription = Strings.active.ROW_COLLAPSED },
+                    .semantics { stateDescription = Strings.active.rowCollapsed },
             )
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -139,7 +144,7 @@ internal fun MealItemRow(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clickable(role = Role.Button, onClick = onToggleExpand)
-                    .semantics { stateDescription = Strings.active.ROW_EXPANDED },
+                    .semantics { stateDescription = Strings.active.rowExpanded },
             ) {
                 Text(
                     text = item.label,
@@ -148,11 +153,11 @@ internal fun MealItemRow(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                KcalText(kcal.takeUnless { isUnavailable }, FontWeight.SemiBold)
+                KcalText(kcal.takeUnless { isUnavailable }, isIncomplete, FontWeight.SemiBold)
                 PnIcon(R.drawable.ic_expand_less, tint = PnColor.InkDefault, size = 22.dp, modifier = Modifier.padding(start = 10.dp))
             }
             CookingMethodControl(item = item, onChange = onChange)
-            if (isUnavailable) UnavailableNote()
+            if (isUnavailable) UnavailableNote() else if (isIncomplete) IncompleteNote()
 
             PortionLadder(
                 row = item,
@@ -166,10 +171,10 @@ internal fun MealItemRow(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { reportingFeedback = true }) {
                     PnIcon(R.drawable.ic_flag, tint = PnColor.InkSoft, size = 14.dp, modifier = Modifier.padding(end = 4.dp))
-                    Text(Strings.active.FEEDBACK_REPORT, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(Strings.active.ingredientCardReport, color = PnColor.InkSoft, fontSize = 12.sp)
                 }
                 TextButton(onClick = onRemove) {
-                    Text(Strings.active.MEAL_REMOVE, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(Strings.active.mealBuilderRemove, color = PnColor.InkSoft, fontSize = 12.sp)
                 }
             }
 
@@ -206,10 +211,11 @@ internal fun MealItemRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (isIncomplete) IncompleteNote()
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                KcalText(kcal.takeUnless { isUnavailable }, FontWeight.Normal)
+                KcalText(kcal.takeUnless { isUnavailable }, isIncomplete, FontWeight.Normal)
                 PnIcon(R.drawable.ic_expand_more, tint = PnColor.InkDefault, size = 22.dp, modifier = Modifier.padding(start = 10.dp))
             }
         }
@@ -223,13 +229,13 @@ internal fun MealItemRow(
             onDismissRequest = { reportingFeedback = false },
             sheetState = feedbackSheetState,
         ) {
-            FeedbackSheetContent(item = item, onClose = { reportingFeedback = false })
+            FeedbackSheetContent(item = item, vaultSetup = vaultSetup, onClose = { reportingFeedback = false })
         }
     }
 }
 
 /**
- * The cooking pill and the method sheet it opens: the tray's open row and a slot food's sheet
+ * The cooking pill and the method sheet it opens: the tray's open row and the meal page's editor
  * both use it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -265,7 +271,7 @@ internal fun CookingMethodControl(item: MealIngredient, onChange: (MealIngredien
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = Strings.active.MEAL_COOKING,
+                    text = Strings.active.mealBuilderCooking,
                     color = PnColor.InkDefault,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -287,19 +293,21 @@ internal fun CookingMethodControl(item: MealIngredient, onChange: (MealIngredien
                 // that can be wrong by 15-40% while every screen still looks correct. Listed as two
                 // rows rather than the two side-by-side pills this used to be, so it reads the same way
                 // as the method list above it instead of switching shape halfway down the sheet. Hidden
-                // for raw rows, where there is nothing to convert and the question has no answer.
-                if (item.cookingMethod != "raw") {
+                // for raw rows, where there is nothing to convert and the question has no answer, and
+                // when Knowledge has no yield for the food: the grams could not be
+                // converted, so offering the choice would only pretend to.
+                if (item.cookingMethod != "raw" && resolveYield(item.yieldFactors, item.cookingMethod) != null) {
                     Spacer(Modifier.height(8.dp))
-                    Text(Strings.active.WEIGHED_LABEL, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(Strings.active.ingredientCardWeighedLabel, color = PnColor.InkSoft, fontSize = 12.sp)
                     MethodOptionRow(
                         emoji = "🌿",
-                        label = Strings.active.MEASURED_BEFORE_LONG,
+                        label = Strings.active.measuredStateBeforeLong,
                         selected = item.measuredState == "raw",
                         onClick = { onChange(switchMeasuredState(item, "raw")) },
                     )
                     MethodOptionRow(
                         emoji = "🍽️",
-                        label = Strings.active.MEASURED_AFTER_LONG,
+                        label = Strings.active.measuredStateAfterLong,
                         selected = item.measuredState == "cooked",
                         onClick = { onChange(switchMeasuredState(item, "cooked")) },
                     )
@@ -330,10 +338,10 @@ private fun RowConfirmButton(modifier: Modifier = Modifier, onClick: () -> Unit)
             .clip(shape)
             .background(PnColor.StatusOkSoft, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = Strings.active.ROW_CONFIRM_A11Y },
+            .semantics { contentDescription = Strings.active.rowConfirmA11y },
     ) {
         Text(
-            text = Strings.active.ROW_CONFIRM,
+            text = Strings.active.rowConfirm,
             color = PnColor.OnSoftOk,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
@@ -347,17 +355,20 @@ private fun RowConfirmButton(modifier: Modifier = Modifier, onClick: () -> Unit)
  * moisture, like grilled meat. Answers the question the picker itself cannot: which of these six is
  * worth tapping.
  *
- * Goes through [resolveYieldFactor], the same corpus function [applyMethodChange] uses, rather than
+ * Goes through [resolveYield], the corpus resolution [applyMethodChange] relies on, rather than
  * reading `yieldFactors` directly — so this always describes the ratio that will actually apply,
  * generic-`cooked`-key fallback included. Null rather than "1x" when Knowledge has no data at all: a
  * fabricated "no change" reads as a measured fact, and the corpus does not invent yields.
  */
 private fun yieldHint(item: MealIngredient, methodId: String): String? {
-    val factor = resolveYieldFactor(item.yieldFactors, methodId)
+    val resolved = resolveYield(item.yieldFactors, methodId) ?: return null
+    val factor = resolved.factor
     if (factor == 1.0) return null
     val ratio = if (factor > 1) factor else 1 / factor
     val lang = LanguageSettings.effective
-    val display = formatNumber(kotlin.math.round(ratio * 10) / 10, lang)
+    val number = formatNumber(kotlin.math.round(ratio * 10) / 10, lang)
+    // A factor borrowed from a neighbouring method reads "≈2,2x", as on iOS.
+    val display = if (resolved.estimated) "≈$number" else number
     return Strings.active.yieldHint(display = display, heavier = factor > 1)
 }
 
@@ -401,7 +412,7 @@ private fun MethodOptionRow(
  */
 @Composable
 private fun UnavailableNote() {
-    IconLabel(R.drawable.ic_warning, Strings.active.UNRECOGNISED_NOTE, color = PnColor.OnSoftBad, fontSize = 11.sp, iconSize = 14.dp)
+    IconLabel(R.drawable.ic_warning, Strings.active.resultsUnavailable, color = PnColor.OnSoftBad, fontSize = 11.sp, iconSize = 14.dp)
 }
 
 /**
@@ -424,7 +435,7 @@ private fun MethodPill(item: MealIngredient, onClick: () -> Unit) {
         "$emoji ${Strings.active.cookingMethod(item.cookingMethod)}"
     } else {
         "$emoji ${Strings.active.cookingMethod(item.cookingMethod)} " +
-            Strings.active.weighedInline(Strings.active.measuredWhen(item.measuredState))
+            Strings.active.weighedInline(item.measuredState)
     }
 
     // The trailing mark is iOS's chevron.up.chevron.down: this opens a list of choices.
@@ -432,7 +443,7 @@ private fun MethodPill(item: MealIngredient, onClick: () -> Unit) {
         modifier = Modifier
             .background(method?.soft ?: PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Pill))
             .clickable(onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "${Strings.active.CHANGE_COOKING} — $text" }
+            .semantics(mergeDescendants = true) { contentDescription = "${Strings.active.ingredientCardChangeCooking} — $text" }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -454,10 +465,13 @@ internal fun trayRowDetail(item: MealIngredient): String {
     return "$weight · ${Strings.active.cookingMethod(item.cookingMethod).lowercase()}"
 }
 
-/** "233 kcal", in whole kilocalories (`roundHalfUp`); nothing while the answer is pending. */
+/** "233 kcal", in whole kilocalories (`roundHalfUp`); "—" when the answer has no energy, nothing while it is pending. */
 @Composable
-private fun KcalText(kcal: Double?, weight: FontWeight) {
-    if (kcal == null) return
+private fun KcalText(kcal: Double?, isIncomplete: Boolean, weight: FontWeight) {
+    if (kcal == null) {
+        if (isIncomplete) Text(UNKNOWN_FIGURE, color = PnColor.InkSoft, fontSize = 15.sp, fontWeight = weight)
+        return
+    }
     Text(
         "${roundHalfUp(kcal)} kcal",
         color = PnColor.InkDefault,

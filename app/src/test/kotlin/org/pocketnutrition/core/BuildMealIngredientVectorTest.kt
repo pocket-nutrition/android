@@ -125,7 +125,7 @@ class BuildMealIngredientVectorTest {
         val cases = VectorCorpus.load("build-meal-ingredient").cases
         val refusals = cases.count { SuggestionDecoding.isNull(it.expected) }
         assertEquals("the suite should still hold three refusals", 3, refusals)
-        assertEquals("the suite should still hold eight buildable rows", 8, cases.size - refusals)
+        assertEquals("the suite should still hold ten buildable rows", 10, cases.size - refusals)
         // The `index` key is present in every input but read by nothing here — the id is passed in
         // instead. Asserted so its removal upstream is a visible change rather than a silent one.
         assertEquals(

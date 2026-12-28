@@ -20,7 +20,21 @@ data class Candidate(
     @SerialName("ingredient_id") val ingredientId: String,
     val name: String = "",
     val score: Double = 0.0,
-)
+    // Missing from the results of a recognition worker from before December 2026.
+    val brand: String? = null,
+    /** "ingredient", "recipe" or "off_product", as in a search result. */
+    @SerialName("product_type") val productType: String? = null,
+    /** True when the spoken name is exactly a name, an alias or a plural of this food. Said by the search. */
+    @SerialName("exact_match") val exactMatch: Boolean? = null,
+) {
+    /** An Open Food Facts product, also when an older worker did not say so. */
+    val isProduct: Boolean get() = productType == "off_product" || ingredientId.startsWith("off:")
+}
+
+private val INGREDIENT_ID = Regex("^([A-Za-z0-9_.-]{1,128}|off:[0-9]{1,124})$")
+
+/** An ingredient id safe to use as a path segment, or an Open Food Facts product: `off:` then its barcode's digits. */
+fun isValidIngredientId(id: String): Boolean = id != "." && id != ".." && INGREDIENT_ID.matches(id)
 
 /** One food the speaker mentioned. [quantity] and [unit] are as spoken, never converted. */
 @Serializable
@@ -94,7 +108,12 @@ fun RecognitionResult.sanitized(): RecognitionResult = copy(
             unit = item.unit?.capped(32),
             cookingMethod = item.cookingMethod?.capped(32),
             candidates = item.candidates.take(MAX_CANDIDATES).map { c ->
-                c.copy(ingredientId = c.ingredientId.capped(128), name = c.name.capped(MAX_FIELD_CHARS))
+                c.copy(
+                    ingredientId = c.ingredientId.capped(128),
+                    name = c.name.capped(MAX_FIELD_CHARS),
+                    brand = c.brand?.capped(MAX_FIELD_CHARS),
+                    productType = c.productType?.capped(32),
+                )
             },
         )
     },

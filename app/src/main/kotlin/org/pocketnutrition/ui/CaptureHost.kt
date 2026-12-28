@@ -24,7 +24,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +38,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import java.io.File
 import java.util.UUID
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -44,6 +48,8 @@ import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.DictationClock
 import org.pocketnutrition.recognition.AudioRecorder
 import org.pocketnutrition.recognition.CaptureCoordinator
+import org.pocketnutrition.core.MealSlot
+import org.pocketnutrition.recognition.CaptureMeal
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryStore
 import org.pocketnutrition.recognition.MAX_RECORDING_MS
@@ -52,7 +58,6 @@ import org.pocketnutrition.recognition.PhotoEncoder
 import org.pocketnutrition.recognition.RecognitionAccess
 import org.pocketnutrition.recognition.checkRecognitionAccess
 import org.pocketnutrition.recognition.isUsableRecording
-import org.pocketnutrition.ui.vault.VaultStrings
 import org.pocketnutrition.vault.VaultSettings
 
 /** What a tap on the Dicter or Photo tile leads to. */
@@ -96,7 +101,7 @@ internal fun showsCaptureVaultLock(vaultLinked: Boolean?): Boolean = captureTap(
  * [PhotoSourceMenu] under whatever opened it, and the recording by [DictationPanel], a bottom sheet.
  */
 @Stable
-class CaptureHost internal constructor() {
+class CaptureHost internal constructor(savedMeal: MutableState<CaptureMeal?>) {
     /** Null until the session has been read off the main thread. */
     var vaultLinked by mutableStateOf<Boolean?>(null)
         internal set
@@ -106,6 +111,11 @@ class CaptureHost internal constructor() {
         internal set
     /** The meter's recent input levels, 0..1, oldest first. */
     internal var levels by mutableStateOf(emptyList<Float>())
+    /**
+     * The meal the capture under way is for: the screen's when its tile was tapped. In saved state, since Android may
+     * end the app while its camera is open.
+     */
+    internal var meal: CaptureMeal? by savedMeal
     /** "Effacer" past 10 s asks first; the recording goes on meanwhile. */
     internal var confirmingErase by mutableStateOf(false)
     internal var permissionDialog by mutableStateOf<CameraPermissionDialog?>(null)
@@ -168,6 +178,11 @@ class CaptureHost internal constructor() {
     }
 }
 
+private val CAPTURE_MEAL_SAVER = listSaver<CaptureMeal?, String>(
+    save = { meal -> meal?.let { listOf(it.slot.id, it.day.toString()) }.orEmpty() },
+    restore = { (slot, day) -> MealSlot.fromId(slot)?.let { CaptureMeal(it, LocalDate.parse(day)) } },
+)
+
 /**
  * The [CaptureHost] of a screen. [onCaptured] receives each stored capture's local id; [onNeedsVault] opens
  * the vault setup; [onError] shows (or, with null, clears) a capture error.
@@ -176,13 +191,16 @@ class CaptureHost internal constructor() {
 internal fun rememberCaptureHost(
     store: EntryStore,
     coordinator: CaptureCoordinator,
+    /** The meal and day of the screen, read when a tile is tapped and kept by the capture. */
+    meal: () -> CaptureMeal?,
     onCaptured: (localId: String) -> Unit,
     onNeedsVault: () -> Unit,
     onError: (String?) -> Unit,
     /** The add screen's snackbars, which "Dictée envoyée · Annuler" and "Dictée effacée" share. */
     snackbars: SlotFoodActions? = null,
 ): CaptureHost {
-    val host = remember { CaptureHost() }
+    val savedMeal = rememberSaveable(stateSaver = CAPTURE_MEAL_SAVER) { mutableStateOf<CaptureMeal?>(null) }
+    val host = remember { CaptureHost(savedMeal) }
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
@@ -211,7 +229,7 @@ internal fun rememberCaptureHost(
 
     /** A photo: stored, then sent at once. */
     fun persist(id: String, fileName: String): Boolean {
-        if (!store.upsert(Entry.pendingUpload(id, System.currentTimeMillis(), fileName))) return false
+        if (!store.upsert(Entry.pendingUpload(id, System.currentTimeMillis(), fileName, host.meal))) return false
         coordinator.track(id)
         onCaptured(id)
         return true
@@ -220,7 +238,7 @@ internal fun rememberCaptureHost(
     /** A dictation: held before it is stored, so nothing sends it during its 5 s "Annuler". */
     fun persistHeld(id: String, fileName: String): Boolean {
         coordinator.hold(id)
-        if (!store.upsert(Entry.pendingUpload(id, System.currentTimeMillis(), fileName))) {
+        if (!store.upsert(Entry.pendingUpload(id, System.currentTimeMillis(), fileName, host.meal))) {
             coordinator.forget(id)
             return false
         }
@@ -246,14 +264,14 @@ internal fun rememberCaptureHost(
         if (recorder.stop() && isUsableRecording(duration) && persistHeld(id, file.name)) return
         recorder.cancel()
         file.delete()
-        onError(strings.VOICE_ERR_TOO_SHORT)
+        onError(strings.voiceTooShort)
     }
 
     fun eraseRecording() {
         val id = endRecording() ?: return
         recorder.cancel()
         File(store.audioDir, "$id.m4a").delete()
-        snackbars?.showMessage(strings.DICTATION_ERASED, ERASED_SNACKBAR_MS)
+        snackbars?.showMessage(strings.dictationErased, ERASED_SNACKBAR_MS)
     }
 
     fun startRecording() {
@@ -265,7 +283,7 @@ internal fun rememberCaptureHost(
             host.elapsedMs = 0
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         } else {
-            onError(strings.VOICE_ERR_RECORDER)
+            onError(strings.microphoneFailed)
         }
     }
 
@@ -287,7 +305,7 @@ internal fun rememberCaptureHost(
             }
             if (!saved || !persist(id, file.name)) {
                 file.delete()
-                onError(strings.PHOTO_ERR_SAVE)
+                onError(strings.photoSaveFailed)
             }
         }
     }
@@ -305,7 +323,7 @@ internal fun rememberCaptureHost(
     fun takePhoto() {
         cameraScratch.parentFile?.mkdirs()
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.camera", cameraScratch)
-        runCatching { cameraLauncher.launch(uri) }.onFailure { onError(strings.PHOTO_ERR_CAMERA) }
+        runCatching { cameraLauncher.launch(uri) }.onFailure { onError(strings.photoNoCameraApp) }
     }
 
     // The app declares CAMERA (barcode scanning), so the system camera may only be opened once it is granted.
@@ -337,6 +355,7 @@ internal fun rememberCaptureHost(
     }
 
     host.micAction = mic@{
+        if (!host.isRecording) host.meal = meal()
         val act = activity ?: return@mic
         if (host.checkingAccess || !ready()) return@mic
         afterAccessCheck {
@@ -348,6 +367,7 @@ internal fun rememberCaptureHost(
         }
     }
     host.photoAction = photo@{
+        host.meal = meal()
         if (host.checkingAccess) return@photo
         when (photoTap(host.vaultLinked, isMealPhotoExplained(context))) {
             PhotoTap.WAIT -> Unit
@@ -440,11 +460,11 @@ private const val ERASED_SNACKBAR_MS = 3_000L
 internal fun PhotoSourceMenu(host: CaptureHost) {
     val strings = Strings.active
     DropdownMenu(expanded = host.photoMenu, onDismissRequest = { host.photoMenu = false }, containerColor = PnColor.SurfaceCard) {
-        DropdownMenuItem(text = { Text(strings.PHOTO_TAKE, color = PnColor.InkDefault) }, onClick = {
+        DropdownMenuItem(text = { Text(strings.photoTake, color = PnColor.InkDefault) }, onClick = {
             host.photoMenu = false
             host.takePhotoAction()
         })
-        DropdownMenuItem(text = { Text(strings.PHOTO_CHOOSE, color = PnColor.InkDefault) }, onClick = {
+        DropdownMenuItem(text = { Text(strings.photoChoose, color = PnColor.InkDefault) }, onClick = {
             host.photoMenu = false
             host.libraryAction()
         })
@@ -507,16 +527,16 @@ internal fun CaptureDialogs(host: CaptureHost) {
 /** One sentence on why voice and photo need the vault, with "Activer" and "Plus tard", as on iOS. */
 @Composable
 private fun CaptureVaultDialog(onActivate: () -> Unit, onDismiss: () -> Unit) {
-    val t = VaultStrings.active
+    val t = Strings.active
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t.captureTitle, color = PnColor.InkDefault) },
-        text = { Text(t.captureBody, color = PnColor.InkSoft) },
+        title = { Text(t.captureVaultTitle, color = PnColor.InkDefault) },
+        text = { Text(t.captureVaultBody, color = PnColor.InkSoft) },
         confirmButton = {
-            TextButton(onClick = onActivate) { Text(t.journalCardAction, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onActivate) { Text(t.journalVaultCardAction, color = PnColor.BrandLeafDeep) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(t.journalCardLater, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(t.journalVaultCardLater, color = PnColor.InkSoft) }
         },
         containerColor = PnColor.SurfaceCard,
     )

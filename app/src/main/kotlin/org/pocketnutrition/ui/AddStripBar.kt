@@ -27,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.pocketnutrition.core.UNKNOWN_FIGURE
+import org.pocketnutrition.model.isEnergyUnknown
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.AddStrip
 import org.pocketnutrition.core.MealIngredient
@@ -47,7 +49,7 @@ import org.pocketnutrition.model.foodFigures
 //     [              OK              ]
 //
 // While it is open it replaces the bar's summary and "Terminé"; its "OK" folds it and they come back.
-// The ladder and the weight row are the food sheet's `PortionLadder`, and every change goes to the same writer
+// The ladder and the weight row are the meal page editor's `PortionLadder`, and every change goes to the same writer
 // (`SlotFoodActions.edit`), so the two places cannot drift apart. As iOS `AddStripView`.
 
 /**
@@ -60,8 +62,8 @@ internal class LastAdd(private val live: LiveSlot?) {
     var strip by mutableStateOf(AddStrip())
         private set
 
-    /** What the last add wrote. */
-    private var patch: JournalPatch? = null
+    /** What the last add wrote; null when the strip shows a food loaded from its tick. */
+    private var patch by mutableStateOf<JournalPatch?>(null)
 
     /** The strip's one food as the ladder edits it, ahead of the journal until the debounce ends. */
     private var row by mutableStateOf<MealIngredient?>(null)
@@ -75,10 +77,24 @@ internal class LastAdd(private val live: LiveSlot?) {
      */
     var ownsKeyboard by mutableStateOf(false)
 
+    /** Whether the strip offers "Annuler": only after an add, not for a food loaded from its tick. */
+    val canUndo: Boolean get() = patch != null
+
     /** An add on the add screen replaces the strip, whatever it showed. */
     fun added(written: JournalPatch) {
         strip = strip.added(written.upserts.flatMap { meal -> meal.items.map { it.id } })
         patch = written
+        row = null
+        isTypingWeight = false
+    }
+
+    /**
+     * A tap on a ticked result (proposal E): the food already in the slot is loaded into the strip, as after "+", so
+     * its quantity can be changed there. Nothing was just added, so there is no "Annuler".
+     */
+    fun loaded(itemId: String) {
+        strip = strip.added(listOf(itemId))
+        patch = null
         row = null
         isTypingWeight = false
     }
@@ -122,8 +138,8 @@ internal class LastAdd(private val live: LiveSlot?) {
 /**
  * The strip: "Pizza margherita · 480 kcal" ("calcul…" until the first figures) and "Annuler", then for one food its
  * portion ladder and weight row. Several foods added at once (a recipe, a dish, a dictation) show "3 aliments
- * ajoutés" and their summed kcal only: a ladder means nothing for several foods, whose sheets are a tap away in
- * the tray. So does a quick add, which has no portion. A food still waiting for its figures shows the retry line
+ * ajoutés" and their summed kcal only: a ladder means nothing for several foods, each editable on the meal's page.
+ * So does a quick add, which has no portion. A food still waiting for its figures shows the retry line
  * under the first line. Last comes "OK", which only folds the strip: every change is already saved.
  * While the weight is typed, the ladder and that line fold to the field, "Annuler" and that "OK"
  * hide, and the field's own "OK" sits right of it: never two on screen.
@@ -144,7 +160,7 @@ internal fun AddStripView(state: AddScreenState, actions: SlotFoodActions) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FirstLine(
             text = listOfNotNull(stripTitle(foods), kcalText(foods, row, strip, actions)).joinToString(" · "),
-            showsUndo = !lastAdd.isTypingWeight,
+            showsUndo = !lastAdd.isTypingWeight && lastAdd.canUndo,
             onUndo = lastAdd::undo,
         )
         // Under the first line, as on iOS; folded away with the ladder while the weight is typed.
@@ -191,7 +207,7 @@ private fun FirstLine(text: String, showsUndo: Boolean, onUndo: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .semantics { contentDescription = "${strings.ADD_LAST_ADDED}, $text" },
+                .semantics { contentDescription = "${strings.addScreenLastAdded}, $text" },
         )
         if (showsUndo) {
             Box(
@@ -203,7 +219,7 @@ private fun FirstLine(text: String, showsUndo: Boolean, onUndo: () -> Unit) {
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(strings.SLOT_FOOD_UNDO, color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(strings.slotFoodsUndo, color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -216,22 +232,28 @@ private fun FirstLine(text: String, showsUndo: Boolean, onUndo: () -> Unit) {
 private fun stripTitle(foods: List<SlotFood>): String {
     val strings = Strings.active
     val one = foods.singleOrNull()?.item ?: return strings.slotFoodsAdded(foods.size)
-    return if (one.isQuickAdd) strings.QUICK_ADD_NOTE else one.label
+    return if (one.isQuickAdd) strings.quickAddNote else one.label
 }
 
 /**
  * The live kcal: the one food's at the weight on screen, from its last figures ([AddStrip.kcal]), or the sum of
- * several once every one has its figures. Until then, where they stand ("calcul…", "à calculer"); nothing for a
+ * several ("≥" when one has no known energy) once every one has its figures. Until then, where they stand ("calcul…", "à calculer"); nothing for a
  * food the server could not compute.
  */
 private fun kcalText(foods: List<SlotFood>, row: MealIngredient?, strip: AddStrip, actions: SlotFoodActions): String? {
     val strings = Strings.active
-    val kcal = if (row != null) strip.kcal(at = row.quantity) else AddStrip.totalKcal(foods.filter { it.item.available }.map(::ownKcal))
-    if (kcal != null) return formatKcal(kcal, LanguageSettings.effective)
+    val lang = LanguageSettings.effective
     val states = foods.map(actions::figuresOf)
+    if (row != null) {
+        strip.kcal(at = row.quantity)?.let { return formatKcal(it, lang) }
+    } else if (foods.any { it.item.available }) {
+        val isAwaiting = foods.zip(states).any { (food, state) -> food.item.available && ownKcal(food) == null && state != FoodFigures.COMPUTED }
+        AddStrip.totalKcal(foods.map(::ownKcal), isAwaiting)?.let { return formatKcal(it.rounded, lang, it.minimum) }
+    }
     return when {
-        FoodFigures.COMPUTING in states -> strings.SLOT_FOOD_COMPUTING
-        FoodFigures.TO_COMPUTE in states -> strings.SLOT_FOOD_TO_COMPUTE
+        FoodFigures.COMPUTING in states -> strings.slotFoodsComputing
+        FoodFigures.TO_COMPUTE in states -> strings.slotFoodsToCompute
+        foods.any { it.item.isEnergyUnknown } -> UNKNOWN_FIGURE
         else -> null
     }
 }

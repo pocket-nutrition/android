@@ -58,12 +58,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import org.pocketnutrition.api.LanguageSettings
+import org.pocketnutrition.core.NutrientSum
+import org.pocketnutrition.core.formatWhole
 import org.pocketnutrition.R
 import org.pocketnutrition.core.Dish
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.dishNameMatches
-import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.model.DishNutrition
 import org.pocketnutrition.model.MealShortcutsStore
 
@@ -115,7 +117,7 @@ fun DishesScreen(
                 .safeDrawingPadding()
                 .background(PnColor.SurfacePaper),
         ) {
-            TabTitle(strings.DISHES_TITLE, Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 16.dp, bottom = 12.dp)) {
+            TabTitle(strings.dishesTitle, Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 16.dp, bottom = 12.dp)) {
                 DishesMenu(
                     canExport = shortcuts.hasDishFileContent(),
                     onExport = { shareDishFile(context, shortcuts) },
@@ -145,7 +147,7 @@ fun DishesScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 96.dp),
             ) {
                 if (dishes.isEmpty()) {
-                    EmptyLine(strings.SEARCH_NO_RESULTS)
+                    EmptyLine(strings.searchNoResults)
                 } else {
                     val shape = RoundedCornerShape(PnRadius.Default)
                     Column(
@@ -180,11 +182,11 @@ private fun DishesMenu(canExport: Boolean, onExport: () -> Unit, onImport: () ->
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.DISH_FILE_MENU_A11Y)
+            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.dishesMenuA11y)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = PnColor.SurfaceCard) {
             DropdownMenuItem(
-                text = { Text(strings.DISH_FILE_EXPORT, color = if (canExport) PnColor.InkDefault else PnColor.InkSoft) },
+                text = { Text(strings.dishFileExport, color = if (canExport) PnColor.InkDefault else PnColor.InkSoft) },
                 trailingIcon = { PnIcon(R.drawable.ic_share, tint = if (canExport) PnColor.InkDefault else PnColor.InkSoft) },
                 enabled = canExport,
                 onClick = {
@@ -193,7 +195,7 @@ private fun DishesMenu(canExport: Boolean, onExport: () -> Unit, onImport: () ->
                 },
             )
             DropdownMenuItem(
-                text = { Text(strings.DISH_FILE_IMPORT, color = PnColor.InkDefault) },
+                text = { Text(strings.dishFileImport, color = PnColor.InkDefault) },
                 trailingIcon = { PnIcon(R.drawable.ic_download, tint = PnColor.InkDefault) },
                 onClick = {
                     open = false
@@ -228,10 +230,10 @@ private fun DishFilterField(value: String, onValueChange: (String) -> Unit, modi
             modifier = Modifier
                 .weight(1f)
                 .padding(vertical = 12.dp)
-                .semantics { contentDescription = strings.DISHES_FILTER_PLACEHOLDER },
+                .semantics { contentDescription = strings.dishesFilterPlaceholder },
             decorationBox = { inner ->
                 Box {
-                    if (value.isEmpty()) Text(strings.DISHES_FILTER_PLACEHOLDER, color = PnColor.InkSoft, fontSize = 16.sp, maxLines = 1)
+                    if (value.isEmpty()) Text(strings.dishesFilterPlaceholder, color = PnColor.InkSoft, fontSize = 16.sp, maxLines = 1)
                     inner()
                 }
             },
@@ -242,7 +244,7 @@ private fun DishFilterField(value: String, onValueChange: (String) -> Unit, modi
                     .size(40.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = { onValueChange("") })
-                    .semantics { contentDescription = strings.ADD_CLEAR_SEARCH_A11Y },
+                    .semantics { contentDescription = strings.addScreenClearSearchA11y },
                 contentAlignment = Alignment.Center,
             ) {
                 PnIcon(R.drawable.ic_cancel_fill, tint = PnColor.InkSoft, size = 20.dp)
@@ -284,7 +286,7 @@ private fun DishListRow(dish: Dish, isStarred: Boolean, onOpen: () -> Unit, onSt
                 )
                 Text(strings.dishesIngredients(dish.items.size), color = PnColor.InkSoft, fontSize = 13.sp)
             }
-            DishKcalFigure(dish.kcalPerPortion)
+            DishKcalFigure(dish.portionKcal)
         }
         Box(
             modifier = Modifier
@@ -292,7 +294,7 @@ private fun DishListRow(dish: Dish, isStarred: Boolean, onOpen: () -> Unit, onSt
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onStar)
                 .semantics {
-                    contentDescription = (if (isStarred) strings.FAVOURITE_REMOVE else strings.FAVOURITE_ADD) + ", " + dish.name
+                    contentDescription = (if (isStarred) strings.addScreenFavouriteRemove else strings.addScreenFavouriteAdd) + ", " + dish.name
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -310,24 +312,25 @@ private fun DishListRow(dish: Dish, isStarred: Boolean, onOpen: () -> Unit, onSt
  * portion", and nothing while unknown. Shared by Mes plats and the add screen's dish rows.
  */
 @Composable
-internal fun DishKcalFigure(kcalPerPortion: Double?) {
+internal fun DishKcalFigure(portionKcal: NutrientSum) {
     val strings = Strings.active
-    val kcal = kcalPerPortion?.let { roundHalfUp(it) }
+    val kcal = portionKcal.rounded
+    val figure = formatWhole(kcal, LanguageSettings.effective, portionKcal.minimum)
     Column(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(1.dp),
         modifier = Modifier.clearAndSetSemantics {
-            if (kcal != null) contentDescription = "$kcal ${strings.DISHES_KCAL_PER_PORTION}"
+            if (kcal != null) contentDescription = "$figure ${strings.dishesKcalPerPortion}"
         },
     ) {
         Text(
-            kcal?.let { "$it kcal" } ?: "—",
+            if (kcal == null) figure else "$figure kcal",
             color = if (kcal == null) PnColor.InkSoft else PnColor.InkDefault,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
         )
-        Text(strings.DISHES_PER_PORTION, color = PnColor.InkSoft, fontSize = 12.sp, maxLines = 1)
+        Text(strings.dishesPerPortion, color = PnColor.InkSoft, fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -353,13 +356,13 @@ private fun EmptyDishes(onCompose: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         DishGlyph(size = 96.dp, shape = CircleShape, iconSize = 36.dp)
         Text(
-            text = strings.DISHES_EMPTY_TITLE,
+            text = strings.dishesEmptyTitle,
             color = PnColor.InkDefault,
             fontFamily = FontFamily.Serif,
             fontSize = 24.sp,
             textAlign = TextAlign.Center,
         )
-        PillButton(strings.DISHES_EMPTY_ACTION, onClick = onCompose, modifier = Modifier.widthIn(min = 220.dp))
+        PillButton(strings.dishesEmptyAction, onClick = onCompose, modifier = Modifier.widthIn(min = 220.dp))
     }
 }
 
