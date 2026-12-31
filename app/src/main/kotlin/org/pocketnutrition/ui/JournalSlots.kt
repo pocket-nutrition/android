@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.selected
 import kotlinx.coroutines.delay
@@ -64,6 +65,7 @@ import kotlinx.coroutines.launch
 import org.pocketnutrition.core.NutrientSum
 import org.pocketnutrition.core.UNKNOWN_FIGURE
 import org.pocketnutrition.core.appLocale
+import org.pocketnutrition.core.design.PnTheme
 import org.pocketnutrition.core.formatWhole
 import org.pocketnutrition.model.hasIncompleteFigures
 import org.pocketnutrition.model.isEnergyUnknown
@@ -158,13 +160,13 @@ internal fun SlotTitleLine(slot: MealSlot, sums: Sums, lang: String, modifier: M
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             Strings.active.mealSlotName(slot),
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (sums.meals > 0) {
-            Text(sums.kcalText(lang), color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(sums.kcalText(lang), color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -172,12 +174,13 @@ internal fun SlotTitleLine(slot: MealSlot, sums: Sums, lang: String, modifier: M
 /** A slot's "+" (`mealSlots.addTo`): a filled circle in a 48 dp target. */
 @Composable
 internal fun SlotAddButton(slot: MealSlot, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = Strings.active.mealSlotAddTo(slot) }) {
         Box(
-            modifier = Modifier.size(30.dp).background(PnColor.BrandLeafDeep, CircleShape),
+            modifier = Modifier.size(30.dp).background(theme.actionBackground, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            PnIcon(R.drawable.ic_add, tint = PnColor.InkOnInverse, size = 20.dp)
+            PnIcon(R.drawable.ic_add, tint = theme.actionForeground, size = 20.dp)
         }
     }
 }
@@ -251,6 +254,7 @@ internal fun SlotSection(
     /** The room above the header: less under a section label. */
     topPadding: Dp = 14.dp,
 ) {
+    val theme = LocalPnTheme.current
     var confirmingDelete by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth().padding(top = topPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -284,10 +288,10 @@ internal fun SlotSection(
         }
         if (foods.isEmpty()) {
             Column(
-                modifier = Modifier.slotCard().padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.slotCard(theme).padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(Strings.active.todayNotLoggedYet, color = PnColor.InkSoft, fontSize = 15.sp)
+                Text(Strings.active.todayNotLoggedYet, color = theme.foregroundSoft, fontSize = 15.sp)
                 emptyExtra?.invoke()
             }
         } else {
@@ -314,22 +318,22 @@ internal fun SlotDeleteConfirmation(slot: MealSlot, onConfirm: () -> Unit, onDis
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.mealSlotDeleteConfirm(slot), color = PnColor.InkDefault) },
-        text = { Text(strings.slotMenuDeleteBody, color = PnColor.InkSoft) },
+        title = { Text(strings.mealSlotDeleteConfirm(slot), color = pnTheme.foreground) },
+        text = { Text(strings.slotMenuDeleteBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(strings.slotMenuDeleteAction, color = PnColor.StatusBad) }
+            TextButton(onClick = onConfirm) { Text(strings.slotMenuDeleteAction, color = pnTheme.danger) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.slotMenuCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.slotMenuCancel, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }
 
 /** The white card a slot's foods sit on. */
-private fun Modifier.slotCard(): Modifier {
+private fun Modifier.slotCard(theme: PnTheme): Modifier {
     val shape = RoundedCornerShape(PnRadius.Default)
-    return fillMaxWidth().clip(shape).background(PnColor.SurfaceCard, shape).border(1.dp, PnColor.InkLine, shape)
+    return fillMaxWidth().pnCard(theme, shape, clipsContent = true)
 }
 
 /**
@@ -351,11 +355,12 @@ internal fun SlotFoodCard(
     freshIds: FreshRows = FreshRows(),
     liveKcal: (itemId: String) -> Int? = { null },
 ) {
+    val theme = LocalPnTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(modifier = Modifier.slotCard()) {
+        Column(modifier = Modifier.slotCard(theme)) {
             foods.forEachIndexed { index, food ->
                 key(food.item.id) {
-                    if (index > 0) HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 14.dp))
+                    if (index > 0) HorizontalDivider(color = theme.hairline, modifier = Modifier.padding(start = 14.dp))
                     val look = RowLook(
                         selected = selectedId == food.item.id,
                         faded = selectedId != null && selectedId != food.item.id,
@@ -373,13 +378,13 @@ internal fun SlotFoodCard(
 /** "P 37 g · G ≥ 78 g · L —": a day's or a slot's macros, in whole grams. */
 @Composable
 internal fun MacroLine(sums: Sums, lang: String) {
-    Text(sums.macroText(lang), color = PnColor.InkSoft, fontSize = 12.sp)
+    Text(sums.macroText(lang), color = pnTheme.foregroundSoft, fontSize = 12.sp)
 }
 
 /** "Données incomplètes", under a food whose energy, protein, fat or carbohydrate is unknown. */
 @Composable
 internal fun IncompleteNote() {
-    Text(Strings.active.resultsIncomplete, color = PnColor.InkSoft, fontSize = 12.sp)
+    Text(Strings.active.resultsIncomplete, color = pnTheme.foregroundSoft, fontSize = 12.sp)
 }
 
 /** Drawn [by] higher and taking that much less height, so the content below follows it up. */
@@ -394,17 +399,25 @@ private fun Modifier.pullUp(by: Dp) = layout { measurable, constraints ->
  * bar, where an empty meal has nothing to delete ([canDelete] false).
  */
 @Composable
-internal fun SlotMenu(slot: MealSlot, canSaveDish: Boolean, onSaveDish: () -> Unit, onDelete: () -> Unit, canDelete: Boolean = true) {
+internal fun SlotMenu(
+    slot: MealSlot,
+    canSaveDish: Boolean,
+    onSaveDish: () -> Unit,
+    onDelete: () -> Unit,
+    canDelete: Boolean = true,
+    /** The "⋮": ink beside a slot's name, the header's colour in the bar of the meal's page. */
+    tint: Color = pnTheme.foreground,
+) {
     val strings = Strings.active
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }, modifier = Modifier.semantics { contentDescription = strings.mealSlotOptions(slot) }) {
-            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault)
+            PnIcon(R.drawable.ic_more_vert, tint = tint)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = PnColor.SurfaceCard) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = pnTheme.cardBackground) {
             DropdownMenuItem(
-                text = { Text(strings.slotMenuSaveAsDish, color = if (canSaveDish) PnColor.InkDefault else PnColor.InkSoft) },
-                leadingIcon = { PnIcon(R.drawable.ic_restaurant, tint = PnColor.InkSoft) },
+                text = { Text(strings.slotMenuSaveAsDish, color = if (canSaveDish) pnTheme.foreground else pnTheme.foregroundSoft) },
+                leadingIcon = { PnIcon(R.drawable.ic_restaurant, tint = pnTheme.foregroundSoft) },
                 enabled = canSaveDish,
                 onClick = {
                     expanded = false
@@ -412,8 +425,8 @@ internal fun SlotMenu(slot: MealSlot, canSaveDish: Boolean, onSaveDish: () -> Un
                 },
             )
             DropdownMenuItem(
-                text = { Text(strings.mealSlotDelete(slot), color = if (canDelete) PnColor.StatusBad else PnColor.InkSoft) },
-                leadingIcon = { PnIcon(R.drawable.ic_delete, tint = if (canDelete) PnColor.StatusBad else PnColor.InkSoft) },
+                text = { Text(strings.mealSlotDelete(slot), color = if (canDelete) pnTheme.danger else pnTheme.foregroundSoft) },
+                leadingIcon = { PnIcon(R.drawable.ic_delete, tint = if (canDelete) pnTheme.danger else pnTheme.foregroundSoft) },
                 enabled = canDelete,
                 onClick = {
                     expanded = false
@@ -432,6 +445,7 @@ internal fun SlotMenu(slot: MealSlot, canSaveDish: Boolean, onSaveDish: () -> Un
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeToDeleteFood(food: SlotFood, lang: String, callbacks: SlotCallbacks, onTap: (String) -> Unit, look: RowLook) {
+    val theme = LocalPnTheme.current
     val item = food.item
     val state = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
@@ -445,8 +459,8 @@ private fun SwipeToDeleteFood(food: SlotFood, lang: String, callbacks: SlotCallb
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PnIcon(R.drawable.ic_delete, tint = PnColor.InkOnInverse, size = 18.dp)
-                    Text(Strings.active.journalDelete, color = PnColor.InkOnInverse, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    PnIcon(R.drawable.ic_delete, tint = theme.inverseForeground, size = 18.dp)
+                    Text(Strings.active.journalDelete, color = theme.inverseForeground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
@@ -492,6 +506,7 @@ private fun freshGlow(fresh: FreshRows?): Float {
  */
 @Composable
 private fun FoodRow(food: SlotFood, lang: String, callbacks: SlotCallbacks, onTap: (String) -> Unit, look: RowLook) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val item = food.item
     val glow = freshGlow(look.fresh)
@@ -499,7 +514,7 @@ private fun FoodRow(food: SlotFood, lang: String, callbacks: SlotCallbacks, onTa
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(lerp(PnColor.SurfaceCard, PnColor.StatusOkSoft, glow))
+            .background(lerp(theme.cardBackground, theme.okSoft, glow))
             .then(if (look.selected) Modifier.border(2.dp, PnColor.BrandLeaf, outline) else Modifier)
             .alpha(if (look.faded) FADED_ALPHA else 1f)
             .clickable(role = Role.Button, onClickLabel = strings.slotFoodsEditA11y) { onTap(item.id) }
@@ -520,14 +535,14 @@ private fun FoodRow(food: SlotFood, lang: String, callbacks: SlotCallbacks, onTa
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(item.label, color = PnColor.InkDefault, fontSize = 15.sp, maxLines = 2)
+            Text(item.label, color = theme.foreground, fontSize = 15.sp, maxLines = 2)
             if (!item.available) {
-                IconLabel(R.drawable.ic_warning, strings.resultsUnavailable, color = PnColor.OnSoftBad, fontSize = 12.sp)
+                IconLabel(R.drawable.ic_warning, strings.resultsUnavailable, color = theme.onBadSoft, fontSize = 12.sp)
             } else {
                 Text(
                     if (item.isQuickAdd) strings.quickAddNote
                     else strings.journalFoodDetail(roundHalfUp(item.quantityG), item.portion?.unit ?: "g", item.cookingMethod),
-                    color = PnColor.InkSoft,
+                    color = theme.foregroundSoft,
                     fontSize = 12.sp,
                 )
                 if (item.hasIncompleteFigures) IncompleteNote()
@@ -535,7 +550,7 @@ private fun FoodRow(food: SlotFood, lang: String, callbacks: SlotCallbacks, onTa
         }
         val live = look.liveKcal
         if (live != null) {
-            Text(formatKcal(live, lang), color = PnColor.InkDefault, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+            Text(formatKcal(live, lang), color = theme.foreground, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
         } else {
             FoodFigure(food, callbacks.figuresOf(food), lang)
         }
@@ -551,18 +566,18 @@ private fun FoodFigure(food: SlotFood, figures: FoodFigures, lang: String) {
     val strings = Strings.active
     val modifier = Modifier.padding(start = 8.dp)
     when (figures) {
-        FoodFigures.COMPUTING -> Text(strings.slotFoodsComputing, color = PnColor.InkSoft, fontSize = 13.sp, modifier = modifier)
+        FoodFigures.COMPUTING -> Text(strings.slotFoodsComputing, color = pnTheme.foregroundSoft, fontSize = 13.sp, modifier = modifier)
         FoodFigures.TO_COMPUTE -> Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-            PnIcon(R.drawable.ic_cloud, tint = PnColor.InkSoft, size = 16.dp, modifier = Modifier.padding(end = 4.dp))
-            Text(strings.slotFoodsToCompute, color = PnColor.InkSoft, fontSize = 13.sp)
+            PnIcon(R.drawable.ic_cloud, tint = pnTheme.foregroundSoft, size = 16.dp, modifier = Modifier.padding(end = 4.dp))
+            Text(strings.slotFoodsToCompute, color = pnTheme.foregroundSoft, fontSize = 13.sp)
         }
         FoodFigures.COMPUTED -> {
             val item = food.item
             val energy = if (item.isQuickAdd) item.energyKcal else item.macros?.energyKcal
             if (energy != null && item.available) {
-                Text(formatKcal(roundHalfUp(energy), lang), color = PnColor.InkDefault, fontSize = 15.sp, modifier = modifier)
+                Text(formatKcal(roundHalfUp(energy), lang), color = pnTheme.foreground, fontSize = 15.sp, modifier = modifier)
             } else if (item.isEnergyUnknown) {
-                Text(UNKNOWN_FIGURE, color = PnColor.InkSoft, fontSize = 15.sp, modifier = modifier)
+                Text(UNKNOWN_FIGURE, color = pnTheme.foregroundSoft, fontSize = 15.sp, modifier = modifier)
             }
         }
     }

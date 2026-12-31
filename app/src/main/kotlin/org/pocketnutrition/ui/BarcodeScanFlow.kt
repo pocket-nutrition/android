@@ -41,6 +41,7 @@ import org.pocketnutrition.core.ReportRefusal
 import org.pocketnutrition.core.ReportRefusedException
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
+import org.pocketnutrition.core.design.PnTheme
 
 /**
  * Where the barcode flow stands once the camera may be used: the lookup half of iOS
@@ -239,19 +240,19 @@ fun BarcodeScanFlow(
 }
 
 /**
- * The wait, on a light card like the flow's other cards: the loader's tile is the dark green of the
+ * The wait, on a card like the flow's other cards: the loader's tile is the dark green of the
  * camera's surround and would vanish into it. The loader says the words for a screen reader, so the
  * text under it is not read twice.
  */
 @Composable
 private fun LookingUpCard(label: String) {
     Column(
-        modifier = Modifier.scanCard(PnRadius.Default).padding(20.dp),
+        modifier = Modifier.scanCard(pnTheme, PnRadius.Default).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         LogoLoader(contentDescription = label, modifier = Modifier.size(48.dp))
-        Text(label, color = PnColor.InkDefault, fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
+        Text(label, color = pnTheme.foreground, fontSize = 16.sp, modifier = Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -273,32 +274,32 @@ private fun ScanMessageCard(
             .safeDrawingPadding()
             .padding(32.dp)
             .fillMaxWidth()
-            .scanCard(CARD_RADIUS)
+            .scanCard(pnTheme, CARD_RADIUS)
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // The cards' mark, iOS's barcode.viewfinder. Decorative: the title below says what the card is about.
-        PnIcon(R.drawable.ic_barcode_scanner, tint = PnColor.BrandLeaf, size = 40.dp)
+        PnIcon(R.drawable.ic_barcode_scanner, tint = pnTheme.accent, size = 40.dp)
         Text(
             text = title,
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
-        Text(text = body, color = PnColor.InkSoft, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
+        Text(text = body, color = pnTheme.foregroundSoft, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
         PrimaryButton(text = primary, onClick = onPrimary)
         if (secondary != null && onSecondary != null) {
             TextButton(onClick = onSecondary) {
-                Text(secondary, color = PnColor.InkSoft, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(secondary, color = pnTheme.foregroundSoft, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             }
         }
         if (tertiary != null) {
             TextButton(onClick = { onTertiary?.invoke() }, enabled = onTertiary != null) {
                 Text(
                     text = tertiary,
-                    color = if (onTertiary == null) PnColor.InkSoft else PnColor.BrandLeafDeep,
+                    color = if (onTertiary == null) pnTheme.foregroundSoft else pnTheme.tint,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -309,7 +310,7 @@ private fun ScanMessageCard(
 
 private val CARD_RADIUS = 20.dp
 
-private fun Modifier.scanCard(radius: Dp): Modifier {
+private fun Modifier.scanCard(theme: PnTheme, radius: Dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return background(PnColor.SurfaceCard, shape).border(1.dp, PnColor.InkLine, shape)
+    return background(theme.cardBackground, shape).border(1.dp, theme.hairline, shape)
 }

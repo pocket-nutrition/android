@@ -2,8 +2,6 @@
 package org.pocketnutrition.ui.targets
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +47,10 @@ import org.pocketnutrition.model.dayTotals
 import org.pocketnutrition.model.knownTotal
 import org.pocketnutrition.model.progressForDay
 import org.pocketnutrition.model.targets
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnCard
+import org.pocketnutrition.ui.pnTheme
 
 // The compact rings at the top of each journal day (spec 05 §6). All kinds fill the same way; past 100 % a
 // ring keeps filling in a muted tone — never red, no warning icon. A range is full anywhere between its
@@ -57,9 +58,8 @@ import org.pocketnutrition.ui.Strings
 
 private val RingFill = PnColor.BrandLeaf
 private val RingFillPartial = PnColor.BrandLeaf.copy(alpha = 0.45f)
-/** The second lap: deliberately quiet. Not StatusBad, not StatusWarn. */
-private val RingSecondLap = PnColor.InkSoft.copy(alpha = 0.38f)
-private val RingTrack = PnColor.InkLine
+/** How faint the second lap is drawn, in the soft text colour: deliberately quiet. Not StatusBad, not StatusWarn. */
+private const val SECOND_LAP_ALPHA = 0.38f
 
 private const val FULL_PERCENT = 100
 
@@ -77,6 +77,9 @@ internal fun ringPercent(progress: NutrientProgress, target: ProgressTarget?): I
 internal fun TargetRing(progress: NutrientProgress, target: ProgressTarget?, size: Dp = 46.dp, stroke: Dp = 5.dp) {
     val fill = ringPercent(progress, target)
     val partial = progress.knownMeals < progress.totalMeals
+    val theme = LocalPnTheme.current
+    val track = theme.hairline
+    val secondLap = theme.foregroundSoft.copy(alpha = SECOND_LAP_ALPHA)
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
         Canvas(modifier = Modifier.size(size)) {
             val width = stroke.toPx()
@@ -86,21 +89,21 @@ internal fun TargetRing(progress: NutrientProgress, target: ProgressTarget?, siz
             if (progress.isUnknown) {
                 // Unknown is never 0 %: an empty, dashed ring instead of an empty track.
                 val dash = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-                drawArc(RingTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(width / 2, pathEffect = dash))
+                drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width / 2, pathEffect = dash))
             } else {
-                drawArc(RingTrack, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
+                drawArc(track, 0f, 360f, false, topLeft, arcSize, style = Stroke(width))
             }
             val first = fill.coerceAtMost(FULL_PERCENT)
             if (first > 0) {
                 drawArc(if (partial) RingFillPartial else RingFill, -90f, 360f * first / FULL_PERCENT, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
             }
             if (fill > FULL_PERCENT) {
-                drawArc(RingSecondLap, -90f, 360f * (fill - FULL_PERCENT) / FULL_PERCENT, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
+                drawArc(secondLap, -90f, 360f * (fill - FULL_PERCENT) / FULL_PERCENT, false, topLeft, arcSize, style = Stroke(width, cap = StrokeCap.Round))
             }
         }
         Text(
             text = if (progress.isUnknown) "–" else progress.percent?.let { "$it" } ?: "–",
-            color = PnColor.InkDefault,
+            color = theme.foreground,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -130,15 +133,15 @@ private fun LabelledRing(progress: NutrientProgress, target: ProgressTarget?) {
         TargetRing(progress, target)
         Text(
             displayName(progress.nutrientKey),
-            color = PnColor.InkSoft,
+            color = pnTheme.foregroundSoft,
             fontSize = 10.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
-        Text(total, color = PnColor.InkSoft, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
+        Text(total, color = pnTheme.foregroundSoft, fontSize = 10.sp, maxLines = 1, textAlign = TextAlign.Center)
         if (isLimit(target)) {
-            Text(s.targetsKindLimit, color = PnColor.InkSoft, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+            Text(s.targetsKindLimit, color = pnTheme.foregroundSoft, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -161,6 +164,7 @@ fun DayTargetsHeader(controller: DailyTargetsController, day: LocalDate, onOpenD
 
 @Composable
 private fun RingsRow(controller: DailyTargetsController, day: LocalDate, state: DayTargetsState, onOpenDetail: (LocalDate) -> Unit) {
+    val theme = LocalPnTheme.current
     val keys = controller.store.watchList.keys
     val meals = controller.mealsOn(day)
     val progress = progressForDay(state, meals, keys)
@@ -169,8 +173,7 @@ private fun RingsRow(controller: DailyTargetsController, day: LocalDate, state: 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, RoundedCornerShape(PnRadius.Default))
-            .border(1.dp, PnColor.InkLine, RoundedCornerShape(PnRadius.Default))
+            .pnCard(theme, RoundedCornerShape(PnRadius.Default))
             .clickable { onOpenDetail(day) }
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -202,6 +205,6 @@ private fun SelfComparisonLine(progress: NutrientProgress, byDay: Map<String, Li
         append(totalText(progress) ?: s.dayDetailUnknownValue)
         comparison.average?.let { append(" · ").append(s.targetsUsual(formatAmount(key, progress.unit, it))) }
     }
-    Text(text, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
+    Text(text, color = pnTheme.foregroundSoft, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp))
 }
 

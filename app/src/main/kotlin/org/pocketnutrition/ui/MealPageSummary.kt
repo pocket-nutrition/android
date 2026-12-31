@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +49,7 @@ import org.pocketnutrition.core.LineTarget
 import org.pocketnutrition.core.SummaryBar
 import org.pocketnutrition.core.cardLines
 import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.core.design.PnTheme
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.foodBar
 import org.pocketnutrition.core.formatGroupedNumber
@@ -172,11 +173,11 @@ internal class MealSummaryModel(
 internal fun MealSummaryCard(model: MealSummaryModel, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(PnRadius.Default)
     val focused = model.food != null
+    val theme = LocalPnTheme.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, shape)
-            .border(if (focused) 2.dp else 1.dp, if (focused) PnColor.BrandLeaf else PnColor.InkLine, shape)
+            .pnCard(theme, shape, border = if (focused) BorderStroke(2.dp, PnColor.BrandLeaf) else BorderStroke(1.dp, theme.cardBorder))
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -195,8 +196,8 @@ private fun Headline(model: MealSummaryModel) {
     if (food == null) {
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 22.sp, color = PnColor.InkDefault)) { append(model.kcal.orEmpty()) }
-                withStyle(SpanStyle(fontSize = 13.sp, color = PnColor.InkSoft)) { append(" ${Strings.active.mealPageMealKcal}") }
+                withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 22.sp, color = pnTheme.foreground)) { append(model.kcal.orEmpty()) }
+                withStyle(SpanStyle(fontSize = 13.sp, color = pnTheme.foregroundSoft)) { append(" ${Strings.active.mealPageMealKcal}") }
             },
         )
         return
@@ -204,7 +205,7 @@ private fun Headline(model: MealSummaryModel) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             food.label,
-            color = PnColor.BrandLeaf,
+            color = pnTheme.accent,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
@@ -212,9 +213,9 @@ private fun Headline(model: MealSummaryModel) {
         )
         // Without a ring the kcal has nowhere else to go; until the server answers, where it stands.
         if (model.ring == null) {
-            Text(model.kcal ?: Strings.active.slotFoodsComputing, color = PnColor.InkSoft, fontSize = 13.sp)
+            Text(model.kcal ?: Strings.active.slotFoodsComputing, color = pnTheme.foregroundSoft, fontSize = 13.sp)
         } else if (food.nutrients == null) {
-            Text(Strings.active.slotFoodsComputing, color = PnColor.InkSoft, fontSize = 13.sp)
+            Text(Strings.active.slotFoodsComputing, color = pnTheme.foregroundSoft, fontSize = 13.sp)
         }
     }
 }
@@ -227,8 +228,8 @@ private fun SummaryRing(ring: MealSummaryModel.Ring) {
     ) {
         SummaryRingArcs(ring.bar, strokeWidth = 9.dp, modifier = Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(ring.figure, color = PnColor.InkDefault, fontFamily = FontFamily.Serif, fontSize = 22.sp, maxLines = 1)
-            Text(ring.caption, color = PnColor.InkSoft, fontSize = 11.sp)
+            Text(ring.figure, color = pnTheme.foreground, fontFamily = FontFamily.Serif, fontSize = 22.sp, maxLines = 1)
+            Text(ring.caption, color = pnTheme.foregroundSoft, fontSize = 11.sp)
         }
     }
 }
@@ -237,25 +238,26 @@ private fun SummaryRing(ring: MealSummaryModel.Ring) {
 private fun SummaryLine(line: MealSummaryModel.Line) {
     Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(line.name, color = PnColor.InkDefault, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
-            Text(line.text, color = PnColor.InkSoft, fontSize = 13.sp, maxLines = 1)
+            Text(line.name, color = pnTheme.foreground, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(line.text, color = pnTheme.foregroundSoft, fontSize = 13.sp, maxLines = 1)
         }
         line.bar?.let { SummaryLineBar(it, line.isLimit, Modifier.fillMaxWidth()) }
     }
 }
 
 /** The day's part in pale leaf (ink against a limit), then the meal's or the food's in full colour, at its end. */
-private fun partColour(isLimit: Boolean): Color = if (isLimit) PnColor.InkDefault else PnColor.BrandLeaf
+private fun partColour(isLimit: Boolean, theme: PnTheme): Color = if (isLimit) theme.foreground else PnColor.BrandLeaf
 
 /** How pale the day's part is drawn beside the meal's (proposal E: pale leaf). */
 private const val DAY_PART_ALPHA = 0.3f
 
 @Composable
 private fun SummaryLineBar(bar: SummaryBar, isLimit: Boolean, modifier: Modifier = Modifier) {
-    val colour = partColour(isLimit)
+    val theme = LocalPnTheme.current
+    val colour = partColour(isLimit, theme)
     Canvas(modifier.height(4.dp)) {
         val radius = CornerRadius(size.height / 2, size.height / 2)
-        drawRoundRect(color = PnColor.SurfaceCream, cornerRadius = radius)
+        drawRoundRect(color = theme.surfaceSoft, cornerRadius = radius)
         segment(0.0, bar.rest, colour.copy(alpha = DAY_PART_ALPHA), radius)
         segment(bar.partStart, bar.partEnd, colour, radius)
     }
@@ -268,15 +270,16 @@ private fun DrawScope.segment(from: Double, to: Double, colour: Color, radius: C
     drawRoundRect(color = colour, topLeft = Offset(start, 0f), size = Size(end - start, size.height), cornerRadius = radius)
 }
 
-/** The summary's ring: a cream track, the day's part in pale leaf from the top, then the meal's (or food's) arc. */
+/** The summary's ring: a track on the soft surface, the day's part in pale leaf from the top, then the meal's (or food's) arc. */
 @Composable
 private fun SummaryRingArcs(bar: SummaryBar, strokeWidth: Dp, modifier: Modifier = Modifier) {
+    val theme = LocalPnTheme.current
     Canvas(modifier) {
         val stroke = strokeWidth.toPx()
         val inset = stroke / 2
         val arcSize = Size(size.width - stroke, size.height - stroke)
         val topLeft = Offset(inset, inset)
-        drawArc(PnColor.SurfaceCream, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+        drawArc(theme.surfaceSoft, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
         val rest = (bar.rest.coerceIn(0.0, 1.0) * 360).toFloat()
         if (rest > 0f) {
             drawArc(PnColor.BrandLeaf.copy(alpha = DAY_PART_ALPHA), -90f, rest, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))

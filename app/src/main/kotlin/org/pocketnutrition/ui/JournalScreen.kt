@@ -112,6 +112,7 @@ internal fun JournalScreen(
     /** "Activer" on the card offering the vault, shown while none is linked (see [JournalVaultCard]). */
     onOpenVault: () -> Unit = {},
 ) {
+    val theme = LocalPnTheme.current
     val context = LocalContext.current
     // A recording or photo cannot be brought back: deleting one is confirmed, as the voice screen did.
     var captureToDelete by remember { mutableStateOf<Entry?>(null) }
@@ -143,21 +144,23 @@ internal fun JournalScreen(
             onSameAsYesterday = slotFoods::copyYesterday,
             captureActions = captureActions,
             onOpenDayDetail = onOpenDayDetail,
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().background(PnColor.SurfacePaper),
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().background(theme.screenGround),
         )
     } else Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper)
+            .background(theme.screenGround)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // About and Settings left this header for the Paramètres tab.
-        TabTitle(Strings.active.tabsJournal) {
-            // "Choisir une date": any day up to today.
-            IconButton(onClick = { isPickingDay = true }) {
-                PnIcon(R.drawable.ic_calendar_month, tint = PnColor.InkDefault, size = 24.dp, contentDescription = Strings.active.journalDayCalendarA11y)
+        PnHeader {
+            TabTitle(Strings.active.tabsJournal) {
+                // "Choisir une date": any day up to today.
+                IconButton(onClick = { isPickingDay = true }) {
+                    PnIcon(R.drawable.ic_calendar_month, tint = pnHeaderColors.foreground, size = 24.dp, contentDescription = Strings.active.journalDayCalendarA11y)
+                }
             }
         }
 
@@ -233,15 +236,15 @@ internal fun JournalScreen(
 private fun DeleteConfirmation(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, color = PnColor.InkDefault) },
-        text = { Text(body, color = PnColor.InkSoft) },
+        title = { Text(title, color = pnTheme.foreground) },
+        text = { Text(body, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(Strings.active.voiceDeleteConfirm, color = PnColor.StatusBad) }
+            TextButton(onClick = onConfirm) { Text(Strings.active.voiceDeleteConfirm, color = pnTheme.danger) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.dishFileCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.dishFileCancel, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }
 
@@ -262,7 +265,7 @@ private fun EmptyJournal(onAddMeal: () -> Unit, modifier: Modifier = Modifier) {
         Text("🥗", fontSize = 40.sp)
         Text(
             text = Strings.active.journalEmpty,
-            color = PnColor.InkSoft,
+            color = pnTheme.foregroundSoft,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
         )
@@ -273,7 +276,7 @@ private fun EmptyJournal(onAddMeal: () -> Unit, modifier: Modifier = Modifier) {
         // not a vault is linked, as on iOS: it is true either way.
         Text(
             text = Strings.active.journalPrivacy,
-            color = PnColor.InkSoft,
+            color = pnTheme.foregroundSoft,
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
         )
@@ -292,25 +295,26 @@ private fun EmptyJournal(onAddMeal: () -> Unit, modifier: Modifier = Modifier) {
  * action, whose label is "Analyser le repas (0 aliment)". The count is the very thing telling you why
  * the button cannot be pressed, so it is the last text that should be unreadable.
  *
- * Disabled is now a muted fill with dark text — cream + inkSoft, **6.12:1**. It still reads as inert,
- * because the fill drops from deep green to pale cream and the label stops being white, but it stays
+ * Disabled is now a muted fill with dark text — the soft surface + inkSoft, **6.12:1** on cream. It still reads
+ * as inert, because the fill drops from deep green to the pale soft surface and the label stops being light, but it stays
  * readable. iOS carries the identical pairing in PrimaryButtonStyle.
  *
  * The design deck defines no disabled state for `.btn-primary`, so this is a local decision that should
  * go back into pocket-nutrition-design before a third client needs it.
  */
 fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (enabled) PnColor.BrandLeafDeep else PnColor.SurfaceCream, shape)
-            // A border on the disabled state only. Enabled, the deep-green fill is 6.85:1 against paper
-            // and the shape is unmistakable. Disabled, the cream fill measures 1.12:1 against the paper
-            // behind it — so while the label is a comfortable 6.12:1, the button had no perceivable edge
+            .background(if (enabled) theme.actionBackground else theme.surfaceSoft, shape)
+            // A border on the disabled state only. Enabled, the deep-green fill stands out from the ground
+            // and the shape is unmistakable. Disabled, the soft fill is nearly the colour of the ground
+            // behind it — so while the label stays readable, the button had no perceivable edge
             // and read as a stray line of text rather than a control you cannot press yet. iOS carries
             // the same treatment in PrimaryButtonStyle.
-            .then(if (enabled) Modifier else Modifier.border(1.dp, PnColor.InkLine, shape))
+            .then(if (enabled) Modifier else Modifier.border(1.dp, theme.hairline, shape))
             // The whole fill is the touch target. It used to wrap a TextButton, so only the label
             // reacted and a tap on the green area around it did nothing.
             .clip(shape)
@@ -320,7 +324,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     ) {
         Text(
             text = text,
-            color = if (enabled) PnColor.InkOnInverse else PnColor.InkSoft,
+            color = if (enabled) theme.actionForeground else theme.foregroundSoft,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -334,6 +338,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun JournalDayPicker(from: LocalDate, onPicked: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val zone = ZoneOffset.UTC
     val todayUtcMs = LocalDate.now(ZoneId.systemDefault()).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -348,12 +353,13 @@ private fun JournalDayPicker(from: LocalDate, onPicked: (LocalDate) -> Unit, onD
         )
     }
     val colors = DatePickerDefaults.colors(
-        containerColor = PnColor.SurfaceCard,
-        selectedDayContainerColor = PnColor.BrandLeafDeep,
-        selectedDayContentColor = PnColor.InkOnInverse,
-        todayDateBorderColor = PnColor.BrandLeafDeep,
-        todayContentColor = PnColor.BrandLeafDeep,
-        selectedYearContainerColor = PnColor.BrandLeafDeep,
+        containerColor = theme.cardBackground,
+        selectedDayContainerColor = theme.actionBackground,
+        selectedDayContentColor = theme.actionForeground,
+        todayDateBorderColor = theme.tint,
+        todayContentColor = theme.tint,
+        selectedYearContainerColor = theme.actionBackground,
+        selectedYearContentColor = theme.actionForeground,
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -361,15 +367,15 @@ private fun JournalDayPicker(from: LocalDate, onPicked: (LocalDate) -> Unit, onD
             TextButton(onClick = {
                 state.selectedDateMillis?.let { onPicked(Instant.ofEpochMilli(it).atZone(zone).toLocalDate()) }
                 onDismiss()
-            }) { Text(strings.rowConfirm, color = PnColor.BrandLeafDeep) }
+            }) { Text(strings.rowConfirm, color = theme.tint) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.slotMenuCancel, color = PnColor.InkSoft) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.slotMenuCancel, color = theme.foregroundSoft) } },
         colors = colors,
     ) {
         DatePicker(
             state = state,
             colors = colors,
-            title = { Text(strings.journalDayCalendarA11y, modifier = Modifier.padding(start = 24.dp, top = 16.dp), color = PnColor.InkSoft) },
+            title = { Text(strings.journalDayCalendarA11y, modifier = Modifier.padding(start = 24.dp, top = 16.dp), color = theme.foregroundSoft) },
             showModeToggle = false,
         )
     }

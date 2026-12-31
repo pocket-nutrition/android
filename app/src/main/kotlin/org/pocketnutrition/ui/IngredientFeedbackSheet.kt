@@ -49,7 +49,6 @@ import org.pocketnutrition.core.FeedbackErrorDef
 import org.pocketnutrition.core.FeedbackInput
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.core.ReportRefusedException
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.feedbackCurrentValue
 
@@ -175,20 +174,20 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
     ) {
         Text(
             text = item.label,
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
         )
 
         if (hasAccount == false) {
-            Text(Strings.active.feedbackAccountTitle, color = PnColor.InkDefault, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(Strings.active.feedbackAccountBody, color = PnColor.InkSoft, fontSize = 14.sp)
+            Text(Strings.active.feedbackAccountTitle, color = pnTheme.foreground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(Strings.active.feedbackAccountBody, color = pnTheme.foregroundSoft, fontSize = 14.sp)
             PrimaryButton(text = Strings.active.feedbackAccountAction, onClick = { showVault = true })
         } else if (status == FeedbackStatus.DONE) {
-            Text(Strings.active.feedbackSuccess, color = PnColor.InkDefault, fontSize = 14.sp)
+            Text(Strings.active.feedbackSuccess, color = pnTheme.foreground, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
         } else {
-            Text(Strings.active.feedbackIntro, color = PnColor.InkSoft, fontSize = 12.sp)
+            Text(Strings.active.feedbackIntro, color = pnTheme.foregroundSoft, fontSize = 12.sp)
 
             if (corrections.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -198,7 +197,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(PnColor.StatusBadSoft, RoundedCornerShape(PnRadius.Small))
+                                .background(pnTheme.badSoft, RoundedCornerShape(PnRadius.Small))
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -208,13 +207,13 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
                                     val unit = correction.unit?.let { unit -> " $unit" }.orEmpty()
                                     Strings.active.feedbackCorrection(field = field, value = it + unit)
                                 } ?: field,
-                                color = PnColor.StatusBad,
+                                color = pnTheme.danger,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 text = "×",
-                                color = PnColor.StatusBad,
+                                color = pnTheme.danger,
                                 fontSize = 16.sp,
                                 modifier = Modifier
                                     .clickable { corrections.removeAt(index) }
@@ -232,7 +231,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, PnColor.InkSoft.copy(alpha = 0.25f), RoundedCornerShape(PnRadius.Small)),
+                            .border(1.dp, pnTheme.foregroundSoft.copy(alpha = 0.25f), RoundedCornerShape(PnRadius.Small)),
                     ) {
                         Row(
                             modifier = Modifier
@@ -246,8 +245,8 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(category.label(Strings.active), color = PnColor.InkDefault, fontSize = 14.sp)
-                            PnIcon(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more, tint = PnColor.InkSoft, size = 18.dp)
+                            Text(category.label(Strings.active), color = pnTheme.foreground, fontSize = 14.sp)
+                            PnIcon(if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more, tint = pnTheme.foregroundSoft, size = 18.dp)
                         }
                         if (open) {
                             Column(
@@ -260,7 +259,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
                                             text = error.label(Strings.active) + (current?.let { " · " + Strings.active.feedbackCurrent(it) } ?: ""),
-                                            color = if (active) PnColor.BrandLeafDeep else PnColor.InkSoft,
+                                            color = if (active) pnTheme.tint else pnTheme.foregroundSoft,
                                             fontSize = 12.sp,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -304,12 +303,12 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
                 maxLines = 4,
             )
 
-            Text(Strings.active.feedbackPrivacyNote, color = PnColor.InkSoft, fontSize = 12.sp)
+            Text(Strings.active.feedbackPrivacyNote, color = pnTheme.foregroundSoft, fontSize = 12.sp)
 
             if (status == FeedbackStatus.ERROR) {
                 Text(
                     text = errorMessage ?: Strings.active.feedbackFailure,
-                    color = PnColor.StatusBad,
+                    color = pnTheme.danger,
                     fontSize = 12.sp,
                 )
             }
@@ -322,7 +321,7 @@ internal fun FeedbackSheetContent(item: MealIngredient, vaultSetup: @Composable 
         }
 
         TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
-            Text(Strings.active.feedbackClose, color = PnColor.InkSoft)
+            Text(Strings.active.feedbackClose, color = pnTheme.foregroundSoft)
         }
 
         Spacer(Modifier.height(8.dp))
@@ -347,14 +346,14 @@ private fun FeedbackDraftInput(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, PnColor.InkSoft.copy(alpha = 0.4f), RoundedCornerShape(PnRadius.Small))
+                        .border(1.dp, pnTheme.foregroundSoft.copy(alpha = 0.4f), RoundedCornerShape(PnRadius.Small))
                         .clickable { expanded = true }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, color = PnColor.InkDefault, fontSize = 13.sp)
-                    PnIcon(R.drawable.ic_arrow_drop_down, tint = PnColor.InkSoft)
+                    Text(label, color = pnTheme.foreground, fontSize = 13.sp)
+                    PnIcon(R.drawable.ic_arrow_drop_down, tint = pnTheme.foregroundSoft)
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     input.options.forEach { option ->
@@ -385,14 +384,14 @@ private fun FeedbackDraftInput(
                 Box {
                     Row(
                         modifier = Modifier
-                            .border(1.dp, PnColor.InkSoft.copy(alpha = 0.4f), RoundedCornerShape(PnRadius.Small))
+                            .border(1.dp, pnTheme.foregroundSoft.copy(alpha = 0.4f), RoundedCornerShape(PnRadius.Small))
                             .clickable { expanded = true }
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(unit, color = PnColor.InkDefault, fontSize = 13.sp)
-                        PnIcon(R.drawable.ic_arrow_drop_down, tint = PnColor.InkSoft)
+                        Text(unit, color = pnTheme.foreground, fontSize = 13.sp)
+                        PnIcon(R.drawable.ic_arrow_drop_down, tint = pnTheme.foregroundSoft)
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         input.units.forEach { u ->
@@ -420,7 +419,7 @@ private fun FeedbackDraftInput(
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                input.suffix?.let { Text(it, color = PnColor.InkSoft, fontSize = 12.sp) }
+                input.suffix?.let { Text(it, color = pnTheme.foregroundSoft, fontSize = 12.sp) }
             }
         }
         is FeedbackInput.Text -> {

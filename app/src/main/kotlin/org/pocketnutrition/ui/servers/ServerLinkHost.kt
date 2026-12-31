@@ -24,9 +24,9 @@ import org.pocketnutrition.core.ServerLink
 import org.pocketnutrition.core.ServerLinkOutcome
 import org.pocketnutrition.core.ServerLinkServer
 import org.pocketnutrition.core.ServerLinkVault
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.isPocketNutritionLink
 import org.pocketnutrition.core.parseServerLink
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Strings
 
 /**
@@ -98,6 +98,7 @@ private fun messageFor(outcome: ServerLinkOutcome): ServerLinkMessage? {
 /** Each server by purpose and address, then the warning. */
 @Composable
 private fun ConfirmDialog(link: ServerLink, onCancel: () -> Unit, onAccept: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = onCancel,
@@ -112,28 +113,29 @@ private fun ConfirmDialog(link: ServerLink, onCancel: () -> Unit, onAccept: () -
                                 ServerLinkServer.VAULT -> strings.vaultTitle
                                 ServerLinkServer.RECOGNITION -> strings.serversRecognitionTitle
                             },
-                            color = PnColor.InkSoft,
+                            color = theme.foregroundSoft,
                             fontSize = 13.sp,
                         )
-                        Text(entry.address, color = PnColor.InkDefault, fontWeight = FontWeight.SemiBold)
+                        Text(entry.address, color = theme.foreground, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                Text(strings.serverLinkWarning, color = PnColor.InkDefault)
+                Text(strings.serverLinkWarning, color = theme.foreground)
             }
         },
         confirmButton = { TextButton(onClick = onAccept) { Text(strings.serverLinkAccept) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(strings.openLinkCancel) } },
-        containerColor = PnColor.SurfacePaper,
+        containerColor = theme.sheetGround,
     )
 }
 
 @Composable
 private fun MessageDialog(message: ServerLinkMessage, onClose: () -> Unit) {
+    val theme = LocalPnTheme.current
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(message.title) },
         text = { Text(message.paragraphs.joinToString("\n\n")) },
         confirmButton = { TextButton(onClick = onClose) { Text(Strings.active.rowConfirm) } },
-        containerColor = PnColor.SurfacePaper,
+        containerColor = theme.sheetGround,
     )
 }

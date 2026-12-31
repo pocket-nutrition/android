@@ -29,7 +29,6 @@ import java.util.Locale
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.appLocale
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryIssue
@@ -53,14 +52,15 @@ fun JournalCaptureRow(
     onResend: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
-    val outline = PnColor.InkSoft.copy(alpha = 0.5f)
+    val outline = theme.foregroundSoft.copy(alpha = 0.5f)
     val status = captureStatus(entry)
     val isRecognising = entry.state == EntryState.PROCESSING
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfacePaper, RoundedCornerShape(PnRadius.Default))
+            .background(theme.screenGround, RoundedCornerShape(PnRadius.Default))
             .drawBehind {
                 val radius = PnRadius.Default.toPx()
                 drawRoundRect(
@@ -76,10 +76,10 @@ fun JournalCaptureRow(
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PnIcon(if (entry.isPhoto) R.drawable.ic_photo_camera else R.drawable.ic_mic, tint = PnColor.BrandLeafDeep)
+                PnIcon(if (entry.isPhoto) R.drawable.ic_photo_camera else R.drawable.ic_mic, tint = theme.tint)
                 Text(
                     strings.journalCaptureTitle(entry.isPhoto, captureRowStage(entry), timeOf(entry.createdAtEpochMs)),
-                    color = PnColor.InkDefault,
+                    color = theme.foreground,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
                 )
@@ -87,9 +87,9 @@ fun JournalCaptureRow(
             Text(
                 status,
                 color = if (entry.state == EntryState.NEEDS_RETRY || entry.state == EntryState.UNRECOVERABLE) {
-                    PnColor.StatusBad
+                    theme.danger
                 } else {
-                    PnColor.InkSoft
+                    theme.foregroundSoft
                 },
                 fontSize = 13.sp,
                 // Read once: the loader beside it carries the same words.
@@ -137,11 +137,11 @@ private fun Action(label: String, onClick: () -> Unit, muted: Boolean = false) {
     TextButton(onClick = onClick) {
         Text(
             label,
-            color = if (muted) PnColor.InkSoft else PnColor.BrandLeafDeep,
+            color = if (muted) pnTheme.foregroundSoft else pnTheme.tint,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )
         // The way forward carries iOS's chevron; deleting does not lead anywhere.
-        if (!muted) PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep, size = 16.dp)
+        if (!muted) PnIcon(R.drawable.ic_chevron_right, tint = pnTheme.tint, size = 16.dp)
     }
 }

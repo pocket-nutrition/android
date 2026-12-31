@@ -3,8 +3,10 @@
   SPDX-License-Identifier: MPL-2.0
 
   A minimal XML theme. Compose owns the real styling via PnTheme; this exists only so the window has
-  the right background before the first frame, which is what stops the launch flashing white on a
-  paper-coloured app.
+  a background before the first frame, which is what stops the launch flashing white.
+
+  The launch is drawn before the app can read which theme was chosen, so it has one colour for everyone:
+  the screen ground of the default theme. MainActivity then gives the window the chosen theme's ground.
 
   The colour is repeated here as a literal because an XML theme cannot read a Kotlin constant. It is
   the one place a token value is duplicated, and ThemeResourceTest asserts the two agree so the
@@ -16,9 +18,9 @@
 -->
 <resources>
     <style name="Base.Theme.PocketNutrition" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- color.surface.paper -->
-        <item name="android:windowBackground">#faf7f0</item>
-        <item name="android:statusBarColor">#faf7f0</item>
+        <!-- PnTheme.Default.screenGround -->
+        <item name="android:windowBackground">#eef1ef</item>
+        <item name="android:statusBarColor">#eef1ef</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 

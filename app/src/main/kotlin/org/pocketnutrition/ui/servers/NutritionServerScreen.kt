@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.api.ApiSettings
 import org.pocketnutrition.api.PocketNutritionApi
-import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Paragraph
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Strings
@@ -34,6 +34,7 @@ import org.pocketnutrition.ui.Strings
  */
 @Composable
 internal fun NutritionServerScreen(onBack: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     var baseUrl by remember { mutableStateOf(ApiSettings.baseUrl) }
     var urlInput by remember { mutableStateOf(ApiSettings.customRawValue ?: "") }
@@ -41,9 +42,9 @@ internal fun NutritionServerScreen(onBack: () -> Unit) {
     val status = nutritionStatus(baseUrl)
 
     ServersSubScreen(strings.serversNutritionTitle, onBack) {
-        Column(modifier = Modifier.serversCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.serversCard(theme).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AddressBlock(displayHost(baseUrl), status)
-            HorizontalDivider(color = PnColor.InkLine)
+            HorizontalDivider(color = theme.hairline)
             Paragraph(strings.serversNutritionBody)
         }
         FoldingCard(strings.serversOtherServer, strings.serversOtherServerHintNutrition) {
@@ -60,7 +61,7 @@ internal fun NutritionServerScreen(onBack: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (invalid) Text(strings.serversAddressInvalidNutrition, color = PnColor.StatusBad, fontSize = 12.sp)
+            if (invalid) Text(strings.serversAddressInvalidNutrition, color = theme.danger, fontSize = 12.sp)
             PrimaryButton(
                 text = strings.serversUseAddress,
                 onClick = {

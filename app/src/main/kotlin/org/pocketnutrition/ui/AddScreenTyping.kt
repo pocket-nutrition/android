@@ -40,9 +40,7 @@ import org.pocketnutrition.core.IngredientSuggestion
 import org.pocketnutrition.core.SearchFilterCounts
 import org.pocketnutrition.core.SearchPill
 import org.pocketnutrition.core.catalogueResults
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
-import org.pocketnutrition.core.design.PnRole
 import org.pocketnutrition.core.dishNameMatches
 import org.pocketnutrition.core.formatNumber
 import org.pocketnutrition.core.parseQuickAddKcal
@@ -123,7 +121,7 @@ internal fun TypingContent(state: AddScreenState, shortcuts: MealShortcutsStore)
     }
     val error = state.searchError
     if (error != null) {
-        Text(strings.errorsPrefix(error), color = PnColor.OnSoftBad, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(strings.errorsPrefix(error), color = pnTheme.onBadSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
     } else if (listsNothing && quickAdd == null && !state.isSearching && state.searchedQuery == query.trim()) {
         // "Aucun résultat" only once the answer is in: during the wait the field's spinner says it.
         EmptyLine(strings.searchNoResults)
@@ -201,8 +199,8 @@ private fun SeeAllProductsRow(count: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(Strings.active.addScreenSeeAllProducts(count), color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep, size = 16.dp)
+        Text(Strings.active.addScreenSeeAllProducts(count), color = pnTheme.tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        PnIcon(R.drawable.ic_chevron_right, tint = pnTheme.tint, size = 16.dp)
     }
 }
 
@@ -213,6 +211,7 @@ private fun SeeAllProductsRow(count: Int, onClick: () -> Unit) {
  */
 @Composable
 private fun Pills(counts: SearchFilterCounts, selected: SearchPill, onSelect: (SearchPill) -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -236,22 +235,23 @@ private fun Pills(counts: SearchFilterCounts, selected: SearchPill, onSelect: (S
                 .matchParentSize()
                 .wrapContentWidth(Alignment.End)
                 .width(PILL_FADE_WIDTH)
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, PnColor.SurfacePaper))),
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, theme.screenGround))),
         )
     }
 }
 
 @Composable
 private fun Pill(name: String, count: Int, isSelected: Boolean, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Pill)
-    val foreground = if (isSelected) PnRole.FilterPillActiveForeground else PnRole.FilterPillIdleForeground
+    val foreground = if (isSelected) theme.actionForeground else theme.foregroundSoft
     Row(
         modifier = Modifier
             .alpha(if (count == 0 && !isSelected) DIMMED_ALPHA else 1f)
             .heightIn(min = 40.dp)
             .clip(shape)
-            .background(if (isSelected) PnRole.FilterPillActiveBackground else PnRole.FilterPillIdleBackground, shape)
-            .border(1.dp, if (isSelected) PnRole.FilterPillActiveBorderColor else PnRole.FilterPillIdleBorderColor, shape)
+            .background(if (isSelected) theme.actionBackground else theme.cardBackground, shape)
+            .border(1.dp, if (isSelected) theme.actionBackground else theme.hairline, shape)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = Strings.active.addScreenPillA11y(name, count) }
             .padding(horizontal = 8.dp),

@@ -67,18 +67,18 @@ fun MealSlotControl(slot: MealSlot, onPickSlot: (MealSlot) -> Unit) {
         ) {
             Text(
                 text = strings.mealSlotName(slot),
-                color = PnColor.InkDefault,
+                color = pnHeaderColors.foreground,
                 fontFamily = FontFamily.Serif,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Medium,
             )
-            PnIcon(R.drawable.ic_expand_more, tint = PnColor.BrandLeaf, size = 24.dp)
+            PnIcon(R.drawable.ic_expand_more, tint = pnHeaderColors.accent, size = 24.dp)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = PnColor.SurfaceCard) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = pnTheme.cardBackground) {
             MealSlot.inDayOrder.forEach { candidate ->
                 DropdownMenuItem(
-                    text = { Text(strings.mealSlotName(candidate), color = PnColor.InkDefault) },
-                    trailingIcon = if (candidate == slot) ({ PnIcon(R.drawable.ic_check, tint = PnColor.BrandLeafDeep) }) else null,
+                    text = { Text(strings.mealSlotName(candidate), color = pnTheme.foreground) },
+                    trailingIcon = if (candidate == slot) ({ PnIcon(R.drawable.ic_check, tint = pnTheme.tint) }) else null,
                     onClick = {
                         expanded = false
                         onPickSlot(candidate)
@@ -97,11 +97,11 @@ fun QuickAddMealRow(kcal: Double, onRemove: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PnIcon(R.drawable.ic_bolt_fill, tint = PnColor.InkSoft, size = 14.dp)
-        Text("${roundHalfUp(kcal)} kcal", color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Text(Strings.active.quickAddNote, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.weight(1f))
+        PnIcon(R.drawable.ic_bolt_fill, tint = pnTheme.foregroundSoft, size = 14.dp)
+        Text("${roundHalfUp(kcal)} kcal", color = pnTheme.foreground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(Strings.active.quickAddNote, color = pnTheme.foregroundSoft, fontSize = 12.sp, modifier = Modifier.weight(1f))
         TextButton(onClick = onRemove) {
-            Text(Strings.active.mealBuilderRemove, color = PnColor.InkSoft, fontSize = 12.sp)
+            Text(Strings.active.mealBuilderRemove, color = pnTheme.foregroundSoft, fontSize = 12.sp)
         }
     }
 }
@@ -133,6 +133,7 @@ fun DishGroupHeader(
     onParts: (Double) -> Unit,
     onRemove: () -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -142,17 +143,17 @@ fun DishGroupHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PnIcon(if (isExpanded) R.drawable.ic_expand_more else R.drawable.ic_chevron_right, tint = PnColor.InkSoft, size = 16.dp)
+            PnIcon(if (isExpanded) R.drawable.ic_expand_more else R.drawable.ic_chevron_right, tint = theme.foregroundSoft, size = 16.dp)
             Text(
                 name,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            kcal?.let { Text(formatKcal(it.rounded, LanguageSettings.effective, it.minimum), color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            kcal?.let { Text(formatKcal(it.rounded, LanguageSettings.effective, it.minimum), color = theme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
             TextButton(onClick = onRemove) {
-                Text(Strings.active.mealBuilderRemove, color = PnColor.InkSoft, fontSize = 12.sp)
+                Text(Strings.active.mealBuilderRemove, color = theme.foregroundSoft, fontSize = 12.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -160,22 +161,22 @@ fun DishGroupHeader(
                 val selected = step == parts
                 Text(
                     partLabel(step),
-                    color = if (selected) PnColor.BrandLeafDeep else PnColor.InkDefault,
+                    color = if (selected) theme.tint else theme.foreground,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier
                         .background(
-                            if (selected) PnColor.BrandLeaf.copy(alpha = 0.18f) else PnColor.SurfacePaper,
+                            if (selected) PnColor.BrandLeaf.copy(alpha = 0.18f) else theme.screenGround,
                             RoundedCornerShape(50),
                         )
                         .clickable { onParts(step) }
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 )
             }
-            Text(Strings.active.dishPartsUnit(servings), color = PnColor.InkSoft, fontSize = 12.sp)
+            Text(Strings.active.dishPartsUnit(servings), color = theme.foregroundSoft, fontSize = 12.sp)
         }
         if (!isExpanded) {
-            Text(summary, color = PnColor.InkSoft, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(summary, color = theme.foregroundSoft, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -191,7 +192,7 @@ fun SaveDishDialog(items: List<MealItem>, onSave: (name: String, servings: Int) 
     var servings by remember { mutableIntStateOf(1) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.slotMenuSaveAsDish, color = PnColor.InkDefault) },
+        title = { Text(strings.slotMenuSaveAsDish, color = pnTheme.foreground) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -201,17 +202,17 @@ fun SaveDishDialog(items: List<MealItem>, onSave: (name: String, servings: Int) 
                     singleLine = true,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(strings.dishServings(servings), color = PnColor.InkDefault, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Text(strings.dishServings(servings), color = pnTheme.foreground, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     TextButton(onClick = { servings = (servings - 1).coerceAtLeast(1) }, enabled = servings > 1) {
-                        PnIcon(R.drawable.ic_remove, tint = if (servings > 1) PnColor.BrandLeafDeep else PnColor.InkSoft.copy(alpha = 0.4f), contentDescription = strings.portionDecrease)
+                        PnIcon(R.drawable.ic_remove, tint = if (servings > 1) pnTheme.tint else pnTheme.foregroundSoft.copy(alpha = 0.4f), contentDescription = strings.portionDecrease)
                     }
                     TextButton(onClick = { servings = (servings + 1).coerceAtMost(MAX_SERVINGS) }, enabled = servings < MAX_SERVINGS) {
-                        PnIcon(R.drawable.ic_add, tint = if (servings < MAX_SERVINGS) PnColor.BrandLeafDeep else PnColor.InkSoft.copy(alpha = 0.4f), contentDescription = strings.portionIncrease)
+                        PnIcon(R.drawable.ic_add, tint = if (servings < MAX_SERVINGS) pnTheme.tint else pnTheme.foregroundSoft.copy(alpha = 0.4f), contentDescription = strings.portionIncrease)
                     }
                 }
                 Text(
                     items.filterNot { it.isQuickAdd }.joinToString(" · ") { it.label },
-                    color = PnColor.InkSoft,
+                    color = pnTheme.foregroundSoft,
                     fontSize = 12.sp,
                 )
             }
@@ -223,11 +224,11 @@ fun SaveDishDialog(items: List<MealItem>, onSave: (name: String, servings: Int) 
                     onDismiss()
                 },
                 enabled = name.isNotBlank(),
-            ) { Text(strings.dishSave, color = PnColor.BrandLeafDeep) }
+            ) { Text(strings.dishSave, color = pnTheme.tint) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.searchCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.searchCancel, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }

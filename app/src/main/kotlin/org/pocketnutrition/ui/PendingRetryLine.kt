@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.model.PendingReason
 import org.pocketnutrition.model.PendingRetry
@@ -71,10 +70,10 @@ internal fun PendingRetryLine(foods: List<SlotFood>, pending: PendingFigures, mo
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PnIcon(R.drawable.ic_cloud, tint = PnColor.InkSoft, size = 16.dp)
+        PnIcon(R.drawable.ic_cloud, tint = pnTheme.foregroundSoft, size = 16.dp)
         Text(
             text,
-            color = PnColor.InkSoft,
+            color = pnTheme.foregroundSoft,
             fontSize = 12.sp,
             modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = label },
         )
@@ -89,7 +88,7 @@ internal fun PendingRetryLine(foods: List<SlotFood>, pending: PendingFigures, mo
         ) {
             Text(
                 strings.errorsRetry,
-                color = if (canRetry) PnColor.BrandLeafDeep else PnColor.InkSoft,
+                color = if (canRetry) pnTheme.tint else pnTheme.foregroundSoft,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
             )

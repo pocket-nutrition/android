@@ -34,7 +34,6 @@ import org.pocketnutrition.core.formatWhole
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.Sums
 import org.pocketnutrition.core.daySums
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.SavedMeal
 import org.pocketnutrition.model.asSlotItem
 import org.pocketnutrition.model.isAwaitingFigures
@@ -107,7 +106,7 @@ internal fun SlotTrayBar(
         modifier = modifier
             .fillMaxWidth()
             .shadow(12.dp, shape, clip = false)
-            .background(PnColor.SurfaceCard, shape)
+            .background(pnTheme.cardBackground, shape)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -123,7 +122,7 @@ private fun SlotSummary(state: AddScreenState, actions: SlotFoodActions, onDone:
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             state.traySummary,
-            color = PnColor.InkSoft,
+            color = pnTheme.foregroundSoft,
             fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -151,22 +150,22 @@ private fun SlotFigure(state: AddScreenState, actions: SlotFoodActions) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     formatWhole(sums.energyKcal, lang, "energyKcal" in sums.minimum),
-                    color = PnColor.InkDefault,
+                    color = pnTheme.foreground,
                     fontFamily = FontFamily.Serif,
                     fontSize = 30.sp,
                     style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 )
-                Text("kcal", color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 5.dp))
+                Text("kcal", color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 5.dp))
             }
             state.pendingNote(actions)?.let {
-                Text(it, color = PnColor.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
+                Text(it, color = pnTheme.foregroundSoft, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             }
         }
         // P/G/L once a counted food brings macros of its own: "P 0 g" would read as known.
         if (sums.meals > 0 && showsMacros(state.slotFoods)) {
             Text(
                 sums.macroText(lang),
-                color = PnColor.InkSoft,
+                color = pnTheme.foregroundSoft,
                 fontSize = 12.sp,
             )
         }

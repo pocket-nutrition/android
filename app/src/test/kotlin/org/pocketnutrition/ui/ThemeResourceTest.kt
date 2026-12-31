@@ -3,6 +3,7 @@ package org.pocketnutrition.ui
 
 import androidx.compose.ui.graphics.Color
 import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.core.design.PnTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,7 +13,7 @@ import java.io.File
  * Asserts the colour literals in `res/values/` still agree with the generated design tokens.
  *
  * WHY THIS EXISTS
- * `themes.xml` and `ic_launcher_colors.xml` both duplicate token values as hex literals, because
+ * `themes.xml` and `ic_launcher_colors.xml` both duplicate token and theme values as hex literals, because
  * neither an XML theme nor a resource file can read a Kotlin constant. Both files carried a comment
  * saying "ThemeResourceTest asserts they still agree with the tokens" — and this class did not exist.
  * Four literals were free to drift from `contract/kotlin/Tokens.kt` while two comments claimed
@@ -52,28 +53,38 @@ class ThemeResourceTest {
     }
 
     @Test
-    fun `the XML theme window background matches the paper surface token`() {
-        // The window background exists so the launch does not flash white on a paper-coloured app, so
-        // a drifted literal shows up as a visible flash on every cold start — and nowhere else.
+    fun `the launch ground is the screen ground of the default theme`() {
+        // The launch is drawn before the app can read which theme was chosen: it has one colour for everyone.
+        assertEquals(
+            "launch_ground must be PnTheme.Default.screenGround",
+            PnTheme.Default.screenGround,
+            colourResources("ic_launcher_colors.xml").getValue("launch_ground"),
+        )
+    }
+
+    @Test
+    fun `the XML theme window background matches the screen ground of the default theme`() {
+        // The window background exists so the launch does not flash white, so a drifted literal shows
+        // up as a visible flash on every cold start — and nowhere else.
         val items = themeItems()
 
         assertEquals(
-            "android:windowBackground must be color.surface.paper",
-            PnColor.SurfacePaper,
+            "android:windowBackground must be PnTheme.Default.screenGround",
+            PnTheme.Default.screenGround,
             items.getValue("android:windowBackground"),
         )
         assertEquals(
-            "android:statusBarColor must be color.surface.paper",
-            PnColor.SurfacePaper,
+            "android:statusBarColor must be PnTheme.Default.screenGround",
+            PnTheme.Default.screenGround,
             items.getValue("android:statusBarColor"),
         )
     }
 
     @Test
-    fun `the Android 12 launch theme keeps the base theme and a paper splash`() {
+    fun `the Android 12 launch theme keeps the base theme and a splash on the launch ground`() {
         // values-v31 redefines the launch theme on every Android 12+ device. Built on anything but the
         // base theme it would drop the window background there; and the system splash hands over to
-        // that paper window, so a splash in any other colour would flash on every cold start.
+        // that window, so a splash in any other colour would flash on every cold start.
         val v31 = resFile("values-v31/themes.xml").readText()
 
         assertTrue(
@@ -82,8 +93,8 @@ class ThemeResourceTest {
                 .containsMatchIn(v31),
         )
         assertEquals(
-            "android:windowSplashScreenBackground must be ic_launcher_paper (color.surface.paper)",
-            "@color/ic_launcher_paper",
+            "android:windowSplashScreenBackground must be launch_ground (PnTheme.Default.screenGround)",
+            "@color/launch_ground",
             Regex("""<item\s+name="android:windowSplashScreenBackground"\s*>\s*([^<\s]+)\s*</item>""")
                 .find(v31)?.groupValues?.get(1),
         )
@@ -99,7 +110,7 @@ class ThemeResourceTest {
     fun `no colour literal in these resources is left unasserted`() {
         assertEquals(
             "a colour was added to ic_launcher_colors.xml without an assertion above",
-            setOf("ic_launcher_background", "ic_launcher_leaf", "ic_launcher_mark", "ic_launcher_paper"),
+            setOf("ic_launcher_background", "ic_launcher_leaf", "ic_launcher_mark", "ic_launcher_paper", "launch_ground"),
             colourResources("ic_launcher_colors.xml").keys,
         )
         assertEquals(

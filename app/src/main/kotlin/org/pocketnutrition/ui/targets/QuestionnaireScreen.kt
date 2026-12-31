@@ -22,7 +22,6 @@ import org.pocketnutrition.core.CalculationBasis
 import org.pocketnutrition.core.LactationPeriod
 import org.pocketnutrition.core.ProfileVersion
 import org.pocketnutrition.core.Situation
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.DailyTargetsController
 import org.pocketnutrition.model.DayTargetsState
 import org.pocketnutrition.model.targets
@@ -30,6 +29,8 @@ import org.pocketnutrition.model.QuestionnaireStep
 import org.pocketnutrition.model.questionnaireSummary
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnHeaderColors
+import org.pocketnutrition.ui.pnTheme
 
 // The optional questionnaire of spec 05 §4: five short steps, then the "Vos objectifs" summary, in the order
 // of [QuestionnaireStep] (iOS asks the same). It asks only what changes the numbers — never a gender — and
@@ -95,8 +96,14 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
         else -> true
     }
 
-    TargetsPage(title = s.targetsSetMine, onBack = onDone) {
-        step.number(basis)?.let { Text(s.questionnaireStep(it, QuestionnaireStep.questionCount(basis)), color = PnColor.InkSoft, fontSize = 12.sp) }
+    val stepNumber = step.number(basis)
+    TargetsPage(
+        title = s.targetsSetMine,
+        onBack = onDone,
+        lead = stepNumber?.let {
+            { Text(s.questionnaireStep(it, QuestionnaireStep.questionCount(basis)), color = pnHeaderColors.foregroundSoft, fontSize = 12.sp) }
+        },
+    ) {
         when (step) {
             QuestionnaireStep.BIRTH_YEAR -> {
                 Question(s.questionnaireBirthYear)
@@ -166,7 +173,7 @@ fun QuestionnaireScreen(controller: DailyTargetsController, onDone: () -> Unit, 
 
 @Composable
 private fun Question(text: String) {
-    Text(text, color = PnColor.InkDefault, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+    Text(text, color = pnTheme.foreground, fontSize = 18.sp, fontWeight = FontWeight.Medium)
 }
 
 @Composable
@@ -192,7 +199,7 @@ private fun Summary(controller: DailyTargetsController, version: ProfileVersion?
     val s = Strings.active
     if (version == null) return
     val state = questionnaireSummary(controller.inputs(), version)
-    Text(s.questionnairePreview, color = PnColor.InkDefault, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+    Text(s.questionnairePreview, color = pnTheme.foreground, fontSize = 18.sp, fontWeight = FontWeight.Medium)
     when (state) {
         DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
         is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
@@ -201,8 +208,8 @@ private fun Summary(controller: DailyTargetsController, version: ProfileVersion?
             TargetsCard(null) {
                 state.targets.forEach { t ->
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Text(displayName(t.nutrientKey), color = PnColor.InkDefault, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text("${targetText(t)} · ${kindOf(t)}", color = PnColor.InkSoft, fontSize = 13.sp)
+                        Text(displayName(t.nutrientKey), color = pnTheme.foreground, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text("${targetText(t)} · ${kindOf(t)}", color = pnTheme.foregroundSoft, fontSize = 13.sp)
                     }
                 }
             }

@@ -2,7 +2,6 @@
 package org.pocketnutrition.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -52,7 +50,6 @@ import kotlinx.coroutines.launch
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.MealSlot
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.freshFoodIds
 import org.pocketnutrition.core.roundHalfUp
@@ -105,6 +102,7 @@ internal fun MealPageScreen(
     vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
     onBack: () -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     val zone = ZoneId.systemDefault()
     val lang = LanguageSettings.effective
     val strings = Strings.active
@@ -185,16 +183,18 @@ internal fun MealPageScreen(
     val density = LocalDensity.current
     var bottomHeightPx by remember { mutableIntStateOf(0) }
 
-    Box(modifier = Modifier.fillMaxSize().background(PnColor.SurfacePaper)) {
+    Box(modifier = Modifier.fillMaxSize().background(theme.screenGround)) {
         Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-            PageBar(
-                slot = slot,
-                canSaveDish = foods.any { !it.item.isQuickAdd },
-                canDelete = foods.isNotEmpty(),
-                onBack = onBack,
-                onSaveDish = { dishItems = foods.map { it.item } },
-                onDelete = { confirmingDelete = true },
-            )
+            PnHeader {
+                PageBar(
+                    slot = slot,
+                    canSaveDish = foods.any { !it.item.isQuickAdd },
+                    canDelete = foods.isNotEmpty(),
+                    onBack = onBack,
+                    onSaveDish = { dishItems = foods.map { it.item } },
+                    onDelete = { confirmingDelete = true },
+                )
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -203,19 +203,21 @@ internal fun MealPageScreen(
                     .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column {
+                // The meal's name and its day belong to the header: its band follows them as they scroll under the bar,
+                // and continues under the summary card.
+                PnHeader(cardFollows = true) {
                     Text(
                         strings.mealSlotName(slot),
-                        color = PnColor.InkDefault,
+                        color = pnHeaderColors.foreground,
                         fontFamily = FontFamily.Serif,
                         fontSize = 34.sp,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(journalLongDate(day, lang), color = PnColor.InkSoft, fontSize = 15.sp)
+                    Text(journalLongDate(day, lang), color = pnHeaderColors.foregroundSoft, fontSize = 15.sp)
                 }
                 MealSummaryCard(summary)
                 if (state == DayTargetsState.NeedsConnection) {
-                    Text(Strings.active.targetsNeedConnection, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(Strings.active.targetsNeedConnection, color = theme.foregroundSoft, fontSize = 12.sp)
                 }
                 if (foods.isEmpty()) {
                     EmptyMeal(offers = if (day == today) slotFoods.yesterdayOffers(slot) else emptyList(), lang = lang) { source ->
@@ -258,10 +260,9 @@ internal fun MealPageScreen(
     }
 
     if (adding) {
-        ModalBottomSheet(
+        PnBottomSheet(
             onDismissRequest = addClosed,
             sheetState = sheetState,
-            containerColor = PnColor.SurfacePaper,
             // The add screen places itself under the status bar and over the keyboard, as it does full screen.
             contentWindowInsets = { WindowInsets(0) },
             dragHandle = null,
@@ -307,26 +308,26 @@ private fun PageBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = Strings.active.questionnaireBack }) {
-            PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 28.dp)
+            PnIcon(R.drawable.ic_chevron_right, tint = pnHeaderColors.foreground, modifier = Modifier.rotate(180f), size = 28.dp)
         }
         Box(Modifier.weight(1f))
-        SlotMenu(slot = slot, canSaveDish = canSaveDish, onSaveDish = onSaveDish, onDelete = onDelete, canDelete = canDelete)
+        SlotMenu(slot = slot, canSaveDish = canSaveDish, onSaveDish = onSaveDish, onDelete = onDelete, canDelete = canDelete, tint = pnHeaderColors.foreground)
     }
 }
 
 /** An empty meal: "Pas encore noté", and on today yesterday's foods of that slot ("Comme hier"). */
 @Composable
 private fun EmptyMeal(offers: List<YesterdayOffer>, lang: String, onCopy: (MealSlot) -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
+            .pnCard(theme, shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(Strings.active.todayNotLoggedYet, color = PnColor.InkSoft, fontSize = 15.sp)
+        Text(Strings.active.todayNotLoggedYet, color = theme.foregroundSoft, fontSize = 15.sp)
         if (offers.isNotEmpty()) YesterdayOffers(offers, lang, onCopy)
     }
 }

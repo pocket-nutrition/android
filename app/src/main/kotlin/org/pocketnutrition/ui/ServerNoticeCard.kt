@@ -69,15 +69,15 @@ internal fun ServerNoticeCard(baseUrl: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(PnColor.StatusWarnSoft, shape)
+            .background(pnTheme.warnSoft, shape)
             .border(1.dp, PnColor.StatusWarn, shape)
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(strings.serverNoticeFrom(host), color = PnColor.OnSoftWarn, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(strings.serverNoticeFrom(host), color = pnTheme.onWarnSoft, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         Text(
             notice.title,
-            color = PnColor.OnSoftWarn,
+            color = pnTheme.onWarnSoft,
             fontSize = 15.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
@@ -101,8 +101,8 @@ private fun NoticeActions(notice: ServerNotice, expanded: Boolean, onLearnMore: 
         val url = notice.url
         if (expanded && url != null) {
             TextButton(onClick = { onLearnMore(url) }, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
-                Text(strings.serverNoticeLearnMore, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                PnIcon(R.drawable.ic_open_in_new, tint = PnColor.BrandLeafDeep, size = 14.dp, modifier = Modifier.padding(start = 4.dp))
+                Text(strings.serverNoticeLearnMore, color = pnTheme.tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                PnIcon(R.drawable.ic_open_in_new, tint = pnTheme.tint, size = 14.dp, modifier = Modifier.padding(start = 4.dp))
             }
         }
         Spacer(Modifier.weight(1f))
@@ -110,7 +110,7 @@ private fun NoticeActions(notice: ServerNotice, expanded: Boolean, onLearnMore: 
             onClick = onDismiss,
             modifier = Modifier.heightIn(min = 40.dp),
             border = BorderStroke(1.dp, PnColor.StatusWarn),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = PnColor.SurfaceCard, contentColor = PnColor.BrandLeafDeep),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = pnTheme.cardBackground, contentColor = pnTheme.tint),
         ) {
             Text(strings.serverNoticeDismiss, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -127,7 +127,7 @@ private fun NoticeActions(notice: ServerNotice, expanded: Boolean, onLearnMore: 
 @Composable
 private fun NoticeBody(body: String, expanded: Boolean, onToggle: () -> Unit) {
     val strings = Strings.active
-    val links = TextLinkStyles(SpanStyle(color = PnColor.BrandLeafDeep, fontWeight = FontWeight.SemiBold))
+    val links = TextLinkStyles(SpanStyle(color = pnTheme.tint, fontWeight = FontWeight.SemiBold))
     fun AnnotatedString.Builder.toggle(label: String) {
         withLink(LinkAnnotation.Clickable(tag = "fold", styles = links) { onToggle() }) { append(label) }
     }
@@ -138,7 +138,7 @@ private fun NoticeBody(body: String, expanded: Boolean, onToggle: () -> Unit) {
                 append(' ')
                 toggle(strings.serverNoticeShowLess)
             },
-            color = PnColor.OnSoftWarn,
+            color = pnTheme.onWarnSoft,
             fontSize = 13.sp,
             lineHeight = 18.sp,
         )
@@ -157,7 +157,7 @@ private fun NoticeBody(body: String, expanded: Boolean, onToggle: () -> Unit) {
     }
     Text(
         text,
-        color = PnColor.OnSoftWarn,
+        color = pnTheme.onWarnSoft,
         fontSize = 13.sp,
         lineHeight = 18.sp,
         maxLines = FOLDED_BODY_LINES,
@@ -190,23 +190,24 @@ internal fun foldCutBefore(text: String, cut: Int): Int {
  */
 @Composable
 internal fun OpenLinkDialog(host: String, url: String, onDismiss: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.openLinkTitle, color = PnColor.InkDefault) },
+        title = { Text(strings.openLinkTitle, color = theme.foreground) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(strings.openLinkBody(host), color = PnColor.InkSoft)
+                Text(strings.openLinkBody(host), color = theme.foregroundSoft)
                 SelectionContainer {
                     Text(
                         url,
-                        color = PnColor.InkDefault,
+                        color = theme.foreground,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 13.sp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(PnColor.SurfaceCream, RoundedCornerShape(10.dp))
+                            .background(theme.surfaceSoft, RoundedCornerShape(10.dp))
                             .padding(10.dp),
                     )
                 }
@@ -216,11 +217,11 @@ internal fun OpenLinkDialog(host: String, url: String, onDismiss: () -> Unit) {
             TextButton(onClick = {
                 onDismiss()
                 openInBrowser(context, url)
-            }) { Text(strings.openLinkOpen, color = PnColor.BrandLeafDeep, fontWeight = FontWeight.SemiBold) }
+            }) { Text(strings.openLinkOpen, color = theme.tint, fontWeight = FontWeight.SemiBold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.openLinkCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.openLinkCancel, color = theme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = theme.cardBackground,
     )
 }

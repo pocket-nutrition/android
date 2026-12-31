@@ -1,0 +1,3 @@
+- Themes revised: a mint theme by default, the previous theme still available, and a dark theme
+- Choose your theme in Settings
+- About shows, next to each data source, the flag of the country it comes from

@@ -2,7 +2,6 @@
 package org.pocketnutrition.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,14 +27,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
 import org.pocketnutrition.core.NutrientsShown
 import org.pocketnutrition.core.TargetUnit
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.MAX_CARD_LINES
 import org.pocketnutrition.ui.targets.nutrientName
@@ -63,36 +58,26 @@ private fun lineUnit(key: String): String = if (key == "sodiumMg") "g" else Targ
  */
 @Composable
 internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsShown) -> Unit, onBack: () -> Unit) {
+    val theme = LocalPnTheme.current
     val s = Strings.active
     val chosen = state.chosen
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper),
+            .background(theme.screenGround),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = Strings.active.questionnaireBack }) {
-                PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 24.dp)
-            }
-            Text(
-                s.nutrientsShownTitle,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TextButton(onClick = { onChange(state.resetting()) }, enabled = !state.isDefault) {
-                Text(
-                    s.nutrientsShownReset,
-                    color = if (state.isDefault) PnColor.InkSoft else PnColor.BrandLeaf,
+        PnHeader {
+            val colors = pnHeaderColors
+            BackAndTitleRow(s.nutrientsShownTitle, onBack, Modifier.padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
+                TextButton(onClick = { onChange(state.resetting()) }, enabled = !state.isDefault, colors = headerTextButtonColors()) {
+                    Text(
+                        s.nutrientsShownReset,
+                        color = if (state.isDefault) colors.foregroundSoft else colors.accent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
+                }
             }
         }
         Column(
@@ -101,22 +86,22 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            Text(s.nutrientsShownSubtitle, color = PnColor.InkSoft, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(s.nutrientsShownSubtitle, color = theme.foregroundSoft, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
             Label(s.nutrientsShownSectionChosen(chosen.size))
             ListCard {
                 chosen.forEachIndexed { index, key ->
                     if (index == MAX_CARD_LINES) {
                         Text(
                             s.nutrientsShownCapBand,
-                            color = PnColor.InkSoft,
+                            color = theme.foregroundSoft,
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(PnColor.SurfaceCream)
+                                .background(theme.surfaceSoft)
                                 .padding(start = 52.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
                         )
                     } else if (index > 0) {
-                        HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 52.dp))
+                        HorizontalDivider(color = theme.hairline, modifier = Modifier.padding(start = 52.dp))
                     }
                     ChosenRow(key, index, chosen.size, state, onChange)
                 }
@@ -125,7 +110,7 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
                 Label(s.nutrientsShownOthers)
                 ListCard {
                     state.others.forEachIndexed { index, key ->
-                        if (index > 0) HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 52.dp))
+                        if (index > 0) HorizontalDivider(color = theme.hairline, modifier = Modifier.padding(start = 52.dp))
                         NutrientRow(key, isTicked = false, onToggle = { onChange(state.toggling(key)) })
                     }
                 }
@@ -138,7 +123,7 @@ internal fun NutrientsShownScreen(state: NutrientsShown, onChange: (NutrientsSho
 private fun Label(text: String) {
     Text(
         text.uppercase(),
-        color = PnColor.InkSoft,
+        color = pnTheme.foregroundSoft,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.6.sp,
@@ -148,13 +133,12 @@ private fun Label(text: String) {
 
 @Composable
 private fun ListCard(content: @Composable () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape),
+            .pnCard(theme, shape, clipsContent = true),
     ) { content() }
 }
 
@@ -182,10 +166,10 @@ private fun ChosenRow(key: String, index: Int, count: Int, state: NutrientsShown
                 },
         ) {
             IconButton(onClick = { onChange(state.moving(key, -1)) }, enabled = index > 0) {
-                PnIcon(R.drawable.ic_arrow_upward, tint = if (index > 0) PnColor.InkSoft else PnColor.InkLine)
+                PnIcon(R.drawable.ic_arrow_upward, tint = if (index > 0) pnTheme.foregroundSoft else pnTheme.hairline)
             }
             IconButton(onClick = { onChange(state.moving(key, 1)) }, enabled = index < count - 1) {
-                PnIcon(R.drawable.ic_arrow_downward, tint = if (index < count - 1) PnColor.InkSoft else PnColor.InkLine)
+                PnIcon(R.drawable.ic_arrow_downward, tint = if (index < count - 1) pnTheme.foregroundSoft else pnTheme.hairline)
             }
         }
     }
@@ -203,10 +187,10 @@ private fun NutrientRow(key: String, isTicked: Boolean, onToggle: () -> Unit, mo
     ) {
         PnIcon(
             if (isTicked) R.drawable.ic_check_box_fill else R.drawable.ic_check_box_outline_blank,
-            tint = if (isTicked) PnColor.BrandLeafDeep else PnColor.InkSoft,
+            tint = if (isTicked) pnTheme.tint else pnTheme.foregroundSoft,
             size = 22.dp,
         )
-        Text(nutrientShortName(key), color = PnColor.InkDefault, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Text(lineUnit(key), color = PnColor.InkSoft, fontSize = 14.sp, modifier = Modifier.clearAndSetSemantics {})
+        Text(nutrientShortName(key), color = pnTheme.foreground, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(lineUnit(key), color = pnTheme.foregroundSoft, fontSize = 14.sp, modifier = Modifier.clearAndSetSemantics {})
     }
 }

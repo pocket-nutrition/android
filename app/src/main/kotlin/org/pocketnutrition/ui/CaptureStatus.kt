@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.strings.AppTexts
 import org.pocketnutrition.recognition.Entry
 import org.pocketnutrition.recognition.EntryIssue
@@ -106,20 +105,21 @@ internal fun CaptureBannerRow(entry: Entry, onSendNow: () -> Unit, onResend: () 
  */
 @Composable
 private fun AnalysingBanner() {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val spoken = strings.dictationAnalyzing + " " + strings.dictationAnalyzingDetail
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCream, BANNER_SHAPE)
+            .background(theme.surfaceSoft, BANNER_SHAPE)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LogoLoader(contentDescription = spoken, modifier = Modifier.size(64.dp))
         Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(strings.dictationAnalyzing, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(strings.dictationAnalyzingDetail, color = PnColor.InkSoft, fontSize = 12.sp, lineHeight = 16.sp)
+            Text(strings.dictationAnalyzing, color = theme.foreground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(strings.dictationAnalyzingDetail, color = theme.foregroundSoft, fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
 }
@@ -127,20 +127,21 @@ private fun AnalysingBanner() {
 /** A button on a banner; [muted] is the way out (hiding the line), in the secondary ink as on iOS. */
 private class BannerAction(val label: String, val onClick: () -> Unit, val muted: Boolean = false)
 
-/** A line on the cream banner, with up to two actions on its right. */
+/** A line on the soft banner, with up to two actions on its right. */
 @Composable
 private fun ActionBanner(text: String, vararg actions: BannerAction) {
+    val theme = LocalPnTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCream, BANNER_SHAPE)
+            .background(theme.surfaceSoft, BANNER_SHAPE)
             .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text,
-            color = PnColor.InkDefault,
+            color = theme.foreground,
             fontSize = 13.sp,
             lineHeight = 18.sp,
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
@@ -149,7 +150,7 @@ private fun ActionBanner(text: String, vararg actions: BannerAction) {
             TextButton(onClick = action.onClick) {
                 Text(
                     action.label,
-                    color = if (action.muted) PnColor.InkSoft else PnColor.BrandLeafDeep,
+                    color = if (action.muted) theme.foregroundSoft else theme.tint,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )

@@ -40,7 +40,10 @@ import org.pocketnutrition.model.saltGramsFromSodiumMg
 import org.pocketnutrition.model.targets
 import org.pocketnutrition.model.topContributors
 import org.pocketnutrition.model.weekAverages
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnHeaderColors
+import org.pocketnutrition.ui.pnTheme
 
 // The day against its targets, the week averages and one nutrient's trend (spec 05 §6).
 
@@ -76,21 +79,27 @@ fun DayDetailScreen(
     val state = controller.stateFor(day)
     val meals = controller.mealsOn(day)
     val targets = state.targets.associateBy { it.nutrientKey }
-    TargetsPage(title = formatDay(day).replaceFirstChar { it.uppercase() }, onBack = onBack) {
-        Text(s.dayDetailTitle, color = PnColor.InkSoft, fontSize = 13.sp)
-        when (state) {
-            DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
-            is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
-            else -> Unit
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            LinkAction(s.weekTitle, onClick = onOpenWeek)
-            LinkAction(s.targetsExplanationTitle, onClick = onOpenExplanation)
-        }
+    TargetsPage(
+        title = formatDay(day).replaceFirstChar { it.uppercase() },
+        onBack = onBack,
+        cardFirst = true,
+        lead = {
+            Text(s.dayDetailTitle, color = pnHeaderColors.foregroundSoft, fontSize = 13.sp)
+            when (state) {
+                DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
+                is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
+                else -> Unit
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                LinkAction(s.weekTitle, onClick = onOpenWeek)
+                LinkAction(s.targetsExplanationTitle, onClick = onOpenExplanation)
+            }
+        },
+    ) {
         if (chosen.isNotEmpty()) {
             TargetsCard(Strings.active.nutrientsShownTitle) {
                 progressForDay(state, meals, chosen).forEachIndexed { index, p ->
-                    if (index > 0) HorizontalDivider(color = PnColor.InkLine)
+                    if (index > 0) HorizontalDivider(color = pnTheme.hairline)
                     NutrientDetailRow(p, targets[p.nutrientKey], meals, onOpenWeek, onOpenTrends)
                 }
             }
@@ -101,7 +110,7 @@ fun DayDetailScreen(
             val progress = progressForDay(state, meals, rest)
             TargetsCard(groupTitle(group)) {
                 progress.forEachIndexed { index, p ->
-                    if (index > 0) HorizontalDivider(color = PnColor.InkLine)
+                    if (index > 0) HorizontalDivider(color = pnTheme.hairline)
                     NutrientDetailRow(p, targets[p.nutrientKey], meals, onOpenWeek, onOpenTrends)
                 }
             }
@@ -126,19 +135,19 @@ private fun NutrientDetailRow(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (target != null && progress.status != ProgressStatus.NO_TARGET) TargetRing(progress, target, size = 34.dp, stroke = 4.dp)
             Column(modifier = Modifier.weight(1f)) {
-                Text(displayName(key), color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(displayName(key), color = pnTheme.foreground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 val total = totalText(progress)
                     ?: if (progress.isUnknown) s.dayDetailUnknownValue else "–"
                 val against = target?.let { " / ${targetText(it)} (${kindOf(it)})" }.orEmpty()
-                Text(total + against, color = PnColor.InkSoft, fontSize = 12.sp)
+                Text(total + against, color = pnTheme.foregroundSoft, fontSize = 12.sp)
                 // Sodium itself, in mg, under the salt figure.
                 if (key == SODIUM_KEY && progress.total != null) {
-                    Text("${s.nutrientName(key)} ${totalText(progress, asSalt = false)}", color = PnColor.InkSoft, fontSize = 11.sp)
+                    Text("${s.nutrientName(key)} ${totalText(progress, asSalt = false)}", color = pnTheme.foregroundSoft, fontSize = 11.sp)
                 }
             }
             // Unknown is never "0 % · below target": the value already reads "unknown".
             if (!progress.isUnknown || progress.status == ProgressStatus.NO_TARGET) {
-                Text(s.statusName(progress.status), color = PnColor.InkSoft, fontSize = 11.sp)
+                Text(s.statusName(progress.status), color = pnTheme.foregroundSoft, fontSize = 11.sp)
             }
         }
         if (progress.totalMeals > 0 && progress.knownMeals < progress.totalMeals) Note(s.targetsCoverage(progress.knownMeals, progress.totalMeals))
@@ -158,7 +167,7 @@ fun WeekScreen(controller: DailyTargetsController, endDay: LocalDate, onBack: ()
     val s = Strings.active
     val days = (WEEK_DAYS - 1 downTo 0).map { endDay.minusDays(it) }
     val perDay = days.map { controller.stateFor(it) to controller.mealsOn(it) }
-    TargetsPage(title = s.weekTitle, onBack = onBack) {
+    TargetsPage(title = s.weekTitle, onBack = onBack, cardFirst = true) {
         NutrientGroup.entries.forEach { group ->
             val averages = weekAverages(perDay, group.keys)
             TargetsCard(groupTitle(group)) {
@@ -169,12 +178,12 @@ fun WeekScreen(controller: DailyTargetsController, endDay: LocalDate, onBack: ()
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(displayName(avg.key), color = PnColor.InkDefault, fontSize = 14.sp)
+                            Text(displayName(avg.key), color = pnTheme.foreground, fontSize = 14.sp)
                             Note(
                                 (avg.averageTotal?.let { formatAmount(avg.key, unit, it) } ?: "–") + " · " + s.weekDaysWithData(avg.daysWithData),
                             )
                         }
-                        Text(avg.averagePercent?.let { "$it %" } ?: "", color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(avg.averagePercent?.let { "$it %" } ?: "", color = pnTheme.tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -222,18 +231,19 @@ fun TrendsScreen(controller: DailyTargetsController, key: String, endDay: LocalD
 internal fun LineChart(values: List<Double?>, line: List<Double?>, modifier: Modifier = Modifier, valueColor: androidx.compose.ui.graphics.Color = PnColor.BrandLeaf) {
     val all = (values + line).filterNotNull()
     val top = (all.maxOrNull() ?: 1.0).coerceAtLeast(1e-9) * 1.1
+    val theme = LocalPnTheme.current
     Canvas(modifier = modifier) {
         val n = values.size
         val stepX = if (n > 1) size.width / (n - 1) else 0f
         fun x(i: Int) = if (n > 1) i * stepX else size.width / 2
         fun y(v: Double) = (size.height - (v / top * size.height)).toFloat()
-        drawLine(PnColor.InkLine, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 2f)
+        drawLine(theme.hairline, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 2f)
         // Target: horizontal segments per day, stepping where the value changes.
         for (i in line.indices) {
             val v = line[i] ?: continue
             val start = if (i == 0) 0f else x(i) - stepX / 2
             val end = if (i == line.lastIndex) size.width else x(i) + stepX / 2
-            drawLine(PnColor.InkSoft, Offset(start, y(v)), Offset(end, y(v)), strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+            drawLine(theme.foregroundSoft, Offset(start, y(v)), Offset(end, y(v)), strokeWidth = 3f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
         }
         var previous: Offset? = null
         values.forEachIndexed { i, v ->

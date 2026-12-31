@@ -10,6 +10,18 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.WindowCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -40,6 +52,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.pocketnutrition.api.ApiSettings
 import org.pocketnutrition.api.LanguageSettings
+import org.pocketnutrition.api.ThemeSettings
+import org.pocketnutrition.core.design.PnTheme
 import org.pocketnutrition.core.AddScreenMode
 import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.mealSlotAt
@@ -59,6 +73,7 @@ import org.pocketnutrition.ui.DishDetailScreen
 import org.pocketnutrition.ui.DishesScreen
 import org.pocketnutrition.ui.dishFileUri
 import org.pocketnutrition.ui.JournalScreen
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.SlotFoodActions
 import org.pocketnutrition.ui.MealBuilderScreen
 import org.pocketnutrition.ui.NutrientsShownScreen
@@ -162,6 +177,7 @@ class MainActivity : ComponentActivity() {
         // why this is an explicit call here rather than an Application subclass.
         ApiSettings.init(applicationContext)
         LanguageSettings.init(applicationContext)
+        ThemeSettings.init(applicationContext)
         RecognitionSettings.init(applicationContext)
         // Nothing is asked here: the server's messages are read only when a server is turned on or the add
         // screen opens, never at launch.
@@ -195,11 +211,47 @@ class MainActivity : ComponentActivity() {
             targets = VaultSyncStateFile(File(filesDir, "targets_vault_sync.json")),
             captures = CaptureCleanupStateFile(File(filesDir, "captures_vault_sync.json")),
         )
+        // Before the first frame, so the launch hands over to a window that already wears the theme.
+        applyThemeToWindow(ThemeSettings.current)
         setContent {
-            PocketNutritionTheme {
-                PocketNutritionApp(store, voiceStore, shortcuts, targets, targetsStore, nutrientsShown, syncFiles, incomingDishFile, incomingServerLink)
+            val theme = ThemeSettings.current
+            // Again whenever the choice changes in Settings: the window follows without a restart.
+            SideEffect { applyThemeToWindow(theme) }
+            PocketNutritionTheme(theme) {
+                PageGround {
+                    PocketNutritionApp(store, voiceStore, shortcuts, targets, targetsStore, nutrientsShown, syncFiles, incomingDishFile, incomingServerLink)
+                }
             }
         }
+    }
+
+    /**
+     * What of the theme belongs to the window, not to a screen: its ground, behind the first frame and behind
+     * anything a screen leaves unpainted, and the colour of the status bar icons, light on a dark header.
+     *
+     * From Android 15 the app draws edge to edge and the header band of each page shows through a transparent
+     * status bar. Before that the system paints the status bar itself, so it is given the band's colour.
+     */
+    private fun applyThemeToWindow(theme: PnTheme) {
+        window.setBackgroundDrawable(theme.screenGround.toArgb().toDrawable())
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !theme.isHeaderDark
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = theme.headerBackground.toArgb()
+        }
+    }
+}
+
+/**
+ * The ground every screen sits on, with the header band already behind the status bar: a page whose own header
+ * has not been drawn yet, or that has none, still shows status bar icons that can be read.
+ */
+@Composable
+private fun PageGround(content: @Composable () -> Unit) {
+    val theme = LocalPnTheme.current
+    Box(modifier = Modifier.fillMaxSize().background(theme.screenGround)) {
+        Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(theme.headerBackground))
+        content()
     }
 }
 

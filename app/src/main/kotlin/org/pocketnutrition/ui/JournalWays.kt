@@ -2,8 +2,6 @@
 package org.pocketnutrition.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 
 /**
@@ -29,17 +26,17 @@ import org.pocketnutrition.core.design.PnRadius
  */
 @Composable
 internal fun JournalWaysCard(modifier: Modifier = Modifier) {
+    val theme = LocalPnTheme.current
     val s = Strings.active
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
+            .pnCard(theme, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(s.journalWaysTitle, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(s.journalWaysTitle, color = theme.tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Way(R.drawable.ic_search, s.journalWaySearch, s.journalWaySearchDetail)
         Way(R.drawable.ic_mic, s.journalWayVoice, s.journalWayVoiceDetail)
         Way(R.drawable.ic_photo_camera, s.journalWayPhoto, s.journalWayPhotoDetail)
@@ -54,10 +51,10 @@ private fun Way(@DrawableRes icon: Int, title: String, detail: String) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        PnIcon(icon, tint = PnColor.BrandLeafDeep, modifier = Modifier.padding(top = 1.dp))
+        PnIcon(icon, tint = pnTheme.tint, modifier = Modifier.padding(top = 1.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(detail, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(title, color = pnTheme.foreground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(detail, color = pnTheme.foregroundSoft, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }

@@ -4,7 +4,6 @@ package org.pocketnutrition.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,13 +51,13 @@ sealed interface AddThumbnail {
     /** A catalogue result: its Open Food Facts photo, its food-group glyph, or the recipe glyph. */
     data class Suggestion(val suggestion: IngredientSuggestion) : AddThumbnail
 
-    /** A food from the phone (recent, favourite): its first letter, in the serif, on cream. */
+    /** A food from the phone (recent, favourite): its first letter, in the serif, on the soft surface. */
     data class Letter(val label: String) : AddThumbnail
 
     /** A saved dish: fork and knife on plum. */
     data object Dish : AddThumbnail
 
-    /** A quick add: the bolt on cream. */
+    /** A quick add: the bolt on the soft surface. */
     data object QuickAdd : AddThumbnail
 }
 
@@ -154,7 +153,7 @@ internal fun AddRow(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    color = PnColor.InkDefault,
+                    color = pnTheme.foreground,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
@@ -166,7 +165,7 @@ internal fun AddRow(
                         detail?.let {
                             Text(
                                 it,
-                                color = PnColor.InkSoft,
+                                color = pnTheme.foregroundSoft,
                                 fontSize = 13.sp,
                                 lineHeight = 17.sp,
                                 maxLines = 1,
@@ -193,7 +192,7 @@ internal fun AddRow(
             ) {
                 PnIcon(
                     if (isStarred) R.drawable.ic_star_fill else R.drawable.ic_star,
-                    tint = if (isStarred) PnColor.BrandCarrot else PnColor.InkSoft,
+                    tint = if (isStarred) PnColor.BrandCarrot else pnTheme.foregroundSoft,
                     size = 24.dp,
                 )
             }
@@ -214,6 +213,7 @@ internal fun AddRow(
  */
 @Composable
 private fun AddButton(isAdded: Boolean, label: String, enabled: Boolean, onClickLabel: String?, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -225,12 +225,12 @@ private fun AddButton(isAdded: Boolean, label: String, enabled: Boolean, onClick
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .background(if (isAdded) PnColor.StatusOkSoft else PnColor.BrandLeafDeep, CircleShape),
+                .background(if (isAdded) theme.okSoft else theme.actionBackground, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             PnIcon(
                 if (isAdded) R.drawable.ic_check else R.drawable.ic_add,
-                tint = if (isAdded) PnColor.OnSoftOk else PnColor.InkOnInverse,
+                tint = if (isAdded) theme.onOkSoft else theme.actionForeground,
                 size = 20.dp,
             )
         }
@@ -239,21 +239,22 @@ private fun AddButton(isAdded: Boolean, label: String, enabled: Boolean, onClick
 
 @Composable
 private fun Thumbnail(thumbnail: AddThumbnail) {
+    val theme = LocalPnTheme.current
     when (thumbnail) {
         is AddThumbnail.Suggestion -> SuggestionThumbnail(thumbnail.suggestion)
         is AddThumbnail.Letter -> Box(
-            modifier = Modifier.size(THUMBNAIL_SIZE).background(PnColor.SurfaceCream, THUMBNAIL_SHAPE),
+            modifier = Modifier.size(THUMBNAIL_SIZE).background(theme.surfaceSoft, THUMBNAIL_SHAPE),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 thumbnail.label.firstOrNull()?.uppercase() ?: "·",
-                color = PnColor.BrandLeafDeep,
+                color = theme.tint,
                 fontFamily = FontFamily.Serif,
                 fontSize = 22.sp,
             )
         }
-        AddThumbnail.Dish -> IconThumbnail(R.drawable.ic_restaurant, PnColor.OnSoftPlum, PnColor.HuePlumSoft)
-        AddThumbnail.QuickAdd -> IconThumbnail(R.drawable.ic_bolt_fill, PnColor.InkSoft, PnColor.SurfaceCream)
+        AddThumbnail.Dish -> IconThumbnail(R.drawable.ic_restaurant, theme.onPlumSoft, theme.plumSoft)
+        AddThumbnail.QuickAdd -> IconThumbnail(R.drawable.ic_bolt_fill, theme.foregroundSoft, theme.surfaceSoft)
     }
 }
 
@@ -284,11 +285,12 @@ private fun IconThumbnail(@DrawableRes icon: Int, tint: Color, background: Color
  */
 @Composable
 internal fun SuggestionThumbnail(suggestion: IngredientSuggestion) {
+    val theme = LocalPnTheme.current
     Box(
-        // SurfaceCream, not SurfaceCard: the row sits on a white card, where a white slot would vanish.
+        // The soft surface, not SurfaceCard: the row sits on a white card, where a white slot would vanish.
         modifier = Modifier
             .size(THUMBNAIL_SIZE)
-            .background(if (suggestion.isProduct) PnColor.HueSeaSoft else PnColor.SurfaceCream, THUMBNAIL_SHAPE)
+            .background(if (suggestion.isProduct) theme.seaSoft else theme.surfaceSoft, THUMBNAIL_SHAPE)
             .clip(THUMBNAIL_SHAPE),
         contentAlignment = Alignment.Center,
     ) {
@@ -312,9 +314,9 @@ internal fun SuggestionThumbnail(suggestion: IngredientSuggestion) {
 @Composable
 private fun Badge(badge: AddBadge) {
     val (text, colors) = when (badge) {
-        AddBadge.Product -> Strings.active.searchProductBadge to (PnColor.HueSeaSoft to PnColor.OnSoftSea)
+        AddBadge.Product -> Strings.active.searchProductBadge to (pnTheme.seaSoft to pnTheme.onSeaSoft)
         is AddBadge.Recipe -> Strings.active.searchRecipeComponentCount(badge.components) to
-            (PnColor.HuePlumSoft to PnColor.OnSoftPlum)
+            (pnTheme.plumSoft to pnTheme.onPlumSoft)
     }
     Text(
         text,
@@ -331,18 +333,18 @@ private fun Badge(badge: AddBadge) {
 /** A section of the add screen: an upper-case caption, then its rows on one white card with hairlines. */
 @Composable
 internal fun AddSection(title: String?, modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         title?.let { SectionCaption(it) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(PnColor.SurfaceCard, shape)
-                .border(1.dp, PnColor.InkLine, shape)
+                .pnCard(theme, shape)
                 .clip(shape),
         ) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) HorizontalDivider(color = PnColor.InkLine, thickness = 1.dp, modifier = Modifier.padding(start = 70.dp))
+                if (index > 0) HorizontalDivider(color = theme.hairline, thickness = 1.dp, modifier = Modifier.padding(start = 70.dp))
                 row()
             }
         }
@@ -354,7 +356,7 @@ internal fun AddSection(title: String?, modifier: Modifier = Modifier, rows: Lis
 internal fun SectionCaption(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        color = PnColor.InkSoft,
+        color = pnTheme.foregroundSoft,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.6.sp,
@@ -366,6 +368,6 @@ internal fun SectionCaption(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun EmptyLine(text: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text, color = PnColor.InkSoft, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(text, color = pnTheme.foregroundSoft, fontSize = 14.sp, textAlign = TextAlign.Center)
     }
 }

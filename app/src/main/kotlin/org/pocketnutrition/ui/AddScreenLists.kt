@@ -3,7 +3,6 @@ package org.pocketnutrition.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -48,7 +46,6 @@ import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.Dish
 import org.pocketnutrition.core.FavouriteFood
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.formatNumber
 import org.pocketnutrition.model.MealShortcutsStore
 import org.pocketnutrition.model.RecentFood
@@ -139,9 +136,9 @@ private fun CaptureTiles(capture: CaptureHost?, compact: Boolean, onBarcode: () 
                 modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(strings.addScreenVaultLine, color = PnColor.InkSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(strings.addScreenVaultLine, color = pnTheme.foregroundSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = capture::openVault, modifier = Modifier.heightIn(min = 40.dp)) {
-                    Text(strings.addScreenVaultActivate, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(strings.addScreenVaultActivate, color = pnTheme.tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         } else if (capture?.vaultLinked == true && !compact) {
@@ -160,15 +157,14 @@ private fun CaptureTile(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(14.dp)
     val description = if (locked) "$title, ${Strings.active.addScreenLockedA11y}" else title
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(if (compact) 52.dp else 84.dp)
-            .clip(shape)
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
+            .pnCard(theme, shape, clipsContent = true)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
@@ -181,8 +177,8 @@ private fun CaptureTile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PnIcon(icon, tint = PnColor.BrandLeafDeep, size = 24.dp)
-                Text(title, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                PnIcon(icon, tint = theme.tint, size = 24.dp)
+                Text(title, color = theme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         } else {
             Column(
@@ -190,8 +186,8 @@ private fun CaptureTile(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                PnIcon(icon, tint = PnColor.BrandLeafDeep, size = 26.dp)
-                Text(title, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                PnIcon(icon, tint = theme.tint, size = 26.dp)
+                Text(title, color = theme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         if (locked) {
@@ -200,10 +196,10 @@ private fun CaptureTile(
                     .align(Alignment.TopEnd)
                     .padding(7.dp)
                     .size(22.dp)
-                    .background(PnColor.SurfaceCream, CircleShape),
+                    .background(theme.surfaceSoft, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                PnIcon(R.drawable.ic_lock, tint = PnColor.InkDefault, size = 13.dp)
+                PnIcon(R.drawable.ic_lock, tint = theme.foreground, size = 13.dp)
             }
         }
     }
@@ -218,15 +214,15 @@ private fun AddTabs(selected: EmptyTab, onSelect: (EmptyTab) -> Unit) {
     SecondaryTabRow(
         selectedTabIndex = index,
         containerColor = Color.Transparent,
-        contentColor = PnColor.BrandLeafDeep,
+        contentColor = pnTheme.tint,
         indicator = {
             TabRowDefaults.SecondaryIndicator(
                 modifier = Modifier.tabIndicatorOffset(index, matchContentSize = true),
                 height = 3.dp,
-                color = PnColor.BrandLeafDeep,
+                color = pnTheme.tint,
             )
         },
-        divider = { HorizontalDivider(color = PnColor.InkLine) },
+        divider = { HorizontalDivider(color = pnTheme.hairline) },
     ) {
         EmptyTab.entries.forEach { tab ->
             val label = when (tab) {
@@ -237,8 +233,8 @@ private fun AddTabs(selected: EmptyTab, onSelect: (EmptyTab) -> Unit) {
             Tab(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                selectedContentColor = PnColor.BrandLeafDeep,
-                unselectedContentColor = PnColor.InkSoft,
+                selectedContentColor = pnTheme.tint,
+                unselectedContentColor = pnTheme.foregroundSoft,
                 text = {
                     Text(label, fontSize = 15.sp, fontWeight = if (tab == selected) FontWeight.SemiBold else FontWeight.Normal)
                 },
@@ -316,9 +312,9 @@ internal fun DishRow(dish: Dish, state: AddScreenState, shortcuts: MealShortcuts
             onLongPress = { menuOpen = true },
             trailing = { DishKcalFigure(dish.portionKcal) },
         )
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = PnColor.SurfaceCard) {
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = pnTheme.cardBackground) {
             DropdownMenuItem(
-                text = { Text(strings.dishDelete, color = PnColor.StatusBad) },
+                text = { Text(strings.dishDelete, color = pnTheme.danger) },
                 onClick = {
                     menuOpen = false
                     shortcuts.delete(dish.id)

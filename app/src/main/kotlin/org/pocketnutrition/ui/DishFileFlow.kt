@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -63,7 +61,6 @@ import org.pocketnutrition.core.DishFileDish
 import org.pocketnutrition.core.DishFileImport
 import org.pocketnutrition.core.DishFileRead
 import org.pocketnutrition.core.DishFileRefusal
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.dishFavouriteKey
 import org.pocketnutrition.core.dishFileIngredientIds
@@ -227,6 +224,7 @@ class DishFileImporter {
 /** The refusal dialog, then the import sheet, whichever is due. */
 @Composable
 fun DishFileImportHost(importer: DishFileImporter, shortcuts: MealShortcutsStore, onImported: (Int) -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     importer.refusal?.let { reason ->
         AlertDialog(
@@ -242,7 +240,7 @@ fun DishFileImportHost(importer: DishFileImporter, shortcuts: MealShortcutsStore
                 )
             },
             confirmButton = { TextButton(onClick = { importer.refusal = null }) { Text(strings.rowConfirm) } },
-            containerColor = PnColor.SurfacePaper,
+            containerColor = theme.sheetGround,
         )
     }
     importer.offer?.let { offer ->
@@ -265,9 +263,10 @@ fun DishFileImportHost(importer: DishFileImporter, shortcuts: MealShortcutsStore
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, onImport: () -> Unit, onCancel: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onCancel, sheetState = sheetState, containerColor = PnColor.SurfacePaper) {
+    PnBottomSheet(onDismissRequest = onCancel, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -277,7 +276,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
         ) {
             Text(
                 strings.dishFileImport,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontFamily = FontFamily.Serif,
                 fontSize = 26.sp,
                 modifier = Modifier.semantics { heading() },
@@ -288,7 +287,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
             ).joinToString(", ")
             Text(
                 listOf(offer.fileName, counts).filter { it.isNotEmpty() }.joinToString(" · "),
-                color = PnColor.InkSoft,
+                color = theme.foregroundSoft,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
             )
@@ -297,12 +296,11 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(PnColor.SurfaceCard, shape)
-                        .border(1.dp, PnColor.InkLine, shape)
+                        .pnCard(theme, shape)
                         .clip(shape),
                 ) {
                     offer.content.dishes.forEachIndexed { index, dish ->
-                        if (index > 0) HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 52.dp))
+                        if (index > 0) HorizontalDivider(color = theme.hairline, modifier = Modifier.padding(start = 52.dp))
                         ImportDishRow(
                             name = dish.name,
                             detail = strings.dishesIngredients(dish.ingredients.size),
@@ -315,7 +313,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
             }
             Text(
                 strings.dishFileRecalculated,
-                color = PnColor.InkSoft,
+                color = theme.foregroundSoft,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(top = 14.dp, bottom = 18.dp),
             )
@@ -334,7 +332,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
                     .clickable(role = Role.Button, onClick = onCancel),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(strings.dishFileCancel, color = PnColor.BrandLeafDeep, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(strings.dishFileCancel, color = theme.tint, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -343,6 +341,7 @@ private fun DishFileImportSheet(offer: DishFileOffer, onToggle: (Int) -> Unit, o
 /** A dish of the file: the tick, its name and number of foods, and "Déjà dans vos plats" when it is. */
 @Composable
 private fun ImportDishRow(name: String, detail: String, alreadyHere: Boolean, ticked: Boolean, onToggle: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     Row(
         modifier = Modifier
@@ -355,21 +354,21 @@ private fun ImportDishRow(name: String, detail: String, alreadyHere: Boolean, ti
     ) {
         PnIcon(
             if (ticked) R.drawable.ic_check_box_fill else R.drawable.ic_check_box_outline_blank,
-            tint = if (ticked) PnColor.BrandLeafDeep else PnColor.InkSoft,
+            tint = if (ticked) theme.tint else theme.foregroundSoft,
             size = 24.dp,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, color = PnColor.InkDefault, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = PnColor.InkSoft, fontSize = 13.sp)
+            Text(name, color = theme.foreground, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(detail, color = theme.foregroundSoft, fontSize = 13.sp)
         }
         if (alreadyHere) {
             Text(
                 strings.dishFileAlreadyHere,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .background(PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Pill))
+                    .background(theme.surfaceSoft, RoundedCornerShape(PnRadius.Pill))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }

@@ -55,13 +55,17 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.launch
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.ui.IconLabel
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Paragraph
+import org.pocketnutrition.ui.PnHeader
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.TitleAndCloseRow
+import org.pocketnutrition.ui.pnInset
+import org.pocketnutrition.ui.pnTheme
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultAccountModel.TwoFactorStep
 import org.pocketnutrition.vault.VaultTwoFactorSetup
@@ -75,26 +79,16 @@ import org.pocketnutrition.vault.VaultTwoFactorStatus
  */
 @Composable
 internal fun VaultTwoFactorScreen(model: VaultAccountModel, onBack: () -> Unit) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
     LaunchedEffect(Unit) { model.loadTwoFactor() }
     // Recovery codes are shown once; a setup left halfway simply stays pending on the server.
     DisposableEffect(Unit) { onDispose { model.finishTwoFactorStep() } }
 
-    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().background(PnColor.SurfacePaper)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = t.vaultTwoFactorTitle,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            TextButton(onClick = onBack) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().background(theme.screenGround)) {
+        // While the status loads, or when it could not be read, no card is shown: the band stops under the title.
+        PnHeader(cardFollows = model.twoFactorStep != TwoFactorStep.Idle || model.twoFactor != null) {
+            TitleAndCloseRow(title = t.vaultTwoFactorTitle, onClose = onBack, fontSize = 22.sp, isWorking = model.isWorking)
         }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -107,7 +101,7 @@ internal fun VaultTwoFactorScreen(model: VaultAccountModel, onBack: () -> Unit) 
                     if (status.enabled) DisableCard(model, status) else EnableCard(model)
                 }
             }
-            model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+            model.error?.let { Text(t.vaultError(it), color = theme.danger, fontSize = 13.sp, lineHeight = 19.sp) }
         }
     }
 }
@@ -142,7 +136,7 @@ private fun ConfirmCard(model: VaultAccountModel, setup: VaultTwoFactorSetup) {
             IconLabel(
                 R.drawable.ic_key,
                 t.vaultTwoFactorOpenApp,
-                color = PnColor.BrandLeafDeep,
+                color = pnTheme.tint,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.align(Alignment.CenterStart),
@@ -161,10 +155,10 @@ private fun ConfirmCard(model: VaultAccountModel, setup: VaultTwoFactorSetup) {
         Paragraph(t.vaultTwoFactorManual)
         Row(verticalAlignment = Alignment.CenterVertically) {
             SelectionContainer(modifier = Modifier.weight(1f)) {
-                Text(setup.groupedSecret, color = PnColor.InkDefault, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+                Text(setup.groupedSecret, color = pnTheme.foreground, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
             }
             TextButton(onClick = { copySensitive(context, setup.secret) }) {
-                Text(t.vaultCopy, color = PnColor.BrandLeafDeep, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t.vaultCopy, color = pnTheme.tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         CodeField(code, t.vaultTwoFactorCodeLabel) { code = it }
@@ -174,12 +168,13 @@ private fun ConfirmCard(model: VaultAccountModel, setup: VaultTwoFactorSetup) {
                 if (model.twoFactorStep is TwoFactorStep.ShowingRecoveryCodes) code = ""
             }
         })
-        TextButton(onClick = model::finishTwoFactorStep) { Text(t.vaultCancel, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+        TextButton(onClick = model::finishTwoFactorStep) { Text(t.vaultCancel, color = pnTheme.foregroundSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
     }
 }
 
 @Composable
 private fun RecoveryCodesCard(model: VaultAccountModel, codes: List<String>) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
@@ -188,20 +183,20 @@ private fun RecoveryCodesCard(model: VaultAccountModel, codes: List<String>) {
         Paragraph(t.vaultRecoveryCodesBody)
         SelectionContainer {
             Column(
-                modifier = Modifier.fillMaxWidth().background(PnColor.SurfaceCream, RoundedCornerShape(12.dp)).padding(12.dp),
+                modifier = Modifier.fillMaxWidth().pnInset(theme, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                codes.forEach { Text(it, color = PnColor.InkDefault, fontSize = 13.sp, fontFamily = FontFamily.Monospace) }
+                codes.forEach { Text(it, color = theme.foreground, fontSize = 13.sp, fontFamily = FontFamily.Monospace) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { shareText(context, text) }) {
-                Text(t.vaultKitShare, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(t.vaultKitShare, color = theme.tint, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             TextButton(onClick = {
                 copySensitive(context, text)
                 copied = true
-            }) { Text(if (copied) t.vaultCopied else t.vaultCopy, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+            }) { Text(if (copied) t.vaultCopied else t.vaultCopy, color = theme.tint, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
         }
         PrimaryButton(t.vaultRecoveryCodesDone, onClick = model::finishTwoFactorStep)
     }
@@ -231,7 +226,7 @@ private fun DisableCard(model: VaultAccountModel, status: VaultTwoFactorStatus) 
         ) {
             Text(
                 t.vaultTwoFactorDisable,
-                color = if (passphrase.isNotEmpty() && code.isNotEmpty()) PnColor.StatusBad else PnColor.InkSoft,
+                color = if (passphrase.isNotEmpty() && code.isNotEmpty()) pnTheme.danger else pnTheme.foregroundSoft,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )

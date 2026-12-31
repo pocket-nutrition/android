@@ -1,0 +1,3 @@
+- Thèmes revus : un thème mentholé par défaut, l’ancien thème toujours disponible, et un thème sombre
+- Le thème se choisit dans les Réglages
+- À propos affiche, à côté de chaque source de données, le drapeau de son pays d’origine

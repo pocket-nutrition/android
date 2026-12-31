@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import org.pocketnutrition.core.CameraAccess
 import org.pocketnutrition.core.decideCameraAccess
-import org.pocketnutrition.core.design.PnColor
 
 private const val PREFS_NAME = "camera_permission"
 private const val KEY_HAS_REQUESTED = "has_requested"
@@ -78,15 +77,15 @@ sealed interface CameraPermissionDialog {
 fun CameraPrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.scanExplainerTitle, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.scanExplainerBody, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.scanExplainerTitle, color = pnTheme.foreground) },
+        text = { Text(Strings.active.scanExplainerBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = pnTheme.tint) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.scanExplainerNotNow, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.scanExplainerNotNow, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }
 
@@ -95,14 +94,14 @@ fun CameraPrePermissionDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 fun CameraSettingsDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.scanSettingsTitle, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.scanSettingsBody, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.scanSettingsTitle, color = pnTheme.foreground) },
+        text = { Text(Strings.active.scanSettingsBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onOpenSettings) { Text(Strings.active.scanSettingsOpenSettings, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onOpenSettings) { Text(Strings.active.scanSettingsOpenSettings, color = pnTheme.tint) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.targetsCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.targetsCancel, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }

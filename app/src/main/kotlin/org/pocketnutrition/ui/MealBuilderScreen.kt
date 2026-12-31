@@ -72,7 +72,6 @@ import org.pocketnutrition.core.MealSlot
 import org.pocketnutrition.core.SearchPill
 import org.pocketnutrition.core.buildMealIngredient
 import org.pocketnutrition.core.deduplicateByLabel
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.mealSlotAt
 import org.pocketnutrition.core.searchLimit
 import org.pocketnutrition.core.unpackRecipe
@@ -171,6 +170,7 @@ internal fun MealBuilderScreen(
     /** Dish mode saved the dish: a new one once named, an existing one with its new foods. */
     onDishSaved: (dishId: String) -> Unit = {},
 ) {
+    val theme = LocalPnTheme.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -324,7 +324,7 @@ internal fun MealBuilderScreen(
     LaunchedEffect(state.pill) { resultsScroll.scrollTo(0) }
     val animate = remember(context) { animationsEnabled(context) }
 
-    Box(modifier = Modifier.fillMaxSize().background(PnColor.SurfacePaper)) {
+    Box(modifier = Modifier.fillMaxSize().background(theme.screenGround)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -342,13 +342,16 @@ internal fun MealBuilderScreen(
                     })
                 },
         ) {
-            AddHeader(
-                state = state,
-                onClose = close,
-                canSaveDish = state.slotFoods.any { !it.item.isQuickAdd },
-                onQuickAdd = { isQuickAdding = true },
-                onSaveDish = { isSavingDish = true },
-            )
+            // The search field comes first under the header: the band continues under it.
+            PnHeader(cardFollows = true) {
+                AddHeader(
+                    state = state,
+                    onClose = close,
+                    canSaveDish = state.slotFoods.any { !it.item.isQuickAdd },
+                    onQuickAdd = { isQuickAdding = true },
+                    onSaveDish = { isSavingDish = true },
+                )
+            }
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

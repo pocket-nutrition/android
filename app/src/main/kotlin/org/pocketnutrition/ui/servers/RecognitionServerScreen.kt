@@ -28,17 +28,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.recognition.RecognitionSettings
 import org.pocketnutrition.recognition.ServerCard
 import org.pocketnutrition.recognition.ServerNotices
 import org.pocketnutrition.recognition.hostOf
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.OpenLinkDialog
 import org.pocketnutrition.ui.Paragraph
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnTheme
 import org.pocketnutrition.ui.showsCaptureVaultLock
 
 /**
@@ -52,6 +53,7 @@ import org.pocketnutrition.ui.showsCaptureVaultLock
  */
 @Composable
 internal fun RecognitionServerScreen(vaultLinkKey: Any?, onBack: () -> Unit, onActivateVault: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val needsVault = showsCaptureVaultLock(rememberVaultLinked(vaultLinkKey))
     // The server in use: the saved one, else the official one.
@@ -70,7 +72,7 @@ internal fun RecognitionServerScreen(vaultLinkKey: Any?, onBack: () -> Unit, onA
         if (card != null) {
             ServerAboutCard(card, serverBase, status)
         } else {
-            Column(modifier = Modifier.serversCard().padding(16.dp)) { AddressBlock(displayHost(serverBase), status) }
+            Column(modifier = Modifier.serversCard(theme).padding(16.dp)) { AddressBlock(displayHost(serverBase), status) }
         }
         OtherRecognitionServer(
             // Only while the address in use is not the official one, as iOS.
@@ -86,15 +88,15 @@ private fun VaultReminder(onActivateVault: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.StatusWarnSoft, RoundedCornerShape(PnRadius.Default))
+            .background(pnTheme.warnSoft, RoundedCornerShape(PnRadius.Default))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(40.dp).background(PnColor.SurfaceCard, CircleShape), contentAlignment = Alignment.Center) {
-                PnIcon(R.drawable.ic_lock, tint = PnColor.InkDefault, size = 22.dp)
+            Box(modifier = Modifier.size(40.dp).background(pnTheme.cardBackground, CircleShape), contentAlignment = Alignment.Center) {
+                PnIcon(R.drawable.ic_lock, tint = pnTheme.foreground, size = 22.dp)
             }
-            Text(Strings.active.addScreenVaultLine, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(Strings.active.addScreenVaultLine, color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
         PrimaryButton(text = Strings.active.serversActivateVault, onClick = onActivateVault)
     }
@@ -102,11 +104,12 @@ private fun VaultReminder(onActivateVault: () -> Unit) {
 
 @Composable
 private fun NumberedStep(number: Int, text: String) {
+    val theme = LocalPnTheme.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        Box(modifier = Modifier.size(24.dp).background(PnColor.StatusOkSoft, CircleShape), contentAlignment = Alignment.Center) {
-            Text("$number", color = PnColor.OnSoftOk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Box(modifier = Modifier.size(24.dp).background(theme.okSoft, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$number", color = theme.onOkSoft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text(text, color = PnColor.InkDefault, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+        Text(text, color = theme.foreground, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
     }
 }
 
@@ -117,14 +120,15 @@ private fun NumberedStep(number: Int, text: String) {
  */
 @Composable
 private fun ServerAboutCard(card: ServerCard, baseUrl: String, status: ServerStatus) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val host = hostOf(baseUrl)
     var confirming by remember { mutableStateOf<String?>(null) }
-    Column(modifier = Modifier.serversCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.serversCard(theme).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 strings.recognitionServerAboutTitle,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
@@ -132,12 +136,12 @@ private fun ServerAboutCard(card: ServerCard, baseUrl: String, status: ServerSta
             ServerStatusChip(status)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            PnIcon(R.drawable.ic_dns, tint = PnColor.InkSoft, size = 16.dp)
-            Text(strings.serversCardFrom(host ?: baseUrl), color = PnColor.InkSoft, fontSize = 13.sp)
+            PnIcon(R.drawable.ic_dns, tint = theme.foregroundSoft, size = 16.dp)
+            Text(strings.serversCardFrom(host ?: baseUrl), color = theme.foregroundSoft, fontSize = 13.sp)
         }
-        HorizontalDivider(color = PnColor.InkLine)
-        card.name?.let { Text(it, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
-        card.operator?.let { Text(it, color = PnColor.InkSoft, fontSize = 13.sp) }
+        HorizontalDivider(color = theme.hairline)
+        card.name?.let { Text(it, color = theme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+        card.operator?.let { Text(it, color = theme.foregroundSoft, fontSize = 13.sp) }
         card.description?.let { Paragraph(it) }
         card.privacyUrl?.let { url ->
             Row(
@@ -147,11 +151,11 @@ private fun ServerAboutCard(card: ServerCard, baseUrl: String, status: ServerSta
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(strings.recognitionServerPrivacyPolicy, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                PnIcon(R.drawable.ic_open_in_new, tint = PnColor.BrandLeafDeep, size = 16.dp)
+                Text(strings.recognitionServerPrivacyPolicy, color = theme.tint, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                PnIcon(R.drawable.ic_open_in_new, tint = theme.tint, size = 16.dp)
             }
         }
-        card.version?.let { Text(strings.recognitionServerVersion(it), color = PnColor.InkSoft, fontSize = 11.sp) }
+        card.version?.let { Text(strings.recognitionServerVersion(it), color = theme.foregroundSoft, fontSize = 11.sp) }
     }
     val url = confirming
     if (url != null && host != null) OpenLinkDialog(host = host, url = url, onDismiss = { confirming = null })

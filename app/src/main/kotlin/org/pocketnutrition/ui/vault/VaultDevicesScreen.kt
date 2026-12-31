@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,11 +39,14 @@ import kotlinx.coroutines.launch
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.appLocale
-import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Paragraph
+import org.pocketnutrition.ui.PnHeader
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.Section
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.TitleAndCloseRow
+import org.pocketnutrition.ui.pnTheme
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultDevice
 
@@ -60,8 +62,8 @@ internal fun DevicesSection(onOpen: () -> Unit) {
                 .clickable(role = Role.Button, onClick = onOpen),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(t.vaultDevices, color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkSoft, size = 18.dp)
+            Text(t.vaultDevices, color = pnTheme.foreground, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            PnIcon(R.drawable.ic_chevron_right, tint = pnTheme.foregroundSoft, size = 18.dp)
         }
     }
 }
@@ -72,26 +74,15 @@ internal fun DevicesSection(onOpen: () -> Unit) {
  */
 @Composable
 internal fun VaultDevicesScreen(model: VaultAccountModel, onBack: () -> Unit) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
     val scope = rememberCoroutineScope()
     var pendingRevoke by remember { mutableStateOf<VaultDevice?>(null) }
     LaunchedEffect(Unit) { model.loadDevices() }
 
-    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().background(PnColor.SurfacePaper)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = t.vaultDevices,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            TextButton(onClick = onBack) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().background(theme.screenGround)) {
+        PnHeader(cardFollows = true) {
+            TitleAndCloseRow(title = t.vaultDevices, onClose = onBack, isWorking = model.isWorking)
         }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -100,28 +91,28 @@ internal fun VaultDevicesScreen(model: VaultAccountModel, onBack: () -> Unit) {
             Section(t.vaultDevicesTitle) {
                 Paragraph(t.vaultDevicesHint)
                 model.devices.forEach { device ->
-                    HorizontalDivider(color = PnColor.InkLine)
+                    HorizontalDivider(color = theme.hairline)
                     DeviceRow(device, isThis = device.id == model.currentDeviceId, onRevoke = { pendingRevoke = device })
                 }
                 if (model.devices.isEmpty() && !model.isWorking) Paragraph(t.vaultDevicesEmpty)
             }
-            model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+            model.error?.let { Text(t.vaultError(it), color = theme.danger, fontSize = 13.sp, lineHeight = 19.sp) }
         }
     }
 
     pendingRevoke?.let { device ->
         AlertDialog(
             onDismissRequest = { pendingRevoke = null },
-            title = { Text(t.vaultRevokeTitle(deviceName(device)), color = PnColor.InkDefault) },
-            text = { Text(t.vaultRevokeBody, color = PnColor.InkSoft) },
+            title = { Text(t.vaultRevokeTitle(deviceName(device)), color = theme.foreground) },
+            text = { Text(t.vaultRevokeBody, color = theme.foregroundSoft) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingRevoke = null
                     scope.launch { model.revokeDevice(device.id) }
-                }) { Text(t.vaultRevoke, color = PnColor.StatusBad, fontWeight = FontWeight.SemiBold) }
+                }) { Text(t.vaultRevoke, color = theme.danger, fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { pendingRevoke = null }) { Text(t.vaultCancel, color = PnColor.InkSoft) } },
-            containerColor = PnColor.SurfaceCard,
+            dismissButton = { TextButton(onClick = { pendingRevoke = null }) { Text(t.vaultCancel, color = theme.foregroundSoft) } },
+            containerColor = theme.cardBackground,
         )
     }
 }
@@ -131,14 +122,14 @@ private fun DeviceRow(device: VaultDevice, isThis: Boolean, onRevoke: () -> Unit
     val t = Strings.active
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(deviceName(device), color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            linkedDate(device)?.let { Text(t.vaultDeviceLinked(it), color = PnColor.InkSoft, fontSize = 12.sp) }
+            Text(deviceName(device), color = pnTheme.foreground, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            linkedDate(device)?.let { Text(t.vaultDeviceLinked(it), color = pnTheme.foregroundSoft, fontSize = 12.sp) }
         }
         if (isThis) {
-            Text(t.vaultThisDevice, color = PnColor.BrandLeafDeep, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(t.vaultThisDevice, color = pnTheme.tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         } else {
             TextButton(onClick = onRevoke) {
-                Text(t.vaultRevoke, color = PnColor.StatusBad, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(t.vaultRevoke, color = pnTheme.danger, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

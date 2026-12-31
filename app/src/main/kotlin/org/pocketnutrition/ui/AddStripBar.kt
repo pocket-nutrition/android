@@ -32,7 +32,6 @@ import org.pocketnutrition.model.isEnergyUnknown
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.AddStrip
 import org.pocketnutrition.core.MealIngredient
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.formatKcal
 import org.pocketnutrition.model.JournalPatch
@@ -200,7 +199,7 @@ private fun FirstLine(text: String, showsUndo: Boolean, onUndo: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text,
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -219,7 +218,7 @@ private fun FirstLine(text: String, showsUndo: Boolean, onUndo: () -> Unit) {
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(strings.slotFoodsUndo, color = PnColor.BrandLeafDeep, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(strings.slotFoodsUndo, color = pnTheme.tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

@@ -127,12 +127,12 @@ private fun DayLine(day: LocalDate, sums: Sums, showsMacros: Boolean, lang: Stri
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 journalLongDate(day, lang),
-                color = PnColor.InkDefault,
+                color = pnTheme.foreground,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            if (sums.meals > 0) Text(sums.kcalText(lang), color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (sums.meals > 0) Text(sums.kcalText(lang), color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         if (sums.meals > 0 && showsMacros) MacroLine(sums, lang)
     }
@@ -144,6 +144,7 @@ private fun DayLine(day: LocalDate, sums: Sums, showsMacros: Boolean, lang: Stri
  */
 @Composable
 private fun WeekStrip(days: List<WeekStripDay>, lang: String, onSelect: (LocalDate) -> Unit) {
+    val theme = LocalPnTheme.current
     val locale = appLocale(lang)
     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         days.forEach { day ->
@@ -154,7 +155,7 @@ private fun WeekStrip(days: List<WeekStripDay>, lang: String, onSelect: (LocalDa
                     modifier = Modifier
                         .width(40.dp)
                         .clip(pill)
-                        .background(if (day.isSelected) PnColor.BrandLeafDeep else PnColor.SurfacePaper, pill)
+                        .background(if (day.isSelected) theme.actionBackground else theme.screenGround, pill)
                         .clickable(enabled = !day.isFuture, role = Role.Tab) { onSelect(day.date) }
                         .padding(vertical = 7.dp)
                         .semantics(mergeDescendants = true) {
@@ -165,12 +166,12 @@ private fun WeekStrip(days: List<WeekStripDay>, lang: String, onSelect: (LocalDa
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     val ink = when {
-                        day.isSelected -> PnColor.InkOnInverse
-                        else -> PnColor.InkDefault
+                        day.isSelected -> theme.actionForeground
+                        else -> theme.foreground
                     }
                     Text(
                         day.date.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale).uppercase(locale),
-                        color = if (day.isSelected) PnColor.InkOnInverse else PnColor.InkSoft,
+                        color = if (day.isSelected) theme.actionForeground else theme.foregroundSoft,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -188,7 +189,7 @@ private fun WeekStrip(days: List<WeekStripDay>, lang: String, onSelect: (LocalDa
                         modifier = Modifier
                             .size(5.dp)
                             .alpha(if (day.isLogged) 1f else 0f)
-                            .background(if (day.isSelected) PnColor.InkOnInverse else PnColor.BrandLeaf, CircleShape),
+                            .background(if (day.isSelected) theme.actionForeground else PnColor.BrandLeaf, CircleShape),
                     )
                 }
             }

@@ -3,7 +3,6 @@ package org.pocketnutrition.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
@@ -124,13 +122,12 @@ internal class DayCardModel(meals: List<SavedMeal>, targets: List<DayTarget>?, c
  */
 @Composable
 internal fun DayCard(model: DayCardModel, onOpenDetail: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape),
+            .pnCard(theme, shape, clipsContent = true),
     ) {
         val summaryModifier = if (model.opensDetail) {
             Modifier
@@ -140,7 +137,7 @@ internal fun DayCard(model: DayCardModel, onOpenDetail: () -> Unit) {
         }
         Box(summaryModifier) { Summary(model) }
         model.more?.let { more ->
-            HorizontalDivider(color = PnColor.InkLine)
+            HorizontalDivider(color = theme.hairline)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -148,8 +145,8 @@ internal fun DayCard(model: DayCardModel, onOpenDetail: () -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(more, color = PnColor.BrandLeaf, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep)
+                Text(more, color = theme.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                PnIcon(R.drawable.ic_chevron_right, tint = theme.tint)
             }
         }
     }
@@ -164,13 +161,13 @@ private fun Summary(model: DayCardModel) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 KcalRingFigure(model.figure, model.texts)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(Strings.active.dayCardConsumed, color = PnColor.InkSoft, fontSize = 13.sp)
+                    Text(Strings.active.dayCardConsumed, color = pnTheme.foregroundSoft, fontSize = 13.sp)
                     ConsumedOverTarget(model.figure, model.texts)
                 }
                 Chevron()
             }
             if (model.lines.isNotEmpty()) {
-                HorizontalDivider(color = PnColor.InkLine)
+                HorizontalDivider(color = pnTheme.hairline)
                 InlineLines(model.lines)
             }
         }
@@ -195,8 +192,8 @@ private fun RingCompact(model: DayCardModel) {
             model.lines.forEach { line ->
                 Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(line.name, color = PnColor.InkDefault, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text(line.value.text, color = PnColor.InkSoft, fontSize = 13.sp)
+                        Text(line.name, color = pnTheme.foreground, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(line.value.text, color = pnTheme.foregroundSoft, fontSize = 13.sp)
                     }
                     line.fill?.let { LineBar(it, line.value.limit, Modifier.fillMaxWidth()) }
                 }
@@ -219,10 +216,10 @@ private fun KcalRingFigure(figure: KcalFigure, texts: KcalFigureTexts) {
     ) {
         KcalRing(figure.ringFraction ?: 0.0, strokeWidth = 9.dp, modifier = Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 12.dp)) {
-            Text(kcal, color = PnColor.InkDefault, fontFamily = FontFamily.Serif, fontSize = 22.sp, maxLines = 1)
+            Text(kcal, color = pnTheme.foreground, fontFamily = FontFamily.Serif, fontSize = 22.sp, maxLines = 1)
             Text(
                 if (figure.kind == KcalFigure.Kind.BEYOND) s.dayCardRingBeyond else s.dayCardRingRemaining,
-                color = PnColor.InkSoft,
+                color = pnTheme.foregroundSoft,
                 fontSize = 11.sp,
             )
         }
@@ -235,10 +232,10 @@ private fun ConsumedOverTarget(figure: KcalFigure, texts: KcalFigureTexts) {
     val lang = LanguageSettings.effective
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, color = PnColor.InkDefault)) {
+            withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 20.sp, color = pnTheme.foreground)) {
                 append(texts.consumed)
             }
-            withStyle(SpanStyle(fontSize = 13.sp, color = PnColor.InkSoft)) {
+            withStyle(SpanStyle(fontSize = 13.sp, color = pnTheme.foregroundSoft)) {
                 append(" / ${formatKcal(figure.targetKcal ?: 0, lang)}")
             }
         },
@@ -247,7 +244,7 @@ private fun ConsumedOverTarget(figure: KcalFigure, texts: KcalFigureTexts) {
 
 @Composable
 private fun Chevron() {
-    PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkSoft)
+    PnIcon(R.drawable.ic_chevron_right, tint = pnTheme.foregroundSoft)
 }
 
 /**
@@ -259,13 +256,13 @@ private fun ConsumedSummary(model: DayCardModel) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(Strings.active.dayCardConsumedToday, color = PnColor.InkSoft, fontSize = 13.sp)
+                Text(Strings.active.dayCardConsumedToday, color = pnTheme.foregroundSoft, fontSize = 13.sp)
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 46.sp, color = PnColor.InkDefault)) {
+                        withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 46.sp, color = pnTheme.foreground)) {
                             append(model.texts.consumed)
                         }
-                        withStyle(SpanStyle(fontSize = 20.sp, color = PnColor.InkSoft)) { append("  kcal") }
+                        withStyle(SpanStyle(fontSize = 20.sp, color = pnTheme.foregroundSoft)) { append("  kcal") }
                     },
                 )
             }
@@ -274,7 +271,7 @@ private fun ConsumedSummary(model: DayCardModel) {
         if (model.layout == CardLines.Layout.COMPACT && model.lines.all { it.fill == null }) {
             Columns(model.lines)
         } else if (model.lines.isNotEmpty()) {
-            HorizontalDivider(color = PnColor.InkLine)
+            HorizontalDivider(color = pnTheme.hairline)
             InlineLines(model.lines)
         }
     }
@@ -287,12 +284,12 @@ private fun Columns(lines: List<DayCardModel.Line>) {
         lines.forEachIndexed { index, line ->
             Row(Modifier.weight(1f)) {
                 if (index > 0) {
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(PnColor.InkLine))
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(pnTheme.hairline))
                     Spacer(Modifier.width(14.dp))
                 }
                 Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(line.value.text, color = PnColor.InkDefault, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                    Text(line.name, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(line.value.text, color = pnTheme.foreground, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                    Text(line.name, color = pnTheme.foregroundSoft, fontSize = 12.sp)
                 }
             }
         }
@@ -309,14 +306,14 @@ private fun InlineLines(lines: List<DayCardModel.Line>) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(line.name, color = PnColor.InkDefault, fontSize = 15.sp, maxLines = 1, modifier = Modifier.width(92.dp))
+                Text(line.name, color = pnTheme.foreground, fontSize = 15.sp, maxLines = 1, modifier = Modifier.width(92.dp))
                 val fill = line.fill
                 if (fill != null) LineBar(fill, line.value.limit, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
                 // One value column, so the bars start and end together; a limit's longer text
                 // ("0,5 g · limite 5 g") takes from its own bar only.
                 Text(
                     line.value.text,
-                    color = PnColor.InkSoft,
+                    color = pnTheme.foregroundSoft,
                     fontSize = 13.sp,
                     maxLines = 1,
                     softWrap = false,
@@ -331,13 +328,14 @@ private fun InlineLines(lines: List<DayCardModel.Line>) {
 /** A line's thin bar: leaf green against a goal, ink against a limit, never red. */
 @Composable
 private fun LineBar(fill: Double, isLimit: Boolean, modifier: Modifier = Modifier) {
+    val theme = LocalPnTheme.current
     Canvas(modifier.height(4.dp)) {
         val radius = size.height / 2
-        drawRoundRect(color = PnColor.SurfaceCream, cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius))
+        drawRoundRect(color = theme.surfaceSoft, cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius))
         val width = (fill.coerceIn(0.0, 1.0) * size.width).toFloat()
         if (width > 0f) {
             drawRoundRect(
-                color = if (isLimit) PnColor.InkDefault else PnColor.BrandLeaf,
+                color = if (isLimit) theme.foreground else PnColor.BrandLeaf,
                 size = Size(width, size.height),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
             )
@@ -346,16 +344,17 @@ private fun LineBar(fill: Double, isLimit: Boolean, modifier: Modifier = Modifie
 }
 
 /**
- * The kcal ring: a cream track and the eaten arc in leaf green, full past the target. Also the small glyph of
+ * The kcal ring: a track on the soft surface and the eaten arc in leaf green, full past the target. Also the small glyph of
  * the key-figure line.
  */
 @Composable
 internal fun KcalRing(fraction: Double, strokeWidth: Dp, modifier: Modifier = Modifier) {
+    val theme = LocalPnTheme.current
     Canvas(modifier) {
         val stroke = strokeWidth.toPx()
         val inset = stroke / 2
         val arcSize = Size(size.width - stroke, size.height - stroke)
-        drawArc(PnColor.SurfaceCream, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+        drawArc(theme.surfaceSoft, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
         val sweep = (fraction.coerceIn(0.0, 1.0) * 360).toFloat()
         if (sweep > 0f) {
             drawArc(PnColor.BrandLeaf, -90f, sweep, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))

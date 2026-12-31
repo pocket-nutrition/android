@@ -3,7 +3,6 @@ package org.pocketnutrition.ui
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 
 // The card at the top of the journal that offers the vault, as iOS `JournalView.vaultCard`: shown once
@@ -49,34 +47,33 @@ fun dismissVaultCard(context: Context) {
 
 @Composable
 internal fun JournalVaultCard(onActivate: () -> Unit, onLater: () -> Unit) {
+    val theme = LocalPnTheme.current
     val copy = Strings.active
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, shape)
-            // SurfaceCard on SurfacePaper is 1.07:1: without the border the card has no edge.
-            .border(1.dp, PnColor.InkLine, shape)
+            .pnCard(theme, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconLabel(R.drawable.ic_shield_lock, copy.journalVaultCardTitle, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(text = copy.journalVaultCardBody, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_shield_lock, copy.journalVaultCardTitle, color = theme.tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = copy.journalVaultCardBody, color = theme.foregroundSoft, fontSize = 13.sp, lineHeight = 19.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val buttonShape = RoundedCornerShape(PnRadius.Default)
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .clip(buttonShape)
-                    .background(PnColor.BrandLeafDeep, buttonShape)
+                    .background(theme.actionBackground, buttonShape)
                     .clickable(role = Role.Button, onClick = onActivate)
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(copy.journalVaultCardAction, color = PnColor.InkOnInverse, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(copy.journalVaultCardAction, color = theme.actionForeground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             TextButton(onClick = onLater) {
-                Text(copy.journalVaultCardLater, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(copy.journalVaultCardLater, color = theme.foregroundSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

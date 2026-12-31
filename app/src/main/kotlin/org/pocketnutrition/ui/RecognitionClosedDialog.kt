@@ -5,7 +5,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import org.pocketnutrition.core.design.PnColor
 
 /**
  * The recognition server does not take this account's captures: shown in place of a recording, the
@@ -16,11 +15,11 @@ internal fun RecognitionClosedDialog(onDismiss: () -> Unit) {
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.recognitionNoticeTitle, color = PnColor.InkDefault) },
-        text = { Text(strings.recognitionClosedBody, color = PnColor.InkSoft) },
+        title = { Text(strings.recognitionNoticeTitle, color = pnTheme.foreground) },
+        text = { Text(strings.recognitionClosedBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(strings.rowConfirm, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onDismiss) { Text(strings.rowConfirm, color = pnTheme.tint) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }

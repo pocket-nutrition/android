@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.strings.SHIPPED_CATALOG
 
 /**
@@ -37,7 +36,7 @@ internal fun LanguageList() {
     Column(modifier = Modifier.selectableGroup()) {
         LanguageRow(Strings.active.aboutLanguageAuto, code = null, isSelected = selected == null, isBeta = false)
         SHIPPED_CATALOG.languages.forEach { language ->
-            HorizontalDivider(color = PnColor.InkLine)
+            HorizontalDivider(color = pnTheme.hairline)
             LanguageRow(language.name, language.code, isSelected = selected == language.code, isBeta = !language.isComplete)
         }
     }
@@ -57,12 +56,12 @@ private fun LanguageRow(name: String, code: String?, isSelected: Boolean, isBeta
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, color = PnColor.InkDefault, fontSize = 14.sp)
+                Text(name, color = pnTheme.foreground, fontSize = 14.sp)
                 if (isBeta) BetaBadge()
             }
-            if (isBeta) Text(Strings.active.languageBetaHint, color = PnColor.InkSoft, fontSize = 12.sp)
+            if (isBeta) Text(Strings.active.languageBetaHint, color = pnTheme.foregroundSoft, fontSize = 12.sp)
         }
-        if (isSelected) PnIcon(R.drawable.ic_check, tint = PnColor.BrandLeafDeep)
+        if (isSelected) PnIcon(R.drawable.ic_check, tint = pnTheme.tint)
     }
 }
 
@@ -71,9 +70,9 @@ private fun LanguageRow(name: String, code: String?, isSelected: Boolean, isBeta
 private fun BetaBadge() {
     Text(
         text = Strings.active.languageBeta,
-        color = PnColor.OnSoftSea,
+        color = pnTheme.onSeaSoft,
         fontSize = 11.sp,
         fontWeight = FontWeight.Medium,
-        modifier = Modifier.background(PnColor.HueSeaSoft, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = Modifier.background(pnTheme.seaSoft, CircleShape).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

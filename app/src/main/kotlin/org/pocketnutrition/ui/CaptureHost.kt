@@ -44,7 +44,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.pocketnutrition.core.CameraAccess
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.model.DictationClock
 import org.pocketnutrition.recognition.AudioRecorder
 import org.pocketnutrition.recognition.CaptureCoordinator
@@ -459,12 +458,12 @@ private const val ERASED_SNACKBAR_MS = 3_000L
 @Composable
 internal fun PhotoSourceMenu(host: CaptureHost) {
     val strings = Strings.active
-    DropdownMenu(expanded = host.photoMenu, onDismissRequest = { host.photoMenu = false }, containerColor = PnColor.SurfaceCard) {
-        DropdownMenuItem(text = { Text(strings.photoTake, color = PnColor.InkDefault) }, onClick = {
+    DropdownMenu(expanded = host.photoMenu, onDismissRequest = { host.photoMenu = false }, containerColor = pnTheme.cardBackground) {
+        DropdownMenuItem(text = { Text(strings.photoTake, color = pnTheme.foreground) }, onClick = {
             host.photoMenu = false
             host.takePhotoAction()
         })
-        DropdownMenuItem(text = { Text(strings.photoChoose, color = PnColor.InkDefault) }, onClick = {
+        DropdownMenuItem(text = { Text(strings.photoChoose, color = pnTheme.foreground) }, onClick = {
             host.photoMenu = false
             host.libraryAction()
         })
@@ -530,15 +529,15 @@ private fun CaptureVaultDialog(onActivate: () -> Unit, onDismiss: () -> Unit) {
     val t = Strings.active
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(t.captureVaultTitle, color = PnColor.InkDefault) },
-        text = { Text(t.captureVaultBody, color = PnColor.InkSoft) },
+        title = { Text(t.captureVaultTitle, color = pnTheme.foreground) },
+        text = { Text(t.captureVaultBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onActivate) { Text(t.journalVaultCardAction, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onActivate) { Text(t.journalVaultCardAction, color = pnTheme.tint) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(t.journalVaultCardLater, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(t.journalVaultCardLater, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }
 

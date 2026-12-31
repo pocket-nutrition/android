@@ -4,7 +4,7 @@
 
   The launch theme on Android 12+ (API 31), where the system draws its own splash screen before the
   app's first frame: the generated launch animation (splash_icon_animated, from pocket-nutrition-design)
-  on the paper surface. Below API 31 there is no system splash and values/themes.xml applies alone.
+  on the launch ground. Below API 31 there is no system splash and values/themes.xml applies alone.
 
   Everything else is inherited from Base.Theme.PocketNutrition, so nothing values/themes.xml sets is
   lost here. There is no windowSplashScreenIconBackgroundColor because the drawable draws its own tile.
@@ -12,8 +12,9 @@
 -->
 <resources>
     <style name="Theme.PocketNutrition" parent="Base.Theme.PocketNutrition">
-        <!-- color.surface.paper, like the window background that replaces it: no flash at hand-over. -->
-        <item name="android:windowSplashScreenBackground">@color/ic_launcher_paper</item>
+        <!-- The window background that replaces it, so no flash at hand-over. A colour of its own: the
+             launcher icon keeps its paper. -->
+        <item name="android:windowSplashScreenBackground">@color/launch_ground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_animated</item>
         <!-- Read by API 31 and 32 only; from API 33 the system measures the drawable itself. -->
         <item name="android:windowSplashScreenAnimationDuration">1000</item>

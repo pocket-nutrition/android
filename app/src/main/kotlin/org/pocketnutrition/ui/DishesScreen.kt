@@ -86,6 +86,7 @@ fun DishesScreen(
     incomingFile: Uri? = null,
     onIncomingFileHandled: () -> Unit = {},
 ) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     var filter by rememberSaveable { mutableStateOf("") }
     // Older dishes, and dishes whose foods changed, learn their kcal per portion here: imported ones too.
@@ -115,20 +116,23 @@ fun DishesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .background(PnColor.SurfacePaper),
+                .background(theme.screenGround),
         ) {
-            TabTitle(strings.dishesTitle, Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 16.dp, bottom = 12.dp)) {
-                DishesMenu(
-                    canExport = shortcuts.hasDishFileContent(),
-                    onExport = { shareDishFile(context, shortcuts) },
-                    // Any type: Drive and mail apps often lose the dish file's own; reading it checks the rest.
-                    onImport = { picker.launch(arrayOf("*/*")) },
-                )
+            // With dishes, the filter field comes first under the header: the band continues under it.
+            PnHeader(cardFollows = shortcuts.dishes.isNotEmpty() && !importer.busy) {
+                TabTitle(strings.dishesTitle, Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 16.dp, bottom = 12.dp)) {
+                    DishesMenu(
+                        canExport = shortcuts.hasDishFileContent(),
+                        onExport = { shareDishFile(context, shortcuts) },
+                        // Any type: Drive and mail apps often lose the dish file's own; reading it checks the rest.
+                        onImport = { picker.launch(arrayOf("*/*")) },
+                    )
+                }
             }
             if (importer.busy) {
                 LinearProgressIndicator(
-                    color = PnColor.BrandLeafDeep,
-                    trackColor = PnColor.SurfaceCream,
+                    color = theme.tint,
+                    trackColor = theme.surfaceSoft,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
@@ -153,12 +157,11 @@ fun DishesScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(PnColor.SurfaceCard, shape)
-                            .border(1.dp, PnColor.InkLine, shape)
+                            .pnCard(theme, shape)
                             .clip(shape),
                     ) {
                         dishes.forEachIndexed { index, dish ->
-                            if (index > 0) HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(start = 70.dp))
+                            if (index > 0) HorizontalDivider(color = theme.hairline, modifier = Modifier.padding(start = 70.dp))
                             DishListRow(
                                 dish = dish,
                                 isStarred = shortcuts.isFavourite(MealShortcutsStore.dishKey(dish.id)),
@@ -182,12 +185,12 @@ private fun DishesMenu(canExport: Boolean, onExport: () -> Unit, onImport: () ->
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
-            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.dishesMenuA11y)
+            PnIcon(R.drawable.ic_more_vert, tint = pnHeaderColors.foreground, size = 26.dp, contentDescription = strings.dishesMenuA11y)
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = PnColor.SurfaceCard) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = pnTheme.cardBackground) {
             DropdownMenuItem(
-                text = { Text(strings.dishFileExport, color = if (canExport) PnColor.InkDefault else PnColor.InkSoft) },
-                trailingIcon = { PnIcon(R.drawable.ic_share, tint = if (canExport) PnColor.InkDefault else PnColor.InkSoft) },
+                text = { Text(strings.dishFileExport, color = if (canExport) pnTheme.foreground else pnTheme.foregroundSoft) },
+                trailingIcon = { PnIcon(R.drawable.ic_share, tint = if (canExport) pnTheme.foreground else pnTheme.foregroundSoft) },
                 enabled = canExport,
                 onClick = {
                     open = false
@@ -195,8 +198,8 @@ private fun DishesMenu(canExport: Boolean, onExport: () -> Unit, onImport: () ->
                 },
             )
             DropdownMenuItem(
-                text = { Text(strings.dishFileImport, color = PnColor.InkDefault) },
-                trailingIcon = { PnIcon(R.drawable.ic_download, tint = PnColor.InkDefault) },
+                text = { Text(strings.dishFileImport, color = pnTheme.foreground) },
+                trailingIcon = { PnIcon(R.drawable.ic_download, tint = pnTheme.foreground) },
                 onClick = {
                     open = false
                     onImport()
@@ -206,34 +209,40 @@ private fun DishesMenu(canExport: Boolean, onExport: () -> Unit, onImport: () ->
     }
 }
 
-/** "Chercher dans mes plats": a cream pill, the dish-name-match rule. */
+/**
+ * "Chercher dans mes plats": a pill on the ground, the dish-name-match rule. It takes the theme's card shadow and
+ * the fill of a block of text, so it is a soft pill where cards wear a hairline and a white field where they
+ * are lifted.
+ */
 @Composable
 private fun DishFilterField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val shape = RoundedCornerShape(PnRadius.Pill)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .background(PnColor.SurfaceCream, shape)
+            .pnCardShadow(theme, shape)
+            .background(theme.insetBackground, shape)
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PnIcon(R.drawable.ic_search, tint = PnColor.InkSoft, size = 22.dp)
+        PnIcon(R.drawable.ic_search, tint = theme.foregroundSoft, size = 22.dp)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = TextStyle(color = PnColor.InkDefault, fontSize = 16.sp),
-            cursorBrush = SolidColor(PnColor.BrandLeafDeep),
+            textStyle = TextStyle(color = theme.foreground, fontSize = 16.sp),
+            cursorBrush = SolidColor(theme.tint),
             modifier = Modifier
                 .weight(1f)
                 .padding(vertical = 12.dp)
                 .semantics { contentDescription = strings.dishesFilterPlaceholder },
             decorationBox = { inner ->
                 Box {
-                    if (value.isEmpty()) Text(strings.dishesFilterPlaceholder, color = PnColor.InkSoft, fontSize = 16.sp, maxLines = 1)
+                    if (value.isEmpty()) Text(strings.dishesFilterPlaceholder, color = theme.foregroundSoft, fontSize = 16.sp, maxLines = 1)
                     inner()
                 }
             },
@@ -247,7 +256,7 @@ private fun DishFilterField(value: String, onValueChange: (String) -> Unit, modi
                     .semantics { contentDescription = strings.addScreenClearSearchA11y },
                 contentAlignment = Alignment.Center,
             ) {
-                PnIcon(R.drawable.ic_cancel_fill, tint = PnColor.InkSoft, size = 20.dp)
+                PnIcon(R.drawable.ic_cancel_fill, tint = theme.foregroundSoft, size = 20.dp)
             }
         }
     }
@@ -278,13 +287,13 @@ private fun DishListRow(dish: Dish, isStarred: Boolean, onOpen: () -> Unit, onSt
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     dish.name,
-                    color = PnColor.InkDefault,
+                    color = pnTheme.foreground,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(strings.dishesIngredients(dish.items.size), color = PnColor.InkSoft, fontSize = 13.sp)
+                Text(strings.dishesIngredients(dish.items.size), color = pnTheme.foregroundSoft, fontSize = 13.sp)
             }
             DishKcalFigure(dish.portionKcal)
         }
@@ -300,7 +309,7 @@ private fun DishListRow(dish: Dish, isStarred: Boolean, onOpen: () -> Unit, onSt
         ) {
             PnIcon(
                 if (isStarred) R.drawable.ic_star_fill else R.drawable.ic_star,
-                tint = if (isStarred) PnColor.BrandCarrot else PnColor.InkSoft,
+                tint = if (isStarred) PnColor.BrandCarrot else pnTheme.foregroundSoft,
                 size = 24.dp,
             )
         }
@@ -325,12 +334,12 @@ internal fun DishKcalFigure(portionKcal: NutrientSum) {
     ) {
         Text(
             if (kcal == null) figure else "$figure kcal",
-            color = if (kcal == null) PnColor.InkSoft else PnColor.InkDefault,
+            color = if (kcal == null) pnTheme.foregroundSoft else pnTheme.foreground,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
         )
-        Text(strings.dishesPerPortion, color = PnColor.InkSoft, fontSize = 12.sp, maxLines = 1)
+        Text(strings.dishesPerPortion, color = pnTheme.foregroundSoft, fontSize = 12.sp, maxLines = 1)
     }
 }
 
@@ -338,10 +347,10 @@ internal fun DishKcalFigure(portionKcal: NutrientSum) {
 @Composable
 internal fun DishGlyph(size: Dp, shape: Shape, iconSize: Dp) {
     Box(
-        modifier = Modifier.size(size).background(PnColor.HuePlumSoft, shape),
+        modifier = Modifier.size(size).background(pnTheme.plumSoft, shape),
         contentAlignment = Alignment.Center,
     ) {
-        PnIcon(R.drawable.ic_restaurant, tint = PnColor.OnSoftPlum, size = iconSize)
+        PnIcon(R.drawable.ic_restaurant, tint = pnTheme.onPlumSoft, size = iconSize)
     }
 }
 
@@ -357,7 +366,7 @@ private fun EmptyDishes(onCompose: () -> Unit, modifier: Modifier = Modifier) {
         DishGlyph(size = 96.dp, shape = CircleShape, iconSize = 36.dp)
         Text(
             text = strings.dishesEmptyTitle,
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontFamily = FontFamily.Serif,
             fontSize = 24.sp,
             textAlign = TextAlign.Center,
@@ -366,23 +375,24 @@ private fun EmptyDishes(onCompose: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** The mockups' filled pill: deep green, its label white; cream with a hairline while disabled. */
+/** The mockups' filled pill: deep green, its label light; the soft surface with a hairline while disabled. */
 @Composable
 internal fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Pill)
     Box(
         modifier = modifier
             .heightIn(min = 52.dp)
             .clip(shape)
-            .background(if (enabled) PnColor.BrandLeafDeep else PnColor.SurfaceCream, shape)
-            .then(if (enabled) Modifier else Modifier.border(1.dp, PnColor.InkLine, shape))
+            .background(if (enabled) theme.actionBackground else theme.surfaceSoft, shape)
+            .then(if (enabled) Modifier else Modifier.border(1.dp, theme.hairline, shape))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text,
-            color = if (enabled) PnColor.InkOnInverse else PnColor.InkSoft,
+            color = if (enabled) theme.actionForeground else theme.foregroundSoft,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,

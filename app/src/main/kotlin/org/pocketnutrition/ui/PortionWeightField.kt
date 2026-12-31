@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
 import org.pocketnutrition.core.MealIngredient
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 
 // The portion ladder's weight row pieces (`PortionLadder`): the typed weight, and the add screen strip's "OK".
@@ -59,6 +58,7 @@ internal fun WeightField(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val theme = LocalPnTheme.current
     var field by remember { mutableStateOf(TextFieldValue(quantityText(row.quantity))) }
     var isFocused by remember { mutableStateOf(false) }
     // The weight changed elsewhere (a quick button, a step, a method change): the field follows. A field emptied
@@ -78,8 +78,8 @@ internal fun WeightField(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
-            .background(PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Default))
-            .border(1.dp, PnColor.InkLine, RoundedCornerShape(PnRadius.Default))
+            .background(theme.surfaceSoft, RoundedCornerShape(PnRadius.Default))
+            .border(1.dp, theme.hairline, RoundedCornerShape(PnRadius.Default))
             .padding(vertical = 10.dp),
     ) {
         TextField(
@@ -97,7 +97,7 @@ internal fun WeightField(
             singleLine = true,
             textStyle = TextStyle(
                 textAlign = TextAlign.End,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
             ),
@@ -116,29 +116,30 @@ internal fun WeightField(
         )
         Text(
             text = if (row.displayUnit == "ml") "mL" else "g",
-            color = PnColor.InkSoft,
+            color = theme.foregroundSoft,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 6.dp),
         )
         // iOS's pencil: the value is typed, not only stepped.
-        PnIcon(R.drawable.ic_edit, tint = PnColor.InkSoft, size = 14.dp, modifier = Modifier.padding(start = 4.dp))
+        PnIcon(R.drawable.ic_edit, tint = theme.foregroundSoft, size = 14.dp, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
 /** The strip's "OK" right of the field while typing: ends the typing, as the keyboard's ✓ does. */
 @Composable
 internal fun DoneButton(onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Pill)
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(PnColor.BrandLeafDeep, shape)
+            .background(theme.actionBackground, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(Strings.active.rowConfirm, color = PnColor.InkOnInverse, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(Strings.active.rowConfirm, color = theme.actionForeground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }

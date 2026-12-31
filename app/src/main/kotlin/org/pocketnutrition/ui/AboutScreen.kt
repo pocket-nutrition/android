@@ -9,7 +9,6 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,14 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import org.pocketnutrition.R
 import org.pocketnutrition.BuildConfig
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.strings.AppTexts
 
@@ -102,7 +98,7 @@ private fun AboutContent(onClose: () -> Unit, onOpenApacheText: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper),
+            .background(LocalPnTheme.current.screenGround),
     ) {
         ScreenHeader(title = Strings.active.aboutTitle, onClose = onClose)
 
@@ -121,14 +117,14 @@ private fun AboutContent(onClose: () -> Unit, onOpenApacheText: () -> Unit) {
                 AppIcon(modifier = Modifier.padding(bottom = 8.dp).size(72.dp))
                 Text(
                     text = Strings.active.appBrand,
-                    color = PnColor.InkDefault,
+                    color = pnTheme.foreground,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 // From BuildConfig rather than a literal, so it cannot disagree with what Play shows.
                 Text(
                     text = Strings.active.aboutVersion(BuildConfig.VERSION_NAME),
-                    color = PnColor.InkSoft,
+                    color = pnTheme.foregroundSoft,
                     fontSize = 13.sp,
                 )
             }
@@ -198,7 +194,7 @@ private fun ThirdPartySection(onOpenApacheText: () -> Unit) {
     Section(Strings.active.aboutThirdPartyTitle) {
         Paragraph(Strings.active.aboutThirdPartyIntro)
         thirdPartyLines(Strings.active).forEach { line ->
-            Text(text = line, color = PnColor.InkDefault, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
+            Text(text = line, color = pnTheme.foreground, fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
         }
         ActionRow(Strings.active.aboutApacheTextLink, onClick = onOpenApacheText)
         RichParagraph(Strings.active.aboutLazysodiumSource)
@@ -206,7 +202,7 @@ private fun ThirdPartySection(onOpenApacheText: () -> Unit) {
 
         Text(
             text = Strings.active.aboutNoticesTitle,
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 4.dp),
@@ -215,7 +211,7 @@ private fun ThirdPartySection(onOpenApacheText: () -> Unit) {
     }
 }
 
-/** One component's notice, as legal text: not translated, selectable, on the cream of a quoted block. */
+/** One component's notice, as legal text: not translated, selectable, set apart as a quoted block. */
 @Composable
 private fun NoticeBox(notice: ShownNotice) {
     val text = remember(notice) { notice.text.read()?.let(::licenceDisplayText).orEmpty() }
@@ -223,12 +219,12 @@ private fun NoticeBox(notice: ShownNotice) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(PnColor.SurfaceCream, RoundedCornerShape(12.dp))
+                .pnInset(LocalPnTheme.current, RoundedCornerShape(12.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(notice.heading, color = PnColor.InkDefault, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(text, color = PnColor.InkSoft, fontSize = 11.sp, lineHeight = 15.sp)
+            Text(notice.heading, color = pnTheme.foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = pnTheme.foregroundSoft, fontSize = 11.sp, lineHeight = 15.sp)
         }
     }
 }
@@ -240,14 +236,14 @@ private fun LicenceTextScreen(title: String, text: BundledText, onClose: () -> U
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PnColor.SurfacePaper)
+            .background(LocalPnTheme.current.screenGround)
             .safeDrawingPadding(),
     ) {
         ScreenHeader(title = title, onClose = onClose)
         SelectionContainer {
             Text(
                 text = body,
-                color = PnColor.InkSoft,
+                color = pnTheme.foregroundSoft,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 modifier = Modifier
@@ -261,23 +257,8 @@ private fun LicenceTextScreen(title: String, text: BundledText, onClose: () -> U
 
 @Composable
 private fun ScreenHeader(title: String, onClose: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            color = PnColor.InkDefault,
-            fontFamily = FontFamily.Serif,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onClose) {
-            Text(Strings.active.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
-        }
+    PnHeader {
+        TitleAndCloseRow(title = title, onClose = onClose)
     }
 }
 
@@ -286,16 +267,15 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, RoundedCornerShape(PnRadius.Default))
-            // The border is not decoration: SurfaceCard is #FFFFFF over SurfacePaper #FAF7F0, a
-            // contrast ratio of 1.07:1. Without it the card has no perceivable edge.
-            .border(1.dp, PnColor.InkLine, RoundedCornerShape(PnRadius.Default))
+            // The edge is not decoration: a white card on the ground has a contrast near 1:1, so the
+            // theme gives it a hairline or a shadow ([pnCard]).
+            .pnCard(LocalPnTheme.current, RoundedCornerShape(PnRadius.Default))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = title,
-            color = PnColor.BrandLeafDeep,
+            color = pnTheme.tint,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -305,7 +285,7 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 internal fun Paragraph(text: String) {
-    Text(text = text, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
+    Text(text = text, color = pnTheme.foregroundSoft, fontSize = 13.sp, lineHeight = 19.sp)
 }
 
 /** Whole row is the target, so it clears the 48 dp minimum without the caller thinking about it. */
@@ -326,8 +306,8 @@ private fun ActionRow(label: String, @DrawableRes trailingIcon: Int? = null, onC
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(text = label, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        trailingIcon?.let { PnIcon(it, tint = PnColor.BrandLeafDeep, size = 16.dp) }
+        Text(text = label, color = pnTheme.tint, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        trailingIcon?.let { PnIcon(it, tint = pnTheme.tint, size = 16.dp) }
     }
 }
 

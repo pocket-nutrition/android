@@ -26,10 +26,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.pocketnutrition.R
 import org.pocketnutrition.api.ApiSettings
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.recognition.RecognitionSettings
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnTheme
 import org.pocketnutrition.ui.showsCaptureVaultLock
 import org.pocketnutrition.vault.VaultSettings
 
@@ -51,11 +52,12 @@ internal fun rememberVaultLinked(key: Any?): Boolean? {
  */
 @Composable
 internal fun ServersCard(onOpen: () -> Unit) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val official = usesOnlyOfficialServers(ApiSettings.baseUrl, RecognitionSettings.baseUrl)
     Column(
         modifier = Modifier
-            .serversCard()
+            .serversCard(theme)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -64,21 +66,21 @@ internal fun ServersCard(onOpen: () -> Unit) {
             IconDisc(R.drawable.ic_dns)
             Text(
                 strings.serversTitle,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault)
+            PnIcon(R.drawable.ic_chevron_right, tint = theme.foreground)
         }
         Text(
             if (official) strings.serversSummaryOfficial else strings.serversSummaryCustom,
-            color = PnColor.InkDefault,
+            color = theme.foreground,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(top = 4.dp),
         )
-        Text(strings.serversSummaryWhat, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp)
+        Text(strings.serversSummaryWhat, color = theme.foregroundSoft, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
@@ -99,13 +101,14 @@ internal fun ServersScreen(
     onOpenVault: () -> Unit,
     onOpenRecognition: () -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     // The add screen's test, read the add screen's way; re-read when the vault is linked or unlinked.
     val sessionRead = rememberVaultLinked(vaultLinked)
     val nutritionBase = ApiSettings.baseUrl
     val recognitionBase = RecognitionSettings.baseUrl
     ServersSubScreen(strings.serversTitle, onBack) {
-        Column(modifier = Modifier.serversCard()) {
+        Column(modifier = Modifier.serversCard(theme)) {
             ServerRow(
                 icon = R.drawable.ic_search,
                 title = strings.serversNutritionTitle,
@@ -113,7 +116,7 @@ internal fun ServersScreen(
                 host = displayHost(nutritionBase),
                 onClick = onOpenNutrition,
             ) { ServerStatusChip(nutritionStatus(nutritionBase)) }
-            HorizontalDivider(color = PnColor.InkLine)
+            HorizontalDivider(color = theme.hairline)
             ServerRow(
                 icon = R.drawable.ic_lock,
                 title = strings.vaultTitle,
@@ -121,7 +124,7 @@ internal fun ServersScreen(
                 host = vaultRowHost(vaultServerUrl),
                 onClick = onOpenVault,
             ) { VaultChip(vaultRowStatus(vaultLinked, vaultScreensLocked)) }
-            HorizontalDivider(color = PnColor.InkLine)
+            HorizontalDivider(color = theme.hairline)
             ServerRow(
                 icon = R.drawable.ic_photo_camera,
                 title = strings.serversRecognitionTitle,
@@ -167,11 +170,11 @@ private fun ServerRow(
     ) {
         Column(modifier = Modifier.align(Alignment.Top)) { IconDisc(icon) }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = PnColor.InkDefault, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 18.sp)
-            Text(host, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(title, color = pnTheme.foreground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = pnTheme.foregroundSoft, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(host, color = pnTheme.foreground, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Column(modifier = Modifier.padding(top = 4.dp)) { status() }
         }
-        PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault)
+        PnIcon(R.drawable.ic_chevron_right, tint = pnTheme.foreground)
     }
 }

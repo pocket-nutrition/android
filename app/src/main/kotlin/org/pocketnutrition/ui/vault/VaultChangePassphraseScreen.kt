@@ -21,7 +21,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,16 +32,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Paragraph
+import org.pocketnutrition.ui.PnHeader
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.TitleAndCloseRow
+import org.pocketnutrition.ui.pnTheme
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultSessionGuard
 import org.pocketnutrition.vault.vaultAddressLabel
@@ -63,6 +64,7 @@ internal fun VaultChangePassphraseScreen(
     ownerCheck: DeviceOwnerCheck,
     onBack: () -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
     LaunchedEffect(Unit) { model.loadTwoFactor() }
     // A change left before it went through is dropped, with the passphrase prepared for it.
@@ -71,21 +73,9 @@ internal fun VaultChangePassphraseScreen(
     // The kit is shown once: system back does nothing while it is up, as iOS hides its back button.
     BackHandler(enabled = kit != null) {}
 
-    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().background(PnColor.SurfacePaper)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = t.vaultChangePassphraseTitle,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            if (kit == null) TextButton(onClick = onBack) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+    Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().background(theme.screenGround)) {
+        PnHeader(cardFollows = true) {
+            TitleAndCloseRow(title = t.vaultChangePassphraseTitle, onClose = onBack.takeIf { kit == null }, fontSize = 22.sp, isWorking = model.isWorking)
         }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
@@ -122,7 +112,7 @@ private fun ExplanationCard() {
         Paragraph(t.vaultResetIntro)
         t.vaultResetEffects.forEach { effect ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(modifier = Modifier.padding(top = 7.dp).size(5.dp).background(PnColor.InkSoft, CircleShape))
+                Box(modifier = Modifier.padding(top = 7.dp).size(5.dp).background(pnTheme.foregroundSoft, CircleShape))
                 Paragraph(effect)
             }
         }
@@ -202,8 +192,8 @@ private fun NewPassphraseCard(model: VaultAccountModel, sessionGuard: VaultSessi
                 }
             }
         })
-        notice?.let { Text(it, color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
-        model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+        notice?.let { Text(it, color = pnTheme.danger, fontSize = 13.sp, lineHeight = 19.sp) }
+        model.error?.let { Text(t.vaultError(it), color = pnTheme.danger, fontSize = 13.sp, lineHeight = 19.sp) }
     }
 }
 
@@ -220,11 +210,11 @@ private fun ChoiceRow(label: String, selected: Boolean, onSelect: () -> Unit) {
         RadioButton(
             selected = selected,
             onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = PnColor.BrandLeafDeep, unselectedColor = PnColor.BrandLeafDeep),
+            colors = RadioButtonDefaults.colors(selectedColor = pnTheme.tint, unselectedColor = pnTheme.tint),
         )
         Text(
             label,
-            color = PnColor.InkDefault,
+            color = pnTheme.foreground,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 10.dp).weight(1f),

@@ -76,7 +76,7 @@ private fun ReviewFoodRow(food: ReviewFood, state: AddScreenState, review: Captu
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             strings.reviewHeard(food.item.rawText),
-            color = PnColor.InkSoft,
+            color = pnTheme.foregroundSoft,
             fontSize = 12.sp,
             modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp),
         )
@@ -87,7 +87,7 @@ private fun ReviewFoodRow(food: ReviewFood, state: AddScreenState, review: Captu
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 CircularProgressIndicator(color = PnColor.BrandLeaf, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                Text(strings.voiceImporting, color = PnColor.InkSoft, fontSize = 15.sp)
+                Text(strings.voiceImporting, color = pnTheme.foregroundSoft, fontSize = 15.sp)
             }
             is ReviewLookup.Found -> FoundFood(food, lookup.suggestion, state, review)
             ReviewLookup.NoCandidate -> Problem(strings.voiceNoCandidates, food, state, review)
@@ -148,7 +148,7 @@ private fun OtherChoices(food: ReviewFood, review: CaptureReview) {
     val others = food.item.candidates.withIndex().filter { it.index != food.choice }
     if (others.isEmpty()) return
     Column {
-        Text(Strings.active.reviewOtherChoices, color = PnColor.InkSoft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(Strings.active.reviewOtherChoices, color = pnTheme.foregroundSoft, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         others.forEach { (position, candidate) ->
             Row(
                 modifier = Modifier
@@ -160,13 +160,13 @@ private fun OtherChoices(food: ReviewFood, review: CaptureReview) {
             ) {
                 Text(
                     candidate.name.ifBlank { candidate.ingredientId },
-                    color = PnColor.InkDefault,
+                    color = pnTheme.foreground,
                     fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                originOf(candidate)?.let { Text(it, color = PnColor.InkSoft, fontSize = 12.sp, maxLines = 1) }
+                originOf(candidate)?.let { Text(it, color = pnTheme.foregroundSoft, fontSize = 12.sp, maxLines = 1) }
             }
         }
     }
@@ -179,7 +179,7 @@ private fun originOf(candidate: Candidate): String? =
 @Composable
 private fun Problem(text: String, food: ReviewFood, state: AddScreenState, review: CaptureReview, canRetry: Boolean = false) {
     Column(modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 8.dp)) {
-        Text(text, color = PnColor.InkDefault, fontSize = 15.sp)
+        Text(text, color = pnTheme.foreground, fontSize = 15.sp)
         if (canRetry) {
             ReviewButton(Strings.active.voiceRetryLookup) { review.retry(food.id, LanguageSettings.effective) }
         }
@@ -192,12 +192,12 @@ private fun Problem(text: String, food: ReviewFood, state: AddScreenState, revie
 private fun WaysOut(food: ReviewFood, state: AddScreenState, review: CaptureReview) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         ReviewButton(Strings.active.reviewSearchOther) { state.searchOther(food) }
-        ReviewButton(Strings.active.reviewIgnore, PnColor.InkSoft) { review.finish(food) }
+        ReviewButton(Strings.active.reviewIgnore, pnTheme.foregroundSoft) { review.finish(food) }
     }
 }
 
 @Composable
-private fun ReviewButton(text: String, color: Color = PnColor.BrandLeafDeep, onClick: () -> Unit) {
+private fun ReviewButton(text: String, color: Color = pnTheme.tint, onClick: () -> Unit) {
     TextButton(onClick = onClick) { Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
 }
 
@@ -212,9 +212,9 @@ private fun EmptyCaptureRow(entry: Entry, onIgnore: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(strings.voiceNoItems, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(strings.voiceNoItems, color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             entry.result?.transcript?.takeIf { it.isNotBlank() }?.let {
-                Text(strings.reviewHeard(it), color = PnColor.InkSoft, fontSize = 12.sp)
+                Text(strings.reviewHeard(it), color = pnTheme.foregroundSoft, fontSize = 12.sp)
             }
         }
         ReviewButton(strings.reviewIgnore, onClick = onIgnore)
@@ -224,11 +224,12 @@ private fun EmptyCaptureRow(entry: Entry, onIgnore: () -> Unit) {
 /** "À vérifier · 2" while typing: back to the section. */
 @Composable
 private fun WaitingLine(count: Int, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val hideKeyboard = rememberHideKeyboard()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCream, LINE_SHAPE)
+            .background(theme.surfaceSoft, LINE_SHAPE)
             .clickable(role = Role.Button) {
                 hideKeyboard()
                 onClick()
@@ -239,26 +240,27 @@ private fun WaitingLine(count: Int, onClick: () -> Unit) {
     ) {
         Text(
             "${Strings.active.reviewTitle} · $count",
-            color = PnColor.InkDefault,
+            color = theme.foreground,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
-        PnIcon(R.drawable.ic_expand_less, tint = PnColor.InkSoft, size = 20.dp)
+        PnIcon(R.drawable.ic_expand_less, tint = theme.foregroundSoft, size = 20.dp)
     }
 }
 
 /** Another food is being searched for: what the next add replaces, and "Annuler". */
 @Composable
 private fun ReplacingLine(food: ReviewFood, onCancel: () -> Unit) {
+    val theme = LocalPnTheme.current
     val hideKeyboard = rememberHideKeyboard()
     Row(
-        modifier = Modifier.fillMaxWidth().background(PnColor.SurfaceCream, LINE_SHAPE).padding(start = 12.dp),
+        modifier = Modifier.fillMaxWidth().background(theme.surfaceSoft, LINE_SHAPE).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             Strings.active.reviewSearchingFor(food.item.rawText),
-            color = PnColor.InkDefault,
+            color = theme.foreground,
             fontSize = 13.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

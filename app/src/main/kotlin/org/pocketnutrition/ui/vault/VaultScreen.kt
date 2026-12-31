@@ -27,10 +27,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,12 +60,20 @@ import kotlinx.coroutines.withContext
 import org.pocketnutrition.R
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
+import org.pocketnutrition.core.design.PnTheme
 import org.pocketnutrition.ui.IconLabel
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.Paragraph
+import org.pocketnutrition.ui.PnBottomSheet
+import org.pocketnutrition.ui.PnHeader
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Section
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.TitleAndCloseRow
+import org.pocketnutrition.ui.pnInset
+import org.pocketnutrition.ui.pnSwitchColors
+import org.pocketnutrition.ui.pnTheme
 import org.pocketnutrition.vault.VaultAccountError
 import org.pocketnutrition.vault.VaultAccountModel
 import org.pocketnutrition.vault.VaultCrypto
@@ -112,6 +118,7 @@ fun VaultScreen(
     onClose: () -> Unit,
     sessionGuard: VaultSessionGuard = VaultSettings.sessionGuard,
 ) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
     val scope = rememberCoroutineScope()
     val ownerCheck = rememberDeviceOwnerCheck()
@@ -158,22 +165,10 @@ fun VaultScreen(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper),
+            .background(theme.screenGround),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = Strings.active.vaultTitle,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f),
-            )
-            if (model.isWorking) CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp), strokeWidth = 2.dp)
-            TextButton(onClick = onClose) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+        PnHeader(cardFollows = true) {
+            TitleAndCloseRow(title = Strings.active.vaultTitle, onClose = onClose, isWorking = model.isWorking)
         }
 
         Column(
@@ -232,7 +227,7 @@ fun VaultScreen(
                         } else {
                             Section(Strings.active.vaultTitle) {
                                 if (model.error == null) {
-                                    IconLabel(R.drawable.ic_language, t.vaultConnecting, color = PnColor.InkSoft, lineHeight = 19.sp)
+                                    IconLabel(R.drawable.ic_language, t.vaultConnecting, color = theme.foregroundSoft, lineHeight = 19.sp)
                                 } else {
                                     PrimaryButton(t.vaultRetry, onClick = { scope.launch { model.checkServer(serverUrl) } }, enabled = !model.isWorking)
                                 }
@@ -242,7 +237,7 @@ fun VaultScreen(
                     }
                 }
             }
-            model.error?.let { Text(t.vaultError(it), color = PnColor.StatusBad, fontSize = 13.sp, lineHeight = 19.sp) }
+            model.error?.let { Text(t.vaultError(it), color = theme.danger, fontSize = 13.sp, lineHeight = 19.sp) }
             notice?.let { Paragraph(it) }
         }
     }
@@ -253,7 +248,7 @@ fun VaultScreen(
 private fun LockedSection(onUnlock: () -> Unit) {
     val t = Strings.active
     Section(t.vaultLockedTitle) {
-        IconLabel(R.drawable.ic_lock_fill, t.vaultLockedBody, color = PnColor.InkSoft, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_lock_fill, t.vaultLockedBody, color = pnTheme.foregroundSoft, lineHeight = 19.sp)
         PrimaryButton(t.vaultUnlock, onClick = onUnlock)
     }
 }
@@ -262,9 +257,9 @@ private fun LockedSection(onUnlock: () -> Unit) {
 private fun HeroSection() {
     val t = Strings.active
     Section(t.vaultHeroTitle) {
-        IconLabel(R.drawable.ic_cloud, t.vaultBenefitSync, color = PnColor.InkSoft, lineHeight = 19.sp)
-        IconLabel(R.drawable.ic_mic, t.vaultBenefitVoice, color = PnColor.InkSoft, lineHeight = 19.sp)
-        IconLabel(R.drawable.ic_shield_lock, t.vaultBenefitPrivate, color = PnColor.InkSoft, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_cloud, t.vaultBenefitSync, color = pnTheme.foregroundSoft, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_mic, t.vaultBenefitVoice, color = pnTheme.foregroundSoft, lineHeight = 19.sp)
+        IconLabel(R.drawable.ic_shield_lock, t.vaultBenefitPrivate, color = pnTheme.foregroundSoft, lineHeight = 19.sp)
     }
 }
 
@@ -338,7 +333,7 @@ private fun AccountSection(model: VaultAccountModel, info: VaultServerInfo, meal
                 }
             },
         )
-        if (isOfficial) Text(t.vaultOfficialServer(vaultHostLabel(VaultProtocol.DEFAULT_SERVER_URL)), color = PnColor.InkSoft, fontSize = 12.sp)
+        if (isOfficial) Text(t.vaultOfficialServer(vaultHostLabel(VaultProtocol.DEFAULT_SERVER_URL)), color = pnTheme.foregroundSoft, fontSize = 12.sp)
     }
 }
 
@@ -409,6 +404,7 @@ internal fun EmergencyKit(
     onFinish: () -> Unit,
     onCancel: (() -> Unit)? = null,
 ) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
     val context = LocalContext.current
     var saved by remember(recoveryKey) { mutableStateOf(false) }
@@ -423,7 +419,7 @@ internal fun EmergencyKit(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Default))
+                .pnInset(theme, RoundedCornerShape(PnRadius.Default))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -432,7 +428,7 @@ internal fun EmergencyKit(
             shownPassphrase?.let { KitRow(t.vaultPassphraseLabel, it) }
             KitRow(t.vaultRecoveryKeyLabel, recoveryKey)
         }
-        Text(t.vaultKitCannotShowAgain, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
+        Text(t.vaultKitCannotShowAgain, color = theme.foreground, fontSize = 13.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             LinkText(if (copied) t.vaultRecoveryCopied else t.vaultRecoveryCopy) {
                 copySensitive(context, kit)
@@ -446,14 +442,14 @@ internal fun EmergencyKit(
                 saved = true
             }
         }
-        if (!saved) Text(t.vaultKitSaveFirst, color = PnColor.InkSoft, fontSize = 12.sp)
+        if (!saved) Text(t.vaultKitSaveFirst, color = theme.foregroundSoft, fontSize = 12.sp)
         if (wordIndex != null) {
             PlainField(typed, { typed = it }, retypeLabel, keyboardType = KeyboardType.Password, monospace = true)
         } else {
             SecretField(typed, { typed = it }, retypeLabel)
         }
         if (typed.isNotEmpty() && !VaultKitCheck.isRetypeCorrect(typed, passphrase, wordIndex)) {
-            Text(t.vaultKitWordWrong, color = PnColor.StatusBad, fontSize = 12.sp)
+            Text(t.vaultKitWordWrong, color = theme.danger, fontSize = 12.sp)
         }
         PrimaryButton(
             text = finishLabel,
@@ -463,15 +459,15 @@ internal fun EmergencyKit(
                 onFinish()
             },
         )
-        onCancel?.let { LinkText(t.vaultCancel, color = PnColor.InkSoft, onClick = it) }
+        onCancel?.let { LinkText(t.vaultCancel, color = theme.foregroundSoft, onClick = it) }
     }
 }
 
 @Composable
 private fun KitRow(label: String, value: String) {
     Column {
-        Text(label, color = PnColor.InkSoft, fontSize = 12.sp)
-        Text(value, color = PnColor.InkDefault, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+        Text(label, color = pnTheme.foregroundSoft, fontSize = 12.sp)
+        Text(value, color = pnTheme.foreground, fontSize = 13.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -489,15 +485,15 @@ private fun AdvancedSection(model: VaultAccountModel, serverUrl: String, onChang
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        PnIcon(if (expanded) R.drawable.ic_expand_more else R.drawable.ic_chevron_right, tint = PnColor.InkSoft, size = 18.dp)
-        Text(t.vaultAdvanced, color = PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        PnIcon(if (expanded) R.drawable.ic_expand_more else R.drawable.ic_chevron_right, tint = pnTheme.foregroundSoft, size = 18.dp)
+        Text(t.vaultAdvanced, color = pnTheme.foregroundSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
     if (expanded) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Paragraph(t.vaultAdvancedHint)
             PlainField(serverUrl, onChange, t.vaultServerLabel, keyboardType = KeyboardType.Uri)
-            model.serverInfo?.let { IconLabel(R.drawable.ic_check_circle, t.vaultServerFound(it.name), color = PnColor.BrandLeafDeep) }
-            LinkText(t.vaultCheckServer, color = PnColor.InkSoft) { scope.launch { model.checkServer(serverUrl) } }
+            model.serverInfo?.let { IconLabel(R.drawable.ic_check_circle, t.vaultServerFound(it.name), color = pnTheme.tint) }
+            LinkText(t.vaultCheckServer, color = pnTheme.foregroundSoft) { scope.launch { model.checkServer(serverUrl) } }
         }
     }
 }
@@ -536,7 +532,7 @@ private fun SignedInSections(
     }
 
     Section(Strings.active.vaultTitle) {
-        IconLabel(R.drawable.ic_shield_lock, t.vaultSignedInAs(username, host), color = PnColor.BrandLeafDeep)
+        IconLabel(R.drawable.ic_shield_lock, t.vaultSignedInAs(username, host), color = pnTheme.tint)
         Paragraph(
             when (syncStatus) {
                 VaultSyncStatus.OFF, VaultSyncStatus.SYNCING -> t.vaultSyncing
@@ -553,14 +549,14 @@ private fun SignedInSections(
         viewerUrl?.let { url ->
             val context = LocalContext.current
             val address = journalViewerAddress(url)
-            Text(journalViewerLine(t.vaultViewerOnComputer(address), address), fontSize = 13.sp, lineHeight = 19.sp)
+            Text(journalViewerLine(t.vaultViewerOnComputer(address), address, pnTheme), fontSize = 13.sp, lineHeight = 19.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PnIcon(R.drawable.ic_share, tint = PnColor.BrandLeafDeep, size = 18.dp)
+                PnIcon(R.drawable.ic_share, tint = pnTheme.tint, size = 18.dp)
                 LinkText(t.vaultViewerSend) { shareText(context, journalViewerShareText(t.vaultViewerShareMessage, url)) }
             }
         }
         // Logging out sits well apart from "sync now": the two used to be adjacent on iOS, an easy mis-tap.
-        HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(vertical = 12.dp))
+        HorizontalDivider(color = pnTheme.hairline, modifier = Modifier.padding(vertical = 12.dp))
         PrimaryButton(t.vaultLogout, onClick = onLogout, enabled = !model.isWorking)
     }
 
@@ -571,9 +567,9 @@ private fun SignedInSections(
     // iOS's "Autres options": the fingerprint phrase in a sheet, two-factor and the passphrase change as screens.
     Section(t.vaultOtherOptions) {
         OptionRow(t.vaultFingerprintTitle, R.drawable.ic_fingerprint, onClick = { showingFingerprint = true })
-        HorizontalDivider(color = PnColor.InkLine)
+        HorizontalDivider(color = pnTheme.hairline)
         OptionRow(t.vaultTwoFactorTitle, R.drawable.ic_chevron_right, onClick = onOpenTwoFactor)
-        HorizontalDivider(color = PnColor.InkLine)
+        HorizontalDivider(color = pnTheme.hairline)
         OptionRow(t.vaultChangePassphraseTitle, R.drawable.ic_chevron_right, onClick = onOpenChangePassphrase)
     }
     if (showingFingerprint) FingerprintSheet(fingerprint, onDismiss = { showingFingerprint = false })
@@ -582,15 +578,15 @@ private fun SignedInSections(
         if (showDelete) {
             Paragraph(t.vaultDeleteBody)
             SecretField(deletePassphrase, { deletePassphrase = it }, t.vaultPassphraseLabel)
-            LinkText(t.vaultDeleteConfirm, color = PnColor.StatusBad, enabled = deletePassphrase.isNotEmpty() && !model.isWorking) {
+            LinkText(t.vaultDeleteConfirm, color = pnTheme.danger, enabled = deletePassphrase.isNotEmpty() && !model.isWorking) {
                 onDelete(deletePassphrase)
             }
-            LinkText(t.vaultCancel, color = PnColor.InkSoft) {
+            LinkText(t.vaultCancel, color = pnTheme.foregroundSoft) {
                 showDelete = false
                 deletePassphrase = ""
             }
         } else {
-            LinkText(t.vaultDeleteAccount, color = PnColor.StatusBad) { showDelete = true }
+            LinkText(t.vaultDeleteAccount, color = pnTheme.danger) { showDelete = true }
         }
     }
 }
@@ -608,7 +604,7 @@ private fun SessionSection(sessionGuard: VaultSessionGuard, ownerCheck: DeviceOw
     Section(t.vaultSessionTitle) {
         if (lockKind != null) {
             Row(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t.vaultLockToggle(lockKind), color = PnColor.InkDefault, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(t.vaultLockToggle(lockKind), color = pnTheme.foreground, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Switch(
                     checked = sessionGuard.isBiometricLockEnabled,
                     onCheckedChange = { enabled ->
@@ -618,7 +614,7 @@ private fun SessionSection(sessionGuard: VaultSessionGuard, ownerCheck: DeviceOw
                             }
                         }
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = PnColor.BrandLeafDeep),
+                    colors = pnSwitchColors(),
                 )
             }
         }
@@ -653,18 +649,18 @@ private fun <T> MenuPicker(label: String, selected: T, options: List<T>, text: (
             .clickable { expanded = true },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = PnColor.InkDefault, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = pnTheme.foreground, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Box {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text(selected), color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                PnIcon(R.drawable.ic_arrow_drop_down, tint = PnColor.BrandLeafDeep, size = 20.dp)
+                Text(text(selected), color = pnTheme.tint, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                PnIcon(R.drawable.ic_arrow_drop_down, tint = pnTheme.tint, size = 20.dp)
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 options.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(text(option)) },
                         trailingIcon = if (option == selected) {
-                            { PnIcon(R.drawable.ic_check, tint = PnColor.BrandLeafDeep, size = 18.dp) }
+                            { PnIcon(R.drawable.ic_check, tint = pnTheme.tint, size = 18.dp) }
                         } else {
                             null
                         },
@@ -686,8 +682,8 @@ private fun OptionRow(title: String, @DrawableRes icon: Int, onClick: () -> Unit
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = PnColor.InkDefault, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        PnIcon(icon, tint = PnColor.InkSoft, size = 18.dp)
+        Text(title, color = pnTheme.foreground, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        PnIcon(icon, tint = pnTheme.foregroundSoft, size = 18.dp)
     }
 }
 
@@ -698,28 +694,29 @@ private fun OptionRow(title: String, @DrawableRes icon: Int, onClick: () -> Unit
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FingerprintSheet(phrase: String?, onDismiss: () -> Unit) {
+    val theme = LocalPnTheme.current
     val t = Strings.active
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = PnColor.SurfacePaper) {
+    PnBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.vaultFingerprintTitle, color = PnColor.InkDefault, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text(t.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp) }
+                Text(t.vaultFingerprintTitle, color = theme.foreground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text(t.aboutClose, color = theme.tint, fontSize = 14.sp) }
             }
             Text(
                 phrase ?: "—",
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 15.sp,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Default))
+                    .pnInset(theme, RoundedCornerShape(PnRadius.Default))
                     .padding(12.dp),
             )
             // People mistook these words for their passphrase: say plainly that they are not.
-            Text(t.vaultFingerprintNotPassphrase, color = PnColor.InkDefault, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
+            Text(t.vaultFingerprintNotPassphrase, color = theme.foreground, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp)
             Paragraph(t.vaultFingerprintExplanation)
         }
     }
@@ -729,10 +726,11 @@ private fun FingerprintSheet(phrase: String?, onDismiss: () -> Unit) {
 
 @Composable
 private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Box(
         modifier = Modifier
-            .background(if (selected) PnColor.BrandLeafDeep else PnColor.SurfaceCream, shape)
+            .background(if (selected) theme.actionBackground else theme.surfaceSoft, shape)
             .clickable(onClick = onClick)
             .heightIn(min = 40.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -740,7 +738,7 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            color = if (selected) PnColor.InkOnInverse else PnColor.InkDefault,
+            color = if (selected) theme.actionForeground else theme.foreground,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
@@ -748,10 +746,10 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun LinkText(text: String, color: androidx.compose.ui.graphics.Color = PnColor.BrandLeafDeep, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun LinkText(text: String, color: androidx.compose.ui.graphics.Color = pnTheme.tint, enabled: Boolean = true, onClick: () -> Unit) {
     Text(
         text = text,
-        color = if (enabled) color else PnColor.InkSoft,
+        color = if (enabled) color else pnTheme.foregroundSoft,
         fontSize = 14.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier
@@ -794,10 +792,10 @@ internal fun SecretField(value: String, onChange: (String) -> Unit, label: Strin
 }
 
 /** "On a computer, read your journal at me.pocketnutrition.org", the address set apart from the sentence, as on iOS. */
-private fun journalViewerLine(line: String, address: String): AnnotatedString = buildAnnotatedString {
-    withStyle(SpanStyle(color = PnColor.InkSoft)) { append(line) }
+private fun journalViewerLine(line: String, address: String, theme: PnTheme): AnnotatedString = buildAnnotatedString {
+    withStyle(SpanStyle(color = theme.foregroundSoft)) { append(line) }
     val start = line.indexOf(address)
-    if (start >= 0) addStyle(SpanStyle(color = PnColor.InkDefault, fontWeight = FontWeight.SemiBold), start, start + address.length)
+    if (start >= 0) addStyle(SpanStyle(color = theme.foreground, fontWeight = FontWeight.SemiBold), start, start + address.length)
 }
 
 /** The system share sheet: the person picks where the text goes (their notes, a password manager, mail). */

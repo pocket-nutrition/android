@@ -3,7 +3,6 @@ package org.pocketnutrition.ui.servers
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,21 +29,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
+import org.pocketnutrition.core.design.PnTheme
+import org.pocketnutrition.ui.BackAndTitleRow
+import org.pocketnutrition.ui.LocalPnTheme
+import org.pocketnutrition.ui.PnHeader
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnCard
+import org.pocketnutrition.ui.pnTheme
 
 /**
  * A screen of the Servers sub-menu: a back arrow and the serif title, as Nutriments affichés, then a scrolling
@@ -53,28 +55,15 @@ import org.pocketnutrition.ui.Strings
  */
 @Composable
 internal fun ServersSubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val theme = LocalPnTheme.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper),
+            .background(theme.screenGround),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = Strings.active.questionnaireBack }) {
-                PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 24.dp)
-            }
-            Text(
-                title,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
+        PnHeader(cardFollows = true) {
+            BackAndTitleRow(title, onBack, Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 4.dp), lineHeight = 30.sp)
         }
         Column(
             modifier = Modifier
@@ -87,33 +76,46 @@ internal fun ServersSubScreen(title: String, onBack: () -> Unit, content: @Compo
     }
 }
 
-/** A white card with the hairline border every card of the app wears (white on paper has no edge without it). */
-internal fun Modifier.serversCard(): Modifier {
+/** A white card with the edge every card of the app wears ([pnCard]). */
+internal fun Modifier.serversCard(theme: PnTheme): Modifier {
     val shape = RoundedCornerShape(PnRadius.Default)
     return fillMaxWidth()
-        .background(PnColor.SurfaceCard, shape)
-        .border(1.dp, PnColor.InkLine, shape)
+        .pnCard(theme, shape)
         .clip(shape)
 }
 
-/** The tone of a status chip: green for official or on, amber for custom or needing the vault, cream otherwise. */
-internal enum class ChipTone(val background: Color, val foreground: Color) {
-    OK(PnColor.StatusOkSoft, PnColor.OnSoftOk),
-    WARN(PnColor.StatusWarnSoft, PnColor.OnSoftWarn),
-    NEUTRAL(PnColor.SurfaceCream, PnColor.InkSoft),
+/** The tone of a status chip: green for official or on, amber for custom or needing the vault, the soft surface otherwise. */
+internal enum class ChipTone {
+    OK,
+    WARN,
+    NEUTRAL;
+
+    fun background(theme: PnTheme): Color = when (this) {
+        OK -> theme.okSoft
+        WARN -> theme.warnSoft
+        NEUTRAL -> theme.surfaceSoft
+    }
+
+    fun foreground(theme: PnTheme): Color = when (this) {
+        OK -> theme.onOkSoft
+        WARN -> theme.onWarnSoft
+        NEUTRAL -> theme.foregroundSoft
+    }
 }
 
 @Composable
 internal fun StatusChip(text: String, tone: ChipTone, locked: Boolean = false) {
+    val theme = LocalPnTheme.current
+    val foreground = tone.foreground(theme)
     Row(
         modifier = Modifier
-            .background(tone.background, RoundedCornerShape(8.dp))
+            .background(tone.background(theme), RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (locked) PnIcon(R.drawable.ic_lock, tint = tone.foreground, size = 13.dp)
-        Text(text, color = tone.foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        if (locked) PnIcon(R.drawable.ic_lock, tint = foreground, size = 13.dp)
+        Text(text, color = foreground, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -126,11 +128,12 @@ internal fun ServerStatusChip(status: ServerStatus) {
     }
 }
 
-/** An icon on a cream disc, at the start of a Servers row and of the Servers card. */
+/** An icon on a soft disc, at the start of a Servers row and of the Servers card. */
 @Composable
-internal fun IconDisc(@DrawableRes icon: Int, tint: Color = PnColor.BrandLeafDeep) {
+internal fun IconDisc(@DrawableRes icon: Int, tint: Color = pnTheme.tint) {
+    val theme = LocalPnTheme.current
     Box(
-        modifier = Modifier.size(40.dp).background(PnColor.SurfaceCream, CircleShape),
+        modifier = Modifier.size(40.dp).background(theme.surfaceSoft, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         PnIcon(icon, tint = tint, size = 22.dp)
@@ -147,8 +150,9 @@ internal fun FoldingCard(
     hint: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = Modifier.serversCard()) {
+    Column(modifier = Modifier.serversCard(theme)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -158,13 +162,13 @@ internal fun FoldingCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                hint?.let { Text(it, color = PnColor.InkSoft, fontSize = 13.sp) }
+                Text(title, color = theme.foreground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                hint?.let { Text(it, color = theme.foregroundSoft, fontSize = 13.sp) }
             }
-            PnIcon(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more, tint = PnColor.InkDefault, size = 24.dp)
+            PnIcon(if (expanded) R.drawable.ic_expand_less else R.drawable.ic_expand_more, tint = theme.foreground, size = 24.dp)
         }
         if (expanded) {
-            HorizontalDivider(color = PnColor.InkLine, modifier = Modifier.padding(horizontal = 16.dp))
+            HorizontalDivider(color = theme.hairline, modifier = Modifier.padding(horizontal = 16.dp))
             Column(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -179,8 +183,8 @@ internal fun FoldingCard(
 internal fun AddressBlock(host: String, status: ServerStatus) {
     Row(verticalAlignment = Alignment.Top) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(Strings.active.serversAddressLabel, color = PnColor.InkSoft, fontSize = 13.sp)
-            Text(host, color = PnColor.InkDefault, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(Strings.active.serversAddressLabel, color = pnTheme.foregroundSoft, fontSize = 13.sp)
+            Text(host, color = pnTheme.foreground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
         ServerStatusChip(status)
     }
@@ -189,7 +193,7 @@ internal fun AddressBlock(host: String, status: ServerStatus) {
 /** The small label above a field of "Utiliser un autre serveur". */
 @Composable
 internal fun FieldLabel(text: String) {
-    Text(text, color = PnColor.InkSoft, fontSize = 13.sp)
+    Text(text, color = pnTheme.foregroundSoft, fontSize = 13.sp)
 }
 
 /** "Revenir au serveur officiel": a text button with the undo glyph, under the primary button. */
@@ -204,7 +208,7 @@ internal fun BackToOfficialButton(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PnIcon(R.drawable.ic_undo, tint = PnColor.BrandLeaf, size = 18.dp)
-        Text(Strings.active.serversBackToOfficial, color = PnColor.BrandLeaf, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        PnIcon(R.drawable.ic_undo, tint = pnTheme.accent, size = 18.dp)
+        Text(Strings.active.serversBackToOfficial, color = pnTheme.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }

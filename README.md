@@ -47,6 +47,17 @@ here is how the Android and iOS apps drift apart:
 **Design tokens** are generated Kotlin (`PnColor`, `PnRole`, `PnCooking`, `PnConfidence`). A stale or
 wrong token is a compile error rather than a slightly-off colour.
 
+**Themes** are generated too (`PnTheme`): what differs between two looks is a role of the theme (the ground,
+the header band, a card's edge and shadow, the soft surfaces, the text, the action colour), read from
+`LocalPnTheme`. There are three, White and green, Cream and Dark; the choice is made in Settings and kept on
+the device (`ThemeSettings`), and the phone's own light or dark setting is never read. A screen names a role
+(`theme.foreground`, `pnTheme.cardBackground`) and never asks which theme is on: cards go through
+`Modifier.pnCard`, headers through `PnHeader`, sheets through `PnBottomSheet` (`ui/PnCard.kt`,
+`ui/PnHeader.kt`, `ui/PnBottomSheet.kt`). A `PnColor` token stays only where the colour is the same in every
+theme (the progress green, the warning amber, the red band behind a swiped row, the scanner). Material3
+components left to their defaults get a colour scheme built from the theme's roles (`ui/Theme.kt`), a dark
+one when the theme says it is dark.
+
 **Behavioural vectors** are the same JSON the sandbox and iOS assert against. `roundHalfUp` is the first
 function ported and is asserted against the `rounding` suite; `CorpusIntegrityTest` decodes every other
 suite so a malformed or half-vendored corpus fails now rather than when someone finally ports it.
@@ -126,6 +137,28 @@ signing certificate digest; the release fails if the APK was signed with anythin
 
 MPL-2.0, the client tier — see [Licence](#licence). The licence no longer constrains any channel
 below; what remains are ordinary packaging requirements.
+
+### Store screenshots
+
+The listing lives in `fastlane/metadata/android/<en-US|fr-FR>/`. Its six phone screenshots per language
+are taken by hand, from a release build on an emulator, at 1080 × 2160:
+
+1. Build `./gradlew assembleRelease`, sign a **copy** of `app-release-unsigned.apk` with the SDK's debug
+   key (`apksigner sign --ks ~/.android/debug.keystore`) and install it on an emulator started
+   `-read-only`. Never use the release key for this.
+2. `adb shell wm size 1080x2160`, clear the notifications, then turn on the status bar's demo mode:
+   `adb shell settings put global sysui_demo_allowed 1`, then
+   `adb shell am broadcast -a com.android.systemui.demo -e command <…>` with `enter`,
+   `clock -e hhmm 0941`, `notifications -e visible false`, `network -e wifi show -e level 4`,
+   `network -e mobile hide` and `battery -e level 100 -e plugged false`.
+3. Enter the demo day in the app, in the language of the listing (names are kept as typed, so the day
+   is entered once per language): a breakfast of bread, jam, yogurt and butter; a lunch from the one
+   search `rice chicken breast broccoli`; the dishes Ratatouille (eggplant, zucchini, tomato, bell
+   pepper, olive oil, 4 portions), Lentil salad and Porridge; one portion of Ratatouille at dinner; and
+   fibre, iron and vitamin C ticked in Settings → Nutrients shown. No vault account.
+4. Take with `adb exec-out screencap -p`: `1` Today, `2` the lunch search with the keyboard closed,
+   `3` the rice sheet opened from the lunch page, `4` Today scrolled to the day summary, `5` Nutrients
+   shown, `6` My dishes.
 
 ## CI
 

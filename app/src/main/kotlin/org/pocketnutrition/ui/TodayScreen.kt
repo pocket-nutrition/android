@@ -93,7 +93,7 @@ internal fun TodayScreen(
 
     Column(modifier = modifier.fillMaxWidth()) {
         // Pinned, as on the other tabs: the title never scrolls away with the date and the slots.
-        TabTitle(strings.todayTitle, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
+        PnHeader { TabTitle(strings.todayTitle, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -101,8 +101,11 @@ internal fun TodayScreen(
                 // The bottom leaves room for the extended FAB, so the card's last line scrolls clear of it.
                 .padding(start = 20.dp, end = 20.dp, bottom = 96.dp),
         ) {
-            Text(journalLongDate(today, lang), color = PnColor.InkSoft, fontSize = 15.sp)
-            KeyFigure(card.figure, card.texts, lang, Modifier.padding(top = 6.dp, bottom = 4.dp))
+            // The date and the day's figure belong to the header: its band follows them as they scroll under the title.
+            PnHeader {
+                Text(journalLongDate(today, lang), color = pnHeaderColors.foregroundSoft, fontSize = 15.sp)
+                KeyFigure(card.figure, card.texts, lang, Modifier.padding(top = 6.dp, bottom = 4.dp))
+            }
             SectionLabel(strings.todayMealsHeader)
             day.sums.slots.forEachIndexed { index, slotSums ->
                 val slot = slotSums.slot
@@ -130,7 +133,7 @@ internal fun TodayScreen(
                 // a separate "Ajouter un repas" button is needed here.
                 Text(
                     strings.journalPrivacy,
-                    color = PnColor.InkSoft,
+                    color = pnTheme.foregroundSoft,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp).padding(horizontal = 8.dp),
@@ -139,7 +142,7 @@ internal fun TodayScreen(
                 SectionLabel(strings.todaySummaryHeader, Modifier.padding(top = 10.dp))
                 DayCard(card, onOpenDetail = { onOpenDayDetail(today) })
                 if (state == DayTargetsState.NeedsConnection) {
-                    Text(Strings.active.targetsNeedConnection, color = PnColor.InkSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Text(Strings.active.targetsNeedConnection, color = pnTheme.foregroundSoft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
@@ -168,6 +171,7 @@ private fun KeyFigure(figure: KcalFigure, texts: KcalFigureTexts, lang: String, 
     val split = rest.indexOf(" · ")
     val words = if (split >= 0) rest.substring(0, split) else rest
     val tail = if (split >= 0) rest.substring(split) else ""
+    val colors = pnHeaderColors
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = full },
         verticalAlignment = Alignment.CenterVertically,
@@ -176,10 +180,10 @@ private fun KeyFigure(figure: KcalFigure, texts: KcalFigureTexts, lang: String, 
         figure.ringFraction?.let { KcalRing(it, strokeWidth = 2.5.dp, modifier = Modifier.size(18.dp)) }
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = PnColor.InkDefault)) { append(lead) }
-                withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 21.sp, color = PnColor.InkDefault)) { append(kcal) }
-                withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = PnColor.InkDefault)) { append(words) }
-                withStyle(SpanStyle(fontSize = 14.sp, color = PnColor.InkSoft)) { append(tail) }
+                withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.foreground)) { append(lead) }
+                withStyle(SpanStyle(fontFamily = FontFamily.Serif, fontSize = 21.sp, color = colors.foreground)) { append(kcal) }
+                withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium, color = colors.foreground)) { append(words) }
+                withStyle(SpanStyle(fontSize = 14.sp, color = colors.foregroundSoft)) { append(tail) }
             },
         )
     }
@@ -189,7 +193,7 @@ private fun KeyFigure(figure: KcalFigure, texts: KcalFigureTexts, lang: String, 
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        color = PnColor.InkSoft,
+        color = pnTheme.foregroundSoft,
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.6.sp,
@@ -232,7 +236,7 @@ private fun YesterdayOfferLine(offer: YesterdayOffer, lang: String, onClick: () 
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        IconLabel(R.drawable.ic_replay, label, color = PnColor.BrandLeaf, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Text(summary, color = PnColor.InkSoft, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 26.dp))
+        IconLabel(R.drawable.ic_replay, label, color = pnTheme.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(summary, color = pnTheme.foregroundSoft, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 26.dp))
     }
 }

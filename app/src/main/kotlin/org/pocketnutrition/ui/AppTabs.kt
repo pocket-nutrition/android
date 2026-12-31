@@ -70,20 +70,21 @@ fun AppTabs(
             }
         }
     }
+    val theme = LocalPnTheme.current
     Scaffold(
-        containerColor = PnColor.SurfacePaper,
+        containerColor = theme.screenGround,
         bottomBar = {
-            NavigationBar(containerColor = PnColor.SurfaceCard, tonalElevation = 0.dp) {
+            NavigationBar(containerColor = theme.tabBarBackground, tonalElevation = 0.dp) {
                 AppTab.entries.forEach { item ->
                     NavigationBarItem(
                         selected = item == tab,
                         onClick = { onSelectTab(item) },
-                        icon = { PnIcon(item.icon, tint = if (item == tab) PnColor.BrandLeafDeep else PnColor.InkSoft, size = 24.dp) },
+                        icon = { PnIcon(item.icon, tint = if (item == tab) theme.tint else theme.foregroundSoft, size = 24.dp) },
                         label = { Text(item.label, fontSize = 12.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedTextColor = PnColor.BrandLeafDeep,
-                            unselectedTextColor = PnColor.InkSoft,
-                            indicatorColor = PnColor.StatusOkSoft,
+                            selectedTextColor = theme.tint,
+                            unselectedTextColor = theme.foregroundSoft,
+                            indicatorColor = theme.tabBarIndicator,
                         ),
                     )
                 }
@@ -106,23 +107,24 @@ private const val FAB_SCROLL_SLOP = 4f
 
 @Composable
 private fun TabFab(tab: AppTab, onAddMeal: () -> Unit, onNewDish: (() -> Unit)?) {
+    val theme = LocalPnTheme.current
     if (tab.hasAddMealAction) {
         ExtendedFloatingActionButton(
             text = { Text(Strings.active.todayAdd, fontSize = 15.sp) },
-            icon = { PnIcon(R.drawable.ic_add, tint = PnColor.InkOnInverse, size = 22.dp) },
+            icon = { PnIcon(R.drawable.ic_add, tint = theme.actionForeground, size = 22.dp) },
             onClick = onAddMeal,
-            containerColor = PnColor.BrandLeafDeep,
-            contentColor = PnColor.InkOnInverse,
+            containerColor = theme.actionBackground,
+            contentColor = theme.actionForeground,
             // TalkBack says what is added, as VoiceOver does for iOS's "+".
             modifier = Modifier.semantics { contentDescription = Strings.active.journalAdd },
         )
     } else if (tab == AppTab.DISHES && onNewDish != null) {
         ExtendedFloatingActionButton(
             text = { Text(Strings.active.dishesNew, fontSize = 15.sp) },
-            icon = { PnIcon(R.drawable.ic_add, tint = PnColor.InkOnInverse, size = 22.dp) },
+            icon = { PnIcon(R.drawable.ic_add, tint = theme.actionForeground, size = 22.dp) },
             onClick = onNewDish,
-            containerColor = PnColor.BrandLeafDeep,
-            contentColor = PnColor.InkOnInverse,
+            containerColor = theme.actionBackground,
+            contentColor = theme.actionForeground,
         )
     }
 }

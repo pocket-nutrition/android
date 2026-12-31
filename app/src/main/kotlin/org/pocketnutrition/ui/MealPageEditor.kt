@@ -18,10 +18,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +40,6 @@ import org.pocketnutrition.core.UNKNOWN_FIGURE
 import org.pocketnutrition.model.hasIncompleteFigures
 import org.pocketnutrition.model.isEnergyUnknown
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.formatKcal
 import org.pocketnutrition.model.SlotFood
@@ -68,6 +65,7 @@ internal fun MealFoodEditor(
     vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val item = food.item
     val row = actions.editingRow
@@ -78,7 +76,7 @@ internal fun MealFoodEditor(
         modifier = modifier
             .fillMaxWidth()
             .shadow(12.dp, shape, clip = false)
-            .background(PnColor.SurfacePaper, shape)
+            .background(theme.sheetGround, shape)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -86,32 +84,32 @@ internal fun MealFoodEditor(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 item.label,
-                color = PnColor.InkDefault,
+                color = theme.foreground,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (kcal != null) {
-                Text(formatKcal(kcal, lang), color = PnColor.InkDefault, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(formatKcal(kcal, lang), color = theme.foreground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             } else if (item.isEnergyUnknown) {
-                Text(UNKNOWN_FIGURE, color = PnColor.InkSoft, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(UNKNOWN_FIGURE, color = theme.foregroundSoft, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         if (item.isQuickAdd) {
-            Text(strings.quickAddNote, color = PnColor.InkSoft, fontSize = 14.sp)
+            Text(strings.quickAddNote, color = theme.foregroundSoft, fontSize = 14.sp)
         }
         if (!item.available) {
-            IconLabel(R.drawable.ic_warning, strings.resultsUnavailable, color = PnColor.OnSoftBad, fontSize = 12.sp)
+            IconLabel(R.drawable.ic_warning, strings.resultsUnavailable, color = theme.onBadSoft, fontSize = 12.sp)
         } else if (item.hasIncompleteFigures) {
             IncompleteNote()
         }
         if (!item.isQuickAdd && row != null) {
             CookingMethodControl(item = row, onChange = actions::change)
             PortionLadder(row = row, onChange = actions::change)
-            Text(statusWord(actions.figuresOf(food)), color = PnColor.InkSoft, fontSize = 12.sp)
+            Text(statusWord(actions.figuresOf(food)), color = theme.foregroundSoft, fontSize = 12.sp)
         }
-        actions.failure?.let { Text(it, color = PnColor.StatusBad, fontSize = 12.sp) }
+        actions.failure?.let { Text(it, color = theme.danger, fontSize = 12.sp) }
         PendingRetryLine(listOf(food), actions.pending)
         OkButton(modifier = Modifier.padding(top = 4.dp)) {
             focusManager.clearFocus()
@@ -123,7 +121,7 @@ internal fun MealFoodEditor(
                     IconLabel(
                         R.drawable.ic_flag,
                         strings.ingredientCardReport,
-                        color = PnColor.BrandLeafDeep,
+                        color = theme.tint,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                     )
@@ -131,12 +129,12 @@ internal fun MealFoodEditor(
             }
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { actions.delete(item.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(strings.slotFoodsDeleteFood, color = PnColor.StatusBad, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(strings.slotFoodsDeleteFood, color = theme.danger, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
     if (reporting && row != null) {
-        ModalBottomSheet(onDismissRequest = { reporting = false }, sheetState = rememberModalBottomSheetState()) {
+        PnBottomSheet(onDismissRequest = { reporting = false }) {
             FeedbackSheetContent(item = row, vaultSetup = vaultSetup, onClose = { reporting = false })
         }
     }
@@ -164,6 +162,7 @@ internal fun OkButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
 /** The page's dark pill: "OK", or "+ Ajouter un aliment" with its [icon]. */
 @Composable
 internal fun LeafPillButton(text: String, modifier: Modifier = Modifier, icon: Int? = null, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Pill)
     Box(
         contentAlignment = Alignment.Center,
@@ -171,12 +170,12 @@ internal fun LeafPillButton(text: String, modifier: Modifier = Modifier, icon: I
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(PnColor.BrandLeafDeep, shape)
+            .background(theme.actionBackground, shape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            icon?.let { PnIcon(it, tint = PnColor.InkOnInverse, size = 20.dp) }
-            Text(text, color = PnColor.InkOnInverse, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            icon?.let { PnIcon(it, tint = theme.actionForeground, size = 20.dp) }
+            Text(text, color = theme.actionForeground, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

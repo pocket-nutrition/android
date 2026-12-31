@@ -20,7 +20,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import org.pocketnutrition.core.design.PnColor
+import org.pocketnutrition.core.design.PnTheme
 
 /** One run of a paragraph written with inline Markdown: plain, `**bold**` or `[label](url)`. */
 internal sealed interface RichSpan {
@@ -75,22 +75,20 @@ internal fun openInBrowser(context: Context, url: String) {
 @Composable
 internal fun RichParagraph(markdown: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val text = remember(markdown, context) { richAnnotatedString(markdown) { openInBrowser(context, it) } }
-    Text(text = text, color = PnColor.InkSoft, fontSize = 13.sp, lineHeight = 19.sp, modifier = modifier)
+    val theme = LocalPnTheme.current
+    val text = remember(markdown, context, theme) { richAnnotatedString(markdown, theme) { openInBrowser(context, it) } }
+    Text(text = text, color = theme.foregroundSoft, fontSize = 13.sp, lineHeight = 19.sp, modifier = modifier)
 }
 
-private val LINK_STYLES = TextLinkStyles(
-    style = SpanStyle(color = PnColor.BrandLeafDeep, textDecoration = TextDecoration.Underline),
-)
-
-private fun richAnnotatedString(markdown: String, open: (String) -> Unit): AnnotatedString = buildAnnotatedString {
+private fun richAnnotatedString(markdown: String, theme: PnTheme, open: (String) -> Unit): AnnotatedString = buildAnnotatedString {
+    val linkStyles = TextLinkStyles(style = SpanStyle(color = theme.tint, textDecoration = TextDecoration.Underline))
     parseRichText(markdown).forEach { span ->
         when (span) {
             is RichSpan.Plain -> append(span.text)
-            is RichSpan.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = PnColor.InkDefault)) {
+            is RichSpan.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = theme.foreground)) {
                 append(span.text)
             }
-            is RichSpan.Link -> withLink(LinkAnnotation.Url(span.url, LINK_STYLES) { open(span.url) }) {
+            is RichSpan.Link -> withLink(LinkAnnotation.Url(span.url, linkStyles) { open(span.url) }) {
                 append(span.text)
             }
         }

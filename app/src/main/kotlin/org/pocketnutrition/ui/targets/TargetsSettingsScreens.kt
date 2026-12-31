@@ -48,7 +48,6 @@ import org.pocketnutrition.core.TargetProfile
 import org.pocketnutrition.core.TargetUnit
 import org.pocketnutrition.core.WatchList
 import org.pocketnutrition.core.WatchListPreset
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.weightForDay
 import org.pocketnutrition.model.DailyTargetsController
@@ -56,9 +55,11 @@ import org.pocketnutrition.model.DayTargetsState
 import org.pocketnutrition.model.saltGramsForEditing
 import org.pocketnutrition.model.sodiumMgFromSaltGrams
 import org.pocketnutrition.model.targets
+import org.pocketnutrition.ui.LocalPnTheme
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnTheme
 
 // Settings → Daily targets: the hub, the Targets screen (presets, watch list, overrides), the explanation
 // screen and the weight log (spec 05 §5–§6).
@@ -76,8 +77,7 @@ fun TargetsHubScreen(
     onWeight: () -> Unit,
 ) {
     val s = Strings.active
-    TargetsPage(title = s.targetsDailyTitle, onBack = onBack) {
-        Note(s.targetsNotMedicalAdvice)
+    TargetsPage(title = s.targetsDailyTitle, onBack = onBack, cardFirst = true, lead = { Note(s.targetsNotMedicalAdvice) }) {
         HubRow(if (controller.store.profiles.isEmpty()) s.targetsSetMine else s.targetsEditAnswers, onQuestionnaire)
         HubRow(s.targetsScreenTitle, onTargets)
         HubRow(s.targetsExplanationTitle, onExplanation)
@@ -90,8 +90,8 @@ fun TargetsHubScreen(
 private fun HubRow(label: String, onClick: () -> Unit) {
     TargetsCard(null) {
         Row(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkSoft)
+            Text(label, color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            PnIcon(R.drawable.ic_chevron_right, tint = pnTheme.foregroundSoft)
         }
     }
 }
@@ -101,6 +101,7 @@ private fun HubRow(label: String, onClick: () -> Unit) {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun TargetsEditorScreen(controller: DailyTargetsController, onBack: () -> Unit) {
+    val theme = LocalPnTheme.current
     val s = Strings.active
     val today = controller.today()
     val store = controller.store
@@ -110,7 +111,7 @@ fun TargetsEditorScreen(controller: DailyTargetsController, onBack: () -> Unit) 
     val computed = controller.computedFor(today).associateBy { it.nutrientKey }
     var editing by remember { mutableStateOf<String?>(null) }
 
-    TargetsPage(title = s.targetsScreenTitle, onBack = onBack) {
+    TargetsPage(title = s.targetsScreenTitle, onBack = onBack, cardFirst = true) {
         TargetsCard(s.presetsTitle) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 WatchListPreset.choosable.forEach { preset ->
@@ -120,9 +121,9 @@ fun TargetsEditorScreen(controller: DailyTargetsController, onBack: () -> Unit) 
             }
             if (watch.preset.isMedical) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().background(PnColor.BrandCarrotSoft, RoundedCornerShape(PnRadius.Small)).padding(12.dp),
+                    modifier = Modifier.fillMaxWidth().background(theme.carrotSoft, RoundedCornerShape(PnRadius.Small)).padding(12.dp),
                 ) {
-                    Text(s.presetsMedicalBanner, color = PnColor.InkDefault, fontSize = 13.sp)
+                    Text(s.presetsMedicalBanner, color = theme.foreground, fontSize = 13.sp)
                     LinkAction(s.presetsMedicalAction) { editing = watch.preset.leadKey ?: watch.keys.firstOrNull() }
                 }
             }
@@ -132,7 +133,7 @@ fun TargetsEditorScreen(controller: DailyTargetsController, onBack: () -> Unit) 
             Note(s.targetsWatchListHint)
             val ordered = watch.keys + NUTRIENT_KEYS.filter { it !in watch.keys }
             ordered.forEachIndexed { index, key ->
-                if (index > 0) HorizontalDivider(color = PnColor.InkLine)
+                if (index > 0) HorizontalDivider(color = theme.hairline)
                 WatchRow(
                     key = key,
                     shownIndex = watch.keys.indexOf(key),
@@ -189,7 +190,7 @@ private fun WatchRow(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(displayName(key), color = if (shown) PnColor.InkDefault else PnColor.InkSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(displayName(key), color = if (shown) pnTheme.foreground else pnTheme.foregroundSoft, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 val line = when {
                     current != null && current.overridden -> "${targetText(current)} · ${s.targetsOverridden}" +
                         (computed?.let { " (${s.targetsEfsaValue} ${targetText(it)})" } ?: "")
@@ -200,10 +201,10 @@ private fun WatchRow(
             }
             if (shown) {
                 IconButton(onClick = { onMove(-1) }, enabled = shownIndex > 0, modifier = Modifier.semantics { contentDescription = s.nutrientsShownMoveUp }) {
-                    PnIcon(R.drawable.ic_arrow_upward, tint = PnColor.InkSoft)
+                    PnIcon(R.drawable.ic_arrow_upward, tint = pnTheme.foregroundSoft)
                 }
                 IconButton(onClick = { onMove(1) }, enabled = shownIndex < shownCount - 1, modifier = Modifier.semantics { contentDescription = s.nutrientsShownMoveDown }) {
-                    PnIcon(R.drawable.ic_arrow_downward, tint = PnColor.InkSoft)
+                    PnIcon(R.drawable.ic_arrow_downward, tint = pnTheme.foregroundSoft)
                 }
             }
             ChoicePill(if (shown) s.targetsShown else s.targetsHidden, selected = shown) { onToggle(!shown) }
@@ -239,7 +240,7 @@ private fun OverrideDialog(key: String, initial: DayTarget?, onSave: (TargetOver
         (minValue != null || maxValue != null) && (minValue == null || maxValue == null || minValue <= maxValue)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(displayName(key), color = PnColor.InkDefault) },
+        title = { Text(displayName(key), color = pnTheme.foreground) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(min, { min = it }, label = { Text("${s.targetsMin} ($unitLabel)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -247,10 +248,10 @@ private fun OverrideDialog(key: String, initial: DayTarget?, onSave: (TargetOver
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onSave(TargetOverride(stored(minValue), stored(maxValue))) }) { Text(s.questionnaireSave, color = PnColor.BrandLeafDeep) }
+            TextButton(enabled = valid, onClick = { onSave(TargetOverride(stored(minValue), stored(maxValue))) }) { Text(s.questionnaireSave, color = pnTheme.tint) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(s.targetsCancel, color = PnColor.InkSoft) } },
-        containerColor = PnColor.SurfaceCard,
+        dismissButton = { TextButton(onClick = onDismiss) { Text(s.targetsCancel, color = pnTheme.foregroundSoft) } },
+        containerColor = pnTheme.cardBackground,
     )
 }
 
@@ -307,37 +308,43 @@ fun ExplanationScreen(controller: DailyTargetsController, day: LocalDate, onBack
     val profile = (state as? DayTargetsState.Ready)?.profile
     val table = controller.table.orEmpty()
     val uri = LocalUriHandler.current
-    TargetsPage(title = s.targetsExplanationTitle, onBack = onBack) {
-        Note(s.targetsNotMedicalAdvice)
-        if (profile != null) {
-            Note(
-                s.explanationInputs(
-                    age = profile.ageYears,
-                    population = if (profile.ageYears >= ADULT_AGE) s.explanationPopulationAdults else s.explanationPopulationChildren,
-                    pal = formatValue(profile.pal),
-                    weight = formatValue(profile.weightKg),
-                    basis = basisLabel(profile.basis),
-                    situation = situationLabel(profile),
-                ),
-            )
-        } else {
-            Note(s.targetsNoProfile)
-        }
-        controller.store.profileUpdatedAtEpochSeconds?.let { seconds ->
-            Note(s.explanationProfileUpdated(formatDay(Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()).toLocalDate())))
-        }
-        when (state) {
-            DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
-            is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
-            else -> Unit
-        }
+    TargetsPage(
+        title = s.targetsExplanationTitle,
+        onBack = onBack,
+        cardFirst = state.targets.isNotEmpty(),
+        lead = {
+            Note(s.targetsNotMedicalAdvice)
+            if (profile != null) {
+                Note(
+                    s.explanationInputs(
+                        age = profile.ageYears,
+                        population = if (profile.ageYears >= ADULT_AGE) s.explanationPopulationAdults else s.explanationPopulationChildren,
+                        pal = formatValue(profile.pal),
+                        weight = formatValue(profile.weightKg),
+                        basis = basisLabel(profile.basis),
+                        situation = situationLabel(profile),
+                    ),
+                )
+            } else {
+                Note(s.targetsNoProfile)
+            }
+            controller.store.profileUpdatedAtEpochSeconds?.let { seconds ->
+                Note(s.explanationProfileUpdated(formatDay(Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()).toLocalDate())))
+            }
+            when (state) {
+                DayTargetsState.NeedsConnection -> Note(s.targetsNeedConnection)
+                is DayTargetsState.Unsupported -> Note(s.targetsUnsupported(state.reason))
+                else -> Unit
+            }
+        },
+    ) {
         state.targets.forEach { t ->
             TargetsCard(displayName(t.nutrientKey)) {
-                Text("${targetText(t)} · ${kindOf(t)}", color = PnColor.InkDefault, fontSize = 14.sp)
+                Text("${targetText(t)} · ${kindOf(t)}", color = pnTheme.foreground, fontSize = 14.sp)
                 val upper = t.upperLimit
                 if (upper != null) Note("UL ${formatAmount(t.nutrientKey, t.unit, upper, asSalt = false)}")
                 if (t.overridden) {
-                    Text(s.targetsOverridden, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(s.targetsOverridden, color = pnTheme.tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     LinkAction(s.targetsReset) { controller.store.setOverride(controller.today().toString(), t.nutrientKey, null) }
                 } else {
                     val kinds = efsaKinds(t, table, profile)
@@ -349,7 +356,7 @@ fun ExplanationScreen(controller: DailyTargetsController, day: LocalDate, onBack
                         val isUrl = link.startsWith("https://") || link.startsWith("http://")
                         Text(
                             link,
-                            color = if (isUrl) PnColor.BrandLeafDeep else PnColor.InkSoft,
+                            color = if (isUrl) pnTheme.tint else pnTheme.foregroundSoft,
                             fontSize = 12.sp,
                             textDecoration = if (isUrl) TextDecoration.Underline else null,
                             modifier = if (isUrl) Modifier.clickable { val _ = runCatching { uri.openUri(link) } } else Modifier,
@@ -406,9 +413,9 @@ fun WeightScreen(controller: DailyTargetsController, onBack: () -> Unit) {
             TargetsCard(null) {
                 entries.reversed().forEach { e ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(formatDay(LocalDate.parse(e.date)), color = PnColor.InkDefault, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                        Text(s.weightValue(formatValue(oneDecimal(e.kg))), color = PnColor.InkDefault, fontSize = 14.sp)
-                        TextButton(onClick = { controller.store.deleteWeight(e.date) }) { Text(s.dishesDelete, color = PnColor.InkSoft, fontSize = 12.sp) }
+                        Text(formatDay(LocalDate.parse(e.date)), color = pnTheme.foreground, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(s.weightValue(formatValue(oneDecimal(e.kg))), color = pnTheme.foreground, fontSize = 14.sp)
+                        TextButton(onClick = { controller.store.deleteWeight(e.date) }) { Text(s.dishesDelete, color = pnTheme.foregroundSoft, fontSize = 12.sp) }
                     }
                 }
             }

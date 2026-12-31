@@ -18,7 +18,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,7 +47,6 @@ import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.core.applyMethodChange
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnCooking
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.formatNumber
@@ -99,6 +97,7 @@ internal fun MealItemRow(
     /** The vault screen, for a report started without an account. */
     vaultSetup: @Composable (onClose: () -> Unit) -> Unit,
 ) {
+    val theme = LocalPnTheme.current
     // Only reachable from the expanded row, same visibility rule as the sandbox's "Signaler" button
     // in IngredientCard: it belongs with the detail view, not the compact summary line.
     var reportingFeedback by remember { mutableStateOf(false) }
@@ -119,8 +118,8 @@ internal fun MealItemRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // The open row on cream, as in the mockup: the rows share the tray's one white card.
-            .background(if (isExpanded) PnColor.SurfaceCream else PnColor.SurfaceCard)
+            // The open row on the soft surface, as in the mockup: the rows share the tray's one white card.
+            .background(if (isExpanded) theme.surfaceSoft else theme.cardBackground)
             // Only the closed row opens on a tap anywhere; an open row closes from its header or its
             // "OK", so a finger missing a stepper does not fold it away.
             .then(
@@ -148,13 +147,13 @@ internal fun MealItemRow(
             ) {
                 Text(
                     text = item.label,
-                    color = PnColor.InkDefault,
+                    color = theme.foreground,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 KcalText(kcal.takeUnless { isUnavailable }, isIncomplete, FontWeight.SemiBold)
-                PnIcon(R.drawable.ic_expand_less, tint = PnColor.InkDefault, size = 22.dp, modifier = Modifier.padding(start = 10.dp))
+                PnIcon(R.drawable.ic_expand_less, tint = theme.foreground, size = 22.dp, modifier = Modifier.padding(start = 10.dp))
             }
             CookingMethodControl(item = item, onChange = onChange)
             if (isUnavailable) UnavailableNote() else if (isIncomplete) IncompleteNote()
@@ -170,11 +169,11 @@ internal fun MealItemRow(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { reportingFeedback = true }) {
-                    PnIcon(R.drawable.ic_flag, tint = PnColor.InkSoft, size = 14.dp, modifier = Modifier.padding(end = 4.dp))
-                    Text(Strings.active.ingredientCardReport, color = PnColor.InkSoft, fontSize = 12.sp)
+                    PnIcon(R.drawable.ic_flag, tint = theme.foregroundSoft, size = 14.dp, modifier = Modifier.padding(end = 4.dp))
+                    Text(Strings.active.ingredientCardReport, color = theme.foregroundSoft, fontSize = 12.sp)
                 }
                 TextButton(onClick = onRemove) {
-                    Text(Strings.active.mealBuilderRemove, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(Strings.active.mealBuilderRemove, color = theme.foregroundSoft, fontSize = 12.sp)
                 }
             }
 
@@ -195,7 +194,7 @@ internal fun MealItemRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.label,
-                        color = PnColor.InkDefault,
+                        color = theme.foreground,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -206,7 +205,7 @@ internal fun MealItemRow(
                     } else {
                         Text(
                             text = trayRowDetail(item),
-                            color = PnColor.InkSoft,
+                            color = theme.foregroundSoft,
                             fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -216,7 +215,7 @@ internal fun MealItemRow(
                 }
                 Spacer(Modifier.width(8.dp))
                 KcalText(kcal.takeUnless { isUnavailable }, isIncomplete, FontWeight.Normal)
-                PnIcon(R.drawable.ic_expand_more, tint = PnColor.InkDefault, size = 22.dp, modifier = Modifier.padding(start = 10.dp))
+                PnIcon(R.drawable.ic_expand_more, tint = theme.foreground, size = 22.dp, modifier = Modifier.padding(start = 10.dp))
             }
         }
     }
@@ -225,7 +224,7 @@ internal fun MealItemRow(
     // needs, repeat, then send the pending list plus an optional free comment. Mirrors the sandbox's
     // FeedbackDialog accordion — see FEEDBACK_CATEGORIES for the taxonomy this walks.
     if (reportingFeedback) {
-        ModalBottomSheet(
+        PnBottomSheet(
             onDismissRequest = { reportingFeedback = false },
             sheetState = feedbackSheetState,
         ) {
@@ -262,7 +261,7 @@ internal fun CookingMethodControl(item: MealIngredient, onChange: (MealIngredien
     // asMealRow's own fallback defaults to "grilled" rather than that retired bucket, so an item's
     // cookingMethod is always one of PnCooking.Methods here.
     if (pickingMethod) {
-        ModalBottomSheet(
+        PnBottomSheet(
             onDismissRequest = { pickingMethod = false },
             sheetState = sheetState,
         ) {
@@ -272,7 +271,7 @@ internal fun CookingMethodControl(item: MealIngredient, onChange: (MealIngredien
             ) {
                 Text(
                     text = Strings.active.mealBuilderCooking,
-                    color = PnColor.InkDefault,
+                    color = pnTheme.foreground,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(bottom = 6.dp),
@@ -298,7 +297,7 @@ internal fun CookingMethodControl(item: MealIngredient, onChange: (MealIngredien
                 // converted, so offering the choice would only pretend to.
                 if (item.cookingMethod != "raw" && resolveYield(item.yieldFactors, item.cookingMethod) != null) {
                     Spacer(Modifier.height(8.dp))
-                    Text(Strings.active.ingredientCardWeighedLabel, color = PnColor.InkSoft, fontSize = 12.sp)
+                    Text(Strings.active.ingredientCardWeighedLabel, color = pnTheme.foregroundSoft, fontSize = 12.sp)
                     MethodOptionRow(
                         emoji = "🌿",
                         label = Strings.active.measuredStateBeforeLong,
@@ -329,6 +328,7 @@ private const val KEYBOARD_SETTLE_MS = 350L
  */
 @Composable
 private fun RowConfirmButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Pill)
     Box(
         contentAlignment = Alignment.Center,
@@ -336,13 +336,13 @@ private fun RowConfirmButton(modifier: Modifier = Modifier, onClick: () -> Unit)
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(PnColor.StatusOkSoft, shape)
+            .background(theme.okSoft, shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = Strings.active.rowConfirmA11y },
     ) {
         Text(
             text = Strings.active.rowConfirm,
-            color = PnColor.OnSoftOk,
+            color = theme.onOkSoft,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -395,13 +395,13 @@ private fun MethodOptionRow(
     ) {
         Text(text = emoji, fontSize = 18.sp)
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, color = PnColor.InkDefault, fontSize = 15.sp)
+            Text(text = label, color = pnTheme.foreground, fontSize = 15.sp)
             if (subtitle != null) {
-                Text(text = subtitle, color = PnColor.InkSoft, fontSize = 11.sp)
+                Text(text = subtitle, color = pnTheme.foregroundSoft, fontSize = 11.sp)
             }
         }
         if (selected) {
-            PnIcon(R.drawable.ic_check, tint = PnColor.BrandLeafDeep)
+            PnIcon(R.drawable.ic_check, tint = pnTheme.tint)
         }
     }
 }
@@ -412,7 +412,7 @@ private fun MethodOptionRow(
  */
 @Composable
 private fun UnavailableNote() {
-    IconLabel(R.drawable.ic_warning, Strings.active.resultsUnavailable, color = PnColor.OnSoftBad, fontSize = 11.sp, iconSize = 14.dp)
+    IconLabel(R.drawable.ic_warning, Strings.active.resultsUnavailable, color = pnTheme.onBadSoft, fontSize = 11.sp, iconSize = 14.dp)
 }
 
 /**
@@ -425,6 +425,7 @@ private fun UnavailableNote() {
  */
 @Composable
 private fun MethodPill(item: MealIngredient, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     if (item.isIndustrialProduct) return
     val method = PnCooking.Methods.firstOrNull { it.id == item.cookingMethod }
     val emoji = if (item.cookingMethod == "raw") "🌿" else (method?.emoji ?: "🍲")
@@ -441,7 +442,7 @@ private fun MethodPill(item: MealIngredient, onClick: () -> Unit) {
     // The trailing mark is iOS's chevron.up.chevron.down: this opens a list of choices.
     Row(
         modifier = Modifier
-            .background(method?.soft ?: PnColor.SurfaceCream, RoundedCornerShape(PnRadius.Pill))
+            .background(method?.soft(theme) ?: theme.surfaceSoft, RoundedCornerShape(PnRadius.Pill))
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "${Strings.active.ingredientCardChangeCooking} — $text" }
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -450,11 +451,11 @@ private fun MethodPill(item: MealIngredient, onClick: () -> Unit) {
     ) {
         Text(
             text = text,
-            color = method?.onSoft ?: PnColor.InkSoft,
+            color = method?.onSoft(theme) ?: theme.foregroundSoft,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
         )
-        PnIcon(R.drawable.ic_unfold_more, tint = method?.onSoft ?: PnColor.InkSoft, size = 14.dp)
+        PnIcon(R.drawable.ic_unfold_more, tint = method?.onSoft(theme) ?: theme.foregroundSoft, size = 14.dp)
     }
 }
 
@@ -469,12 +470,12 @@ internal fun trayRowDetail(item: MealIngredient): String {
 @Composable
 private fun KcalText(kcal: Double?, isIncomplete: Boolean, weight: FontWeight) {
     if (kcal == null) {
-        if (isIncomplete) Text(UNKNOWN_FIGURE, color = PnColor.InkSoft, fontSize = 15.sp, fontWeight = weight)
+        if (isIncomplete) Text(UNKNOWN_FIGURE, color = pnTheme.foregroundSoft, fontSize = 15.sp, fontWeight = weight)
         return
     }
     Text(
         "${roundHalfUp(kcal)} kcal",
-        color = PnColor.InkDefault,
+        color = pnTheme.foreground,
         fontSize = 15.sp,
         fontWeight = weight,
         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),

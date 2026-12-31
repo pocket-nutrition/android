@@ -3,7 +3,6 @@ package org.pocketnutrition.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.ui.servers.ServersCard
 import org.pocketnutrition.ui.targets.DailyTargetsSettingsSection
@@ -52,13 +50,16 @@ fun SettingsScreen(
     onOpenNutrientsShown: () -> Unit = {},
     onOpenServers: () -> Unit = {},
 ) {
+    val theme = LocalPnTheme.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper),
+            .background(theme.screenGround),
     ) {
-        TabTitle(Strings.active.settingsTitle, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
+        PnHeader(cardFollows = true) {
+            TabTitle(Strings.active.settingsTitle, Modifier.padding(horizontal = 20.dp, vertical = 16.dp))
+        }
 
         Column(
             modifier = Modifier
@@ -68,6 +69,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LanguageSection()
+            ThemeSection()
             NavigationRow(R.drawable.ic_check_box_fill, Strings.active.nutrientsShownTitle, onClick = onOpenNutrientsShown)
             VaultSettingsSection(onOpen = onOpenVault)
             DailyTargetsSettingsSection(onOpen = onOpenDailyTargets)
@@ -83,27 +85,27 @@ fun SettingsScreen(
  */
 @Composable
 private fun NavigationRow(@DrawableRes icon: Int, title: String, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
+            .pnCard(theme, shape)
             .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PnIcon(icon, tint = PnColor.BrandLeafDeep)
+        PnIcon(icon, tint = theme.tint)
         Text(
             text = title,
-            color = PnColor.BrandLeafDeep,
+            color = theme.tint,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
-        PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkSoft)
+        PnIcon(R.drawable.ic_chevron_right, tint = theme.foregroundSoft)
     }
 }
 
@@ -111,6 +113,12 @@ private fun NavigationRow(@DrawableRes icon: Int, title: String, onClick: () -> 
 @Composable
 private fun LanguageSection() {
     Section(Strings.active.aboutLanguageTitle) { LanguageList() }
+}
+
+/** The look of the app, under the language: applied at once, kept on this device. */
+@Composable
+private fun ThemeSection() {
+    Section(Strings.active.settingsThemeTitle) { ThemeList() }
 }
 
 /** The cloud vault, one row: the screen itself holds the account. */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 package org.pocketnutrition.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,7 +55,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.pocketnutrition.R
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
 import org.pocketnutrition.core.design.PnRole
 import org.pocketnutrition.core.parseQuickAddKcal
@@ -77,24 +76,25 @@ internal fun AddHeader(
     onQuickAdd: () -> Unit,
     onSaveDish: () -> Unit,
 ) {
+    val colors = pnHeaderColors
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (state.mode.isDish) {
             IconButton(onClick = onClose) {
-                PnIcon(R.drawable.ic_close, tint = PnColor.InkDefault, size = 26.dp, contentDescription = Strings.active.searchCancel)
+                PnIcon(R.drawable.ic_close, tint = colors.foreground, size = 26.dp, contentDescription = Strings.active.searchCancel)
             }
         } else {
             IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = Strings.active.addScreenClose }) {
-                PnIcon(R.drawable.ic_chevron_right, tint = PnColor.InkDefault, modifier = Modifier.rotate(180f), size = 26.dp)
+                PnIcon(R.drawable.ic_chevron_right, tint = colors.foreground, modifier = Modifier.rotate(180f), size = 26.dp)
             }
         }
         Box(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
             if (state.mode.isDish) {
                 Text(
                     state.dishTitle,
-                    color = PnColor.InkDefault,
+                    color = colors.foreground,
                     fontFamily = FontFamily.Serif,
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Medium,
@@ -118,12 +118,12 @@ private fun ScreenMenu(canSaveDish: Boolean, onQuickAdd: () -> Unit, onSaveDish:
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            PnIcon(R.drawable.ic_more_vert, tint = PnColor.InkDefault, size = 26.dp, contentDescription = strings.mealBuilderMenuA11y)
+            PnIcon(R.drawable.ic_more_vert, tint = pnHeaderColors.foreground, size = 26.dp, contentDescription = strings.mealBuilderMenuA11y)
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = PnColor.SurfaceCard) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = pnTheme.cardBackground) {
             DropdownMenuItem(
-                text = { Text(strings.addScreenMenuQuickAdd, color = PnColor.InkDefault) },
-                leadingIcon = { PnIcon(R.drawable.ic_bolt_fill, tint = PnColor.InkSoft) },
+                text = { Text(strings.addScreenMenuQuickAdd, color = pnTheme.foreground) },
+                leadingIcon = { PnIcon(R.drawable.ic_bolt_fill, tint = pnTheme.foregroundSoft) },
                 onClick = {
                     expanded = false
                     onQuickAdd()
@@ -131,7 +131,7 @@ private fun ScreenMenu(canSaveDish: Boolean, onQuickAdd: () -> Unit, onSaveDish:
             )
             DropdownMenuItem(
                 text = { Text(strings.slotMenuSaveAsDish) },
-                leadingIcon = { PnIcon(R.drawable.ic_download, tint = PnColor.InkSoft) },
+                leadingIcon = { PnIcon(R.drawable.ic_download, tint = pnTheme.foregroundSoft) },
                 enabled = canSaveDish,
                 onClick = {
                     expanded = false
@@ -148,15 +148,15 @@ internal fun DishDiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = onKeep,
-        title = { Text(strings.addScreenDishDiscardTitle, color = PnColor.InkDefault) },
-        text = { Text(strings.addScreenDishDiscardBody, color = PnColor.InkSoft) },
+        title = { Text(strings.addScreenDishDiscardTitle, color = pnTheme.foreground) },
+        text = { Text(strings.addScreenDishDiscardBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onDiscard) { Text(strings.addScreenDishDiscardConfirm, color = PnColor.StatusBad) }
+            TextButton(onClick = onDiscard) { Text(strings.addScreenDishDiscardConfirm, color = pnTheme.danger) }
         },
         dismissButton = {
-            TextButton(onClick = onKeep) { Text(strings.addScreenDishDiscardKeep, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onKeep) { Text(strings.addScreenDishDiscardKeep, color = pnTheme.tint) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }
 
@@ -178,8 +178,8 @@ internal fun rememberHideKeyboard(): () -> Unit {
 }
 
 /**
- * The search field, rendered from the design system's `input` role: white, the `ink.line` border, the
- * brand-green border once focused (`semantic-map.json` keeps green, not the carrot ring, for inputs), and an
+ * The search field, rendered from the design system's `input` role: white, the edge of a card on the ground
+ * ([pnCard]: it sits on the ground, not in a card), the brand-green border once focused (`semantic-map.json` keeps green, not the carrot ring, for inputs), and an
  * explicit `InkSoft` placeholder (6.12:1) rather than a platform default. Pill-shaped, as the Android
  * mockup draws it.
  *
@@ -187,8 +187,8 @@ internal fun rememberHideKeyboard(): () -> Unit {
  * microphone: it did what the "Dicter" tile does and read as "dictate my search", which the
  * keyboard's own dictation already does.
  *
- * STILL SHORT OF WCAG 1.4.11, recorded rather than papered over: the unfocused border is `ink.line`, 14%
- * ink, 1.23:1 on paper. Closing that needs a stronger line token in `pocket-nutrition-design`.
+ * STILL SHORT OF WCAG 1.4.11 where a card's edge is the hairline, recorded rather than papered over: `ink.line`,
+ * 14% ink, is 1.23:1 on paper. Closing that needs a stronger line token in `pocket-nutrition-design`.
  */
 @Composable
 internal fun SearchField(
@@ -208,21 +208,23 @@ internal fun SearchField(
     val focused by interactionSource.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocused() }
     val shape = RoundedCornerShape(PnRadius.Pill)
+    val theme = LocalPnTheme.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .background(PnRole.InputDefaultBackground, shape)
-            .border(
-                width = if (focused) 1.5.dp else 1.dp,
-                color = if (focused) PnRole.InputFocusBorderColor else PnRole.InputDefaultBorderColor,
+            // On the ground, so a card: the theme's edge and shadow; the leaf border once focused, as any input.
+            .pnCard(
+                theme = theme,
                 shape = shape,
+                fill = theme.cardBackground,
+                border = if (focused) BorderStroke(1.5.dp, PnRole.InputFocusBorderColor) else BorderStroke(1.dp, theme.fieldBorder),
             )
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PnIcon(R.drawable.ic_search, tint = PnColor.InkSoft, size = 22.dp)
+        PnIcon(R.drawable.ic_search, tint = theme.foregroundSoft, size = 22.dp)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -230,18 +232,18 @@ internal fun SearchField(
             // The keyboard's search key only puts the keyboard away: the search already follows the text.
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { hideKeyboard() }),
-            textStyle = TextStyle(color = PnRole.InputDefaultForeground, fontSize = 16.sp),
+            textStyle = TextStyle(color = theme.foreground, fontSize = 16.sp),
             cursorBrush = SolidColor(PnRole.InputFocusBorderColor),
             interactionSource = interactionSource,
             modifier = Modifier.weight(1f).focusRequester(focusRequester).padding(vertical = 14.dp),
             decorationBox = { inner ->
                 Box {
-                    if (value.isEmpty()) Text(strings.searchPlaceholder, color = PnColor.InkSoft, fontSize = 16.sp, maxLines = 1)
+                    if (value.isEmpty()) Text(strings.searchPlaceholder, color = theme.foregroundSoft, fontSize = 16.sp, maxLines = 1)
                     inner()
                 }
             },
         )
-        if (isSearching) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = PnColor.InkSoft)
+        if (isSearching) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = theme.foregroundSoft)
         if (value.isNotBlank()) {
             Box(
                 modifier = Modifier
@@ -251,7 +253,7 @@ internal fun SearchField(
                     .semantics { contentDescription = strings.addScreenClearSearchA11y },
                 contentAlignment = Alignment.Center,
             ) {
-                PnIcon(R.drawable.ic_cancel_fill, tint = PnColor.InkSoft, size = 20.dp)
+                PnIcon(R.drawable.ic_cancel_fill, tint = theme.foregroundSoft, size = 20.dp)
             }
         }
     }
@@ -270,7 +272,7 @@ internal fun QuickAddDialog(onAdd: (Int) -> Unit, onDismiss: () -> Unit) {
     val kcal = parseQuickAddKcal(text)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.addScreenMenuQuickAdd, color = PnColor.InkDefault) },
+        title = { Text(strings.addScreenMenuQuickAdd, color = pnTheme.foreground) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -281,17 +283,17 @@ internal fun QuickAddDialog(onAdd: (Int) -> Unit, onDismiss: () -> Unit) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.focusRequester(focus),
                 )
-                Text(strings.quickAddNote, color = PnColor.InkSoft, fontSize = 13.sp)
+                Text(strings.quickAddNote, color = pnTheme.foregroundSoft, fontSize = 13.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = { kcal?.let(onAdd) }, enabled = kcal != null) {
-                Text(strings.feedbackAdd, color = if (kcal != null) PnColor.BrandLeafDeep else PnColor.InkSoft)
+                Text(strings.feedbackAdd, color = if (kcal != null) pnTheme.tint else pnTheme.foregroundSoft)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.searchCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(strings.searchCancel, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }

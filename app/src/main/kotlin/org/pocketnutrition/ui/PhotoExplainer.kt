@@ -7,7 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.core.content.edit
-import org.pocketnutrition.core.design.PnColor
 
 // The meal photo's twin of the microphone explainer: where the photo goes, said before the first one.
 // The microphone has its system prompt to hang the explainer on; a library photo raises none, so the
@@ -47,14 +46,14 @@ fun markMealPhotoExplained(context: Context) {
 fun PhotoExplainerDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.active.photoExplainerTitle, color = PnColor.InkDefault) },
-        text = { Text(Strings.active.photoExplainerBody, color = PnColor.InkSoft) },
+        title = { Text(Strings.active.photoExplainerTitle, color = pnTheme.foreground) },
+        text = { Text(Strings.active.photoExplainerBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = PnColor.BrandLeafDeep) }
+            TextButton(onClick = onContinue) { Text(Strings.active.scanExplainerContinue, color = pnTheme.tint) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.active.searchCancel, color = PnColor.InkSoft) }
+            TextButton(onClick = onDismiss) { Text(Strings.active.searchCancel, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }

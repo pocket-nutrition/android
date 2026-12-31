@@ -2,13 +2,13 @@
 package org.pocketnutrition.ui.targets
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,14 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,8 +44,14 @@ import org.pocketnutrition.core.formatNumber
 import org.pocketnutrition.core.roundForUnit
 import org.pocketnutrition.core.roundHalfUp
 import org.pocketnutrition.model.saltGramsFromSodiumMg
+import org.pocketnutrition.ui.LocalPnTheme
+import org.pocketnutrition.ui.PnHeader
 import org.pocketnutrition.ui.PnIcon
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.TitleAndCloseRow
+import org.pocketnutrition.ui.headerTextButtonColors
+import org.pocketnutrition.ui.pnCard
+import org.pocketnutrition.ui.pnHeaderColors
 
 // Formatting and small building blocks shared by the daily-targets screens. Every figure shown is rounded
 // with the platform's half-up rule before it is formatted.
@@ -108,56 +112,65 @@ internal fun formatDay(day: LocalDate): String {
     return SimpleDateFormat(pattern, locale).format(Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant()))
 }
 
+/** The gap between two blocks of a targets page. */
+private val PAGE_SPACING = 14.dp
+
 /** A full-screen page with the app's header style and a scrolling body. */
 @Composable
-internal fun TargetsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun TargetsPage(
+    title: String,
+    onBack: () -> Unit,
+    /** A card is the first thing on the page, under [lead] if there is one: the header's band continues under it. */
+    cardFirst: Boolean = false,
+    /**
+     * The lines that open the page and belong to its header: a caption, a note, links. They scroll with the page
+     * and the header's band follows them. Written with [Note], [LinkAction] and the header's colours.
+     */
+    lead: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val theme = LocalPnTheme.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
-            .background(PnColor.SurfacePaper),
+            .background(theme.screenGround),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                color = PnColor.InkDefault,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TextButton(onClick = onBack) {
-                Text(Strings.active.aboutClose, color = PnColor.BrandLeafDeep, fontSize = 14.sp)
-            }
-        }
+        PnHeader(cardFollows = cardFirst && lead == null) { TitleAndCloseRow(title = title, onClose = onBack) }
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content,
-        )
+            verticalArrangement = Arrangement.spacedBy(PAGE_SPACING),
+        ) {
+            if (lead != null) {
+                PnHeader(
+                    cardFollows = cardFirst,
+                    bandBelow = PAGE_SPACING / 2,
+                    verticalArrangement = Arrangement.spacedBy(PAGE_SPACING),
+                    content = lead,
+                )
+            }
+            content()
+        }
     }
 }
 
 /** A card with a title, the app's Section look. */
 @Composable
 internal fun TargetsCard(title: String?, content: @Composable ColumnScope.() -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
+            .pnCard(theme, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (title != null) {
-            Text(title, color = PnColor.BrandLeafDeep, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+            Text(title, color = theme.tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
         }
         content()
     }
@@ -166,15 +179,16 @@ internal fun TargetsCard(title: String?, content: @Composable ColumnScope.() -> 
 /** A selectable pill, the language switcher's look. */
 @Composable
 internal fun ChoicePill(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Text(
         text = label,
-        color = if (selected) PnColor.InkOnInverse else PnColor.InkDefault,
+        color = if (selected) theme.actionForeground else theme.foreground,
         fontSize = 13.sp,
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         modifier = modifier
-            .background(if (selected) PnColor.BrandLeafDeep else PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape)
+            .background(if (selected) theme.actionBackground else theme.cardBackground, shape)
+            .border(1.dp, theme.hairline, shape)
             .clickable(onClick = onClick)
             .semantics {
                 role = Role.RadioButton
@@ -187,12 +201,17 @@ internal fun ChoicePill(label: String, selected: Boolean, modifier: Modifier = M
 /** A full-width selectable option with an optional second line (questionnaire answers). */
 @Composable
 internal fun ChoiceRow(label: String, detail: String? = null, selected: Boolean, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selected) PnColor.StatusOkSoft else PnColor.SurfaceCard, shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) PnColor.BrandLeaf else PnColor.InkLine, shape)
+            .pnCard(
+                theme = theme,
+                shape = shape,
+                fill = if (selected) theme.okSoft else theme.cardBackground,
+                border = if (selected) BorderStroke(2.dp, PnColor.BrandLeaf) else BorderStroke(1.dp, theme.cardBorder),
+            )
             .clickable(onClick = onClick)
             .semantics {
                 role = Role.RadioButton
@@ -200,22 +219,25 @@ internal fun ChoiceRow(label: String, detail: String? = null, selected: Boolean,
             }
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text(label, color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
-        if (detail != null) Text(detail, color = PnColor.InkSoft, fontSize = 12.sp)
+        Text(label, color = theme.foreground, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium)
+        if (detail != null) Text(detail, color = theme.foregroundSoft, fontSize = 12.sp)
     }
 }
 
 /** A text action in the brand colour. */
 @Composable
 internal fun LinkAction(text: String, modifier: Modifier = Modifier, leadsOn: Boolean = false, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = modifier) {
-        Text(text, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    // The brand colour in a card; the header's own action colour among the lines that open a page.
+    val tint = pnHeaderColors.tint
+    TextButton(onClick = onClick, modifier = modifier, colors = headerTextButtonColors()) {
+        Text(text, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         // A link that opens another screen ends on a chevron.
-        if (leadsOn) PnIcon(R.drawable.ic_chevron_right, tint = PnColor.BrandLeafDeep, size = 16.dp)
+        if (leadsOn) PnIcon(R.drawable.ic_chevron_right, tint = tint, size = 16.dp)
     }
 }
 
 @Composable
 internal fun Note(text: String) {
-    Text(text, color = PnColor.InkSoft, fontSize = 12.sp, lineHeight = 17.sp)
+    // Soft ink in a card; the header's second-line colour among the lines that open a page.
+    Text(text, color = pnHeaderColors.foregroundSoft, fontSize = 12.sp, lineHeight = 17.sp)
 }

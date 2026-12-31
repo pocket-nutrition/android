@@ -26,6 +26,7 @@ import org.pocketnutrition.recognition.RecognitionSettings
 import org.pocketnutrition.recognition.ServerNotices
 import org.pocketnutrition.ui.PrimaryButton
 import org.pocketnutrition.ui.Strings
+import org.pocketnutrition.ui.pnTheme
 
 /** The message under the fields after a save: an error, or "Enregistré.". */
 private data class SaveMessage(val text: String, val isError: Boolean)
@@ -90,8 +91,8 @@ internal fun OtherRecognitionServer(canGoBackToOfficial: Boolean, onServerChange
             ),
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(strings.serversOwnServerTrustHint, color = PnColor.InkSoft, fontSize = 13.sp)
-        message?.let { Text(it.text, color = if (it.isError) PnColor.StatusBad else PnColor.StatusOk, fontSize = 12.sp) }
+        Text(strings.serversOwnServerTrustHint, color = pnTheme.foregroundSoft, fontSize = 13.sp)
+        message?.let { Text(it.text, color = if (it.isError) pnTheme.danger else pnTheme.accent, fontSize = 12.sp) }
         PrimaryButton(text = strings.serversSave, onClick = {
             val urlToSave = url
             val keyToSave = key

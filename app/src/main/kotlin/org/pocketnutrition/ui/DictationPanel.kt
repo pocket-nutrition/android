@@ -23,8 +23,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -66,16 +64,16 @@ import org.pocketnutrition.model.DictationPhase
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DictationPanel(host: CaptureHost, slotName: String) {
+    val theme = LocalPnTheme.current
     if (!host.isRecording) return
     val strings = Strings.active
-    ModalBottomSheet(
+    PnBottomSheet(
         onDismissRequest = host::sendRecording,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetGesturesEnabled = false,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = PnColor.SurfacePaper,
+        shouldDismissOnClickOutside = false,
         dragHandle = null,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = true, shouldDismissOnClickOutside = false),
     ) {
         val elapsed = host.elapsedMs / MS_PER_SECOND
         val phase = DictationClock.phase(elapsed)
@@ -96,7 +94,7 @@ internal fun DictationPanel(host: CaptureHost, slotName: String) {
                 onClick = host::sendRecording,
                 modifier = Modifier.padding(top = 22.dp).fillMaxWidth().heightIn(min = 56.dp),
                 shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = PnColor.BrandLeafDeep, contentColor = PnColor.InkOnInverse),
+                colors = ButtonDefaults.buttonColors(containerColor = theme.actionBackground, contentColor = theme.actionForeground),
             ) {
                 Text(strings.dictationSend, fontSize = 17.sp, fontWeight = FontWeight.Medium)
             }
@@ -107,7 +105,7 @@ internal fun DictationPanel(host: CaptureHost, slotName: String) {
                     .heightIn(min = 48.dp)
                     .semantics { contentDescription = strings.dictationEraseA11y },
             ) {
-                Text(strings.dictationErase, color = PnColor.StatusBad, fontSize = 17.sp)
+                Text(strings.dictationErase, color = theme.danger, fontSize = 17.sp)
             }
         }
     }
@@ -123,7 +121,7 @@ private fun PanelTitle(title: String) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(10.dp).background(PnColor.StatusBad, CircleShape))
-        Text(title, color = PnColor.InkDefault, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+        Text(title, color = pnTheme.foreground, fontSize = 19.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -138,7 +136,7 @@ private fun PanelHint(nearLimit: Boolean) {
     val spoken = if (nearLimit) "${strings.dictationRemainingA11y(WARNING_REMAINING)} $text" else text
     Text(
         text,
-        color = if (nearLimit) PnColor.OnSoftWarn else PnColor.InkSoft,
+        color = if (nearLimit) pnTheme.onWarnSoft else pnTheme.foregroundSoft,
         fontSize = 14.sp,
         lineHeight = 19.sp,
         textAlign = TextAlign.Center,
@@ -172,7 +170,7 @@ private fun TimeRing(elapsed: Double, phase: DictationPhase, label: String, modi
     )
     val remaining = (phase as? DictationPhase.NearLimit)?.remaining ?: if (phase is DictationPhase.LimitReached) 0 else null
     val ringColor = if (remaining != null) PnColor.StatusWarn else PnColor.BrandLeaf
-    val track = PnColor.InkLine
+    val track = pnTheme.hairline
     Box(
         modifier = modifier
             .size(RING_SIZE)
@@ -195,12 +193,12 @@ private fun TimeRing(elapsed: Double, phase: DictationPhase, label: String, modi
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 strings.dictationSeconds(shown),
-                color = PnColor.InkDefault,
+                color = pnTheme.foreground,
                 style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
             )
             Text(
                 if (remaining != null) strings.dictationRemaining(remaining) else strings.dictationOfLimit(limit),
-                color = if (remaining != null) PnColor.OnSoftWarn else PnColor.InkSoft,
+                color = if (remaining != null) pnTheme.onWarnSoft else pnTheme.foregroundSoft,
                 fontSize = 14.sp,
                 fontWeight = if (remaining != null) FontWeight.Medium else FontWeight.Normal,
             )
@@ -243,15 +241,15 @@ private fun EraseConfirmDialog(host: CaptureHost) {
     val strings = Strings.active
     AlertDialog(
         onDismissRequest = host::keepRecording,
-        title = { Text(strings.dictationEraseConfirmTitle, color = PnColor.InkDefault) },
-        text = { Text(strings.dictationEraseConfirmBody, color = PnColor.InkSoft) },
+        title = { Text(strings.dictationEraseConfirmTitle, color = pnTheme.foreground) },
+        text = { Text(strings.dictationEraseConfirmBody, color = pnTheme.foregroundSoft) },
         confirmButton = {
-            TextButton(onClick = host::confirmErase) { Text(strings.dictationErase, color = PnColor.StatusBad) }
+            TextButton(onClick = host::confirmErase) { Text(strings.dictationErase, color = pnTheme.danger) }
         },
         dismissButton = {
-            TextButton(onClick = host::keepRecording) { Text(strings.dictationEraseKeep, color = PnColor.InkSoft) }
+            TextButton(onClick = host::keepRecording) { Text(strings.dictationEraseKeep, color = pnTheme.foregroundSoft) }
         },
-        containerColor = PnColor.SurfaceCard,
+        containerColor = pnTheme.cardBackground,
     )
 }
 

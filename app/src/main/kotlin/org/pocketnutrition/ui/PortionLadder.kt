@@ -43,9 +43,7 @@ import org.pocketnutrition.R
 import org.pocketnutrition.api.LanguageSettings
 import org.pocketnutrition.core.MealIngredient
 import org.pocketnutrition.core.Shortcut
-import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
-import org.pocketnutrition.core.design.PnRole
 import org.pocketnutrition.core.portionWeight
 import org.pocketnutrition.core.shortcutProfile
 import org.pocketnutrition.core.withPortion
@@ -231,14 +229,15 @@ fun PortionLadder(
  */
 @Composable
 private fun RowScope.LadderButton(label: String, active: Boolean?, onClick: () -> Unit) {
+    val theme = LocalPnTheme.current
     val isOn = active == true
     val shape = RoundedCornerShape(PnRadius.Small)
     Box(
         modifier = Modifier
             .weight(1f)
             .heightIn(min = 44.dp)
-            .background(if (isOn) PnRole.ButtonPrimaryBackground else PnColor.SurfaceCream, shape)
-            .then(if (isOn) Modifier else Modifier.border(1.dp, PnColor.InkLine, shape))
+            .background(if (isOn) theme.actionBackground else theme.surfaceSoft, shape)
+            .then(if (isOn) Modifier else Modifier.border(1.dp, theme.hairline, shape))
             .clip(shape)
             .clickable(role = Role.Button, onClick = onClick)
             // Only a multiplier (`active` non-null) ever exposes a selected state — an increment
@@ -251,7 +250,7 @@ private fun RowScope.LadderButton(label: String, active: Boolean?, onClick: () -
         // shrinks to fit rather than being cut at a word, as iOS's minimumScaleFactor does.
         Text(
             text = label,
-            color = if (isOn) PnRole.ButtonPrimaryForeground else PnColor.InkDefault,
+            color = if (isOn) theme.actionForeground else theme.foreground,
             autoSize = TextAutoSize.StepBased(minFontSize = LADDER_LABEL_MIN_SIZE, maxFontSize = LADDER_LABEL_SIZE),
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -276,13 +275,14 @@ private fun RowScope.LadderButton(label: String, active: Boolean?, onClick: () -
  */
 @Composable
 private fun StepButton(@DrawableRes icon: Int, contentDescription: String, enabled: Boolean, onStep: () -> Boolean) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     Box(
         modifier = Modifier
             .size(48.dp)
             .clip(shape)
-            .background(PnColor.SurfaceCream)
-            .border(1.dp, PnColor.InkLine, shape)
+            .background(theme.surfaceSoft)
+            .border(1.dp, theme.hairline, shape)
             .semantics {
                 this.contentDescription = contentDescription
                 role = Role.Button
@@ -308,6 +308,6 @@ private fun StepButton(@DrawableRes icon: Int, contentDescription: String, enabl
             ),
         contentAlignment = Alignment.Center,
     ) {
-        PnIcon(icon, tint = if (enabled) PnColor.InkDefault else PnColor.InkSoft.copy(alpha = 0.4f), size = 24.dp)
+        PnIcon(icon, tint = if (enabled) theme.foreground else theme.foregroundSoft.copy(alpha = 0.4f), size = 24.dp)
     }
 }

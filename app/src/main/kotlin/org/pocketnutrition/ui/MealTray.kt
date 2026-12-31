@@ -53,7 +53,6 @@ import org.pocketnutrition.R
 import org.pocketnutrition.core.MealTray
 import org.pocketnutrition.core.design.PnColor
 import org.pocketnutrition.core.design.PnRadius
-import org.pocketnutrition.core.design.PnRole
 import org.pocketnutrition.model.BuilderEntry
 import org.pocketnutrition.model.isQuickAddRow
 
@@ -79,7 +78,7 @@ internal fun CollapsedTray(state: AddScreenState, onSave: () -> Unit, modifier: 
         modifier = modifier
             .fillMaxWidth()
             .shadow(12.dp, shape, clip = false)
-            .background(PnColor.SurfaceCard, shape)
+            .background(pnTheme.cardBackground, shape)
             .pointerInput(Unit) {
                 var dragged = 0f
                 detectVerticalDragGestures(
@@ -111,14 +110,14 @@ internal fun CollapsedTray(state: AddScreenState, onSave: () -> Unit, modifier: 
                 // A long dish name gives way before the count and the chevron do.
                 Text(
                     state.dishTitle,
-                    color = PnColor.InkSoft,
+                    color = pnTheme.foregroundSoft,
                     fontSize = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text("· " + strings.addScreenTrayFoods(state.items.size), color = PnColor.InkSoft, fontSize = 14.sp, maxLines = 1, softWrap = false)
-                PnIcon(R.drawable.ic_expand_less, tint = PnColor.InkSoft, size = 20.dp)
+                Text("· " + strings.addScreenTrayFoods(state.items.size), color = pnTheme.foregroundSoft, fontSize = 14.sp, maxLines = 1, softWrap = false)
+                PnIcon(R.drawable.ic_expand_less, tint = pnTheme.foregroundSoft, size = 20.dp)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
@@ -143,13 +142,14 @@ internal fun ExpandedTray(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val theme = LocalPnTheme.current
     val strings = Strings.active
     val collapse = { state.tray = state.tray.collapse() }
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PnRole.DialogScrim)
+                .background(theme.scrim)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = collapse)
                 .clearAndSetSemantics {},
         )
@@ -158,7 +158,7 @@ internal fun ExpandedTray(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(EXPANDED_HEIGHT_FRACTION)
-                .background(PnColor.SurfacePaper, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(theme.sheetGround, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 // Taps inside the sheet are its own, never the scrim's.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
@@ -181,15 +181,15 @@ internal fun ExpandedTray(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             state.trayHeading,
-                            color = PnColor.InkDefault,
+                            color = theme.foreground,
                             fontFamily = FontFamily.Serif,
                             fontSize = 28.sp,
                             modifier = Modifier.semantics { heading() },
                         )
-                        Text(strings.addScreenTrayFoods(state.items.size), color = PnColor.InkSoft, fontSize = 15.sp)
+                        Text(strings.addScreenTrayFoods(state.items.size), color = theme.foregroundSoft, fontSize = 15.sp)
                     }
                     TextButton(onClick = collapse) {
-                        Text(strings.addScreenTrayCollapse, color = PnColor.BrandLeaf, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(strings.addScreenTrayCollapse, color = theme.accent, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -202,7 +202,7 @@ internal fun ExpandedTray(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(PnColor.SurfaceCard)
+                        .background(theme.cardBackground)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -227,7 +227,7 @@ internal fun TrayHandle() {
     Box(
         Modifier
             .size(width = 36.dp, height = 5.dp)
-            .background(PnColor.InkLine, RoundedCornerShape(PnRadius.Pill))
+            .background(pnTheme.hairline, RoundedCornerShape(PnRadius.Pill))
             .clearAndSetSemantics {},
     )
 }
@@ -245,23 +245,23 @@ private fun TotalFigure(state: AddScreenState) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when {
                 hasNoCountableResult(results) ->
-                    Text(strings.resultsTotalUnknown, color = PnColor.InkSoft, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                results == null -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = PnColor.InkSoft)
+                    Text(strings.resultsTotalUnknown, color = pnTheme.foregroundSoft, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                results == null -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = pnTheme.foregroundSoft)
                 else -> {
                     val energy = MacroSums.of(results).energyKcal
                     Text(
                         formatWhole(energy.rounded, LanguageSettings.effective, energy.minimum),
-                        color = PnColor.InkDefault,
+                        color = pnTheme.foreground,
                         fontFamily = FontFamily.Serif,
                         fontSize = 32.sp,
                         style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     )
-                    Text("kcal", color = PnColor.InkDefault, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 5.dp))
+                    Text("kcal", color = pnTheme.foreground, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 5.dp))
                     if (state.isComputingTotals) {
                         CircularProgressIndicator(
                             modifier = Modifier.padding(bottom = 7.dp).size(12.dp),
                             strokeWidth = 1.5.dp,
-                            color = PnColor.InkSoft,
+                            color = pnTheme.foregroundSoft,
                         )
                     }
                 }
@@ -271,7 +271,7 @@ private fun TotalFigure(state: AddScreenState) {
             val totals = MacroSums.of(results)
             Text(
                 macroSummaryText(totals.proteinG, totals.carbohydratesG, totals.fatG, LanguageSettings.effective),
-                color = PnColor.InkSoft,
+                color = pnTheme.foregroundSoft,
                 // iOS's caption size: at 13 sp the line broke beside "Enregistrer le plat" on a 360 dp phone.
                 fontSize = 12.sp,
             )
@@ -296,20 +296,21 @@ private fun SaveButton(state: AddScreenState, onSave: () -> Unit) {
  */
 @Composable
 internal fun TrayButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Pill)
     Box(
         modifier = modifier
             .heightIn(min = 54.dp)
             .clip(shape)
-            .background(if (enabled) PnColor.BrandLeafDeep else PnColor.SurfaceCream, shape)
-            .then(if (enabled) Modifier else Modifier.border(1.dp, PnColor.InkLine, shape))
+            .background(if (enabled) theme.actionBackground else theme.surfaceSoft, shape)
+            .then(if (enabled) Modifier else Modifier.border(1.dp, theme.hairline, shape))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
-            color = if (enabled) PnColor.InkOnInverse else PnColor.InkSoft,
+            color = if (enabled) theme.actionForeground else theme.foregroundSoft,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -325,13 +326,13 @@ private fun TrayError(state: AddScreenState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(PnColor.StatusBadSoft, RoundedCornerShape(PnRadius.Small))
+            .background(pnTheme.badSoft, RoundedCornerShape(PnRadius.Small))
             .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(Strings.active.errorsPrefix(message), color = PnColor.OnSoftBad, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(Strings.active.errorsPrefix(message), color = pnTheme.onBadSoft, fontSize = 13.sp, modifier = Modifier.weight(1f))
         TextButton(onClick = { state.totalsAttempt++ }) {
-            Text(Strings.active.errorsRetry, color = PnColor.BrandLeafDeep, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(Strings.active.errorsRetry, color = pnTheme.tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -339,18 +340,17 @@ private fun TrayError(state: AddScreenState) {
 /** The meal's rows on one card: each dish's head just before its rows, a folded dish hiding them. */
 @Composable
 private fun TrayRows(state: AddScreenState, vaultSetup: @Composable (onClose: () -> Unit) -> Unit, modifier: Modifier = Modifier) {
+    val theme = LocalPnTheme.current
     val shape = RoundedCornerShape(PnRadius.Default)
     val dishes = state.dishes
     val entries = dishes.entries
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(PnColor.SurfaceCard, shape)
-            .border(1.dp, PnColor.InkLine, shape),
+            .pnCard(theme, shape, clipsContent = true),
     ) {
         items(entries, key = { it.key }) { entry ->
-            if (entry != entries.first()) HorizontalDivider(color = PnColor.InkLine, thickness = 1.dp, modifier = Modifier.padding(start = 16.dp))
+            if (entry != entries.first()) HorizontalDivider(color = theme.hairline, thickness = 1.dp, modifier = Modifier.padding(start = 16.dp))
             when (entry) {
                 is BuilderEntry.Group -> DishGroupHeader(
                     name = entry.group.name,
